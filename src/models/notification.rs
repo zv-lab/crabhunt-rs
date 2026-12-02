@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Issue, Status, User};
+use crate::models::{Comment, Issue, Status, User};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -26,6 +26,8 @@ pub struct Notification {
     pub kind: NotificationKind,
     /// The status the issue moved to, for `Moved` entries.
     pub status: Option<Status>,
+    /// The comment a reply or mention came in; empty for mentions in the description, or once it is deleted.
+    pub comment_id: Option<i64>,
     pub read_at: Option<Timestamp>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
@@ -35,6 +37,8 @@ pub struct Notification {
     pub issue: BelongsTo<Issue>,
     #[belongs_to(foreign_key = "actor_id")]
     pub actor: BelongsTo<Option<User>>,
+    #[belongs_to]
+    pub comment: BelongsTo<Option<Comment>>,
 }
 
 pub struct NotificationPolicy;

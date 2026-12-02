@@ -439,5 +439,10 @@
     "People to mention": "Orang yang bisa di-mention",
     "Someone mentions you as @name": "Seseorang menyebut Anda dengan @nama",
     ":name mentioned you on this issue": ":name menyebut Anda di issue ini",
-    "You get these emails when someone mentions you. You can turn them off on your notifications page.": "Anda menerima email ini saat seseorang menyebut Anda. Anda bisa mematikannya di halaman notifikasi."
+    "You get these emails when someone mentions you. You can turn them off on your notifications page.": "Anda menerima email ini saat seseorang menyebut Anda. Anda bisa mematikannya di halaman notifikasi.",
+    "Mentions": "Mention",
+    "No one has mentioned you yet. When someone writes @:name in a comment or description, it shows up here.": "Belum ada yang menyebut Anda. Saat seseorang menulis @:name di komentar atau deskripsi, notifikasinya muncul di sini.",
+    "Nothing assigned right now": "Sedang tidak ada tugas",
+    "↑↓ to move, Enter to mention": "↑↓ untuk pindah, Enter untuk menyebut",
+    "Open issues assigned: :count": "Issue terbuka yang ditugaskan: :count"
 }

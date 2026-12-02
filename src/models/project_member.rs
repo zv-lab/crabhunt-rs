@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Project, User};
+use crate::models::{Issue, Project, User};
 
 /// What a member may do in a project, from least to most. Each role includes the ones before it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, Enum)]
@@ -53,25 +53,30 @@ impl Role {
     }
 }
 
-/// A member as the `@` list in comments and descriptions offers them.
+/// A member as the `@` list and the mention card show them.
 #[derive(Serialize)]
 pub struct Person {
     pub id: i64,
     pub name: String,
+    pub email: String,
+    pub role: Role,
+    /// Issues assigned to them that are still new or in progress.
+    pub open_issues: usize,
 }
 
 impl ProjectMember {
     /// Everyone in the project, by name, who can be mentioned in its issues.
     pub async fn people(project_id: i64) -> laravel::Result<Vec<Person>> {
-        let mut people: Vec<Person> = ProjectMember::query()
-            .filter(ProjectMember::project_id.eq(project_id))
-            .with(ProjectMember::user)
-            .get()
+        let workload = Issue::open_work(project_id).await?;
+        let mut people: Vec<Person> = Self::with_users(project_id)
             .await?
             .into_iter()
             .map(|member| Person {
                 id: member.user_id,
                 name: member.user.name.clone(),
+                email: member.user.email.clone(),
+                role: member.role,
+                open_issues: workload.get(&member.user_id).copied().unwrap_or_default(),
             })
             .collect();
         people.sort_by(|a, b| a.name.cmp(&b.name));
@@ -85,12 +90,20 @@ impl ProjectMember {
             return Ok(Vec::new());
         }
 
-        Ok(Self::people(project_id)
+        Ok(Self::with_users(project_id)
             .await?
             .into_iter()
-            .filter(|person| mentions(text, &person.name))
-            .map(|person| person.id)
+            .filter(|member| mentions(text, &member.user.name))
+            .map(|member| member.user_id)
             .collect())
+    }
+
+    async fn with_users(project_id: i64) -> laravel::Result<Vec<ProjectMember>> {
+        ProjectMember::query()
+            .filter(ProjectMember::project_id.eq(project_id))
+            .with(ProjectMember::user)
+            .get()
+            .await
     }
 
     /// The user's role in the project, or `None` when they aren't a member.

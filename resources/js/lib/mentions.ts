@@ -1,9 +1,14 @@
 import { createContext, useContext } from 'react';
+import type { Role } from '../types/project';
 
 /** A project member who can be mentioned as `@Full Name`. */
 export interface Person {
     id: number;
     name: string;
+    email: string;
+    role: Role;
+    /** Issues assigned to them that are still new or in progress. */
+    open_issues: number;
 }
 
 const People = createContext<Person[]>([]);
@@ -17,6 +22,9 @@ export const usePeople = () => useContext(People);
 export const mentionHref = (id: number) => `#mention-${id}`;
 
 export const isMentionHref = (href: string) => href.startsWith('#mention-');
+
+/** The person a mention link points at, if they are still among the people given. */
+export const personAt = (people: Person[], href: string) => people.find((person) => mentionHref(person.id) === href);
 
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

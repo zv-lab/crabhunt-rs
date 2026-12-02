@@ -19,6 +19,9 @@ pub struct InboxMessage {
     pub actor_id: i64,
     pub kind: NotificationKind,
     pub status: Option<Status>,
+    /// Missing from messages queued before comments were linked.
+    #[serde(default)]
+    pub comment_id: Option<i64>,
 }
 
 #[notification::channel(name = "inbox")]
@@ -30,6 +33,7 @@ impl Inbox {
             actor_id: Some(message.actor_id),
             kind: message.kind,
             status: message.status,
+            comment_id: message.comment_id,
         })
         .await?;
 
@@ -70,6 +74,7 @@ pub struct IssueUpdate {
     pub actor_id: i64,
     pub kind: NotificationKind,
     pub status: Option<Status>,
+    pub comment_id: Option<i64>,
     actor: String,
     reference: String,
     title: String,
@@ -85,6 +90,7 @@ impl IssueUpdate {
             actor_id: self.actor_id,
             kind: self.kind,
             status: self.status,
+            comment_id: self.comment_id,
         }
     }
 
@@ -126,11 +132,17 @@ impl IssueUpdate {
             actor_id: actor.id,
             kind,
             status: None,
+            comment_id: None,
             actor: actor.name.clone(),
             reference: format!("{}-{}", project.key, issue.number),
             title: issue.title.clone(),
             url: route!(issues::show, project, issue)?,
         })
+    }
+
+    /// Ties the update to the comment it is about, so the inbox can quote it.
+    pub fn in_comment(self, comment_id: Option<i64>) -> Self {
+        Self { comment_id, ..self }
     }
 
     pub fn moved_to(self, status: Status) -> Self {
@@ -160,6 +172,7 @@ impl IssueUpdate {
         project: &Project,
         issue: &Issue,
         actor: &User,
+        comment_id: Option<i64>,
         before: Option<&str>,
         after: &str,
     ) -> laravel::Result<Vec<i64>> {
@@ -174,6 +187,7 @@ impl IssueUpdate {
             .collect();
 
         Self::new(project, issue, actor, NotificationKind::Mentioned)?
+            .in_comment(comment_id)
             .queue_for(mentioned.iter().copied().map(Some))
             .await?;
 

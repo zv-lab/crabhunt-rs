@@ -1,5 +1,3 @@
-use std::collections::HashMap;
-
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -10,7 +8,7 @@ use serde::Serialize;
 use crate::http::handlers::projects;
 use crate::http::toast::Toast;
 
-use crate::models::{Issue, Project, ProjectMember, ProjectPolicy, Role, Status, User};
+use crate::models::{Issue, Project, ProjectMember, ProjectPolicy, Role, User};
 
 #[laravel::input]
 #[validate(authorize(ProjectPolicy::manage_members, route("project")))]
@@ -48,20 +46,7 @@ struct Candidate {
 pub async fn index(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::view, &project).await?;
 
-    let mut workload: HashMap<i64, usize> = HashMap::new();
-    for assignee in Issue::query()
-        .filter(
-            Issue::project_id.eq(project.id)
-                & Issue::assignee_id.is_not_null()
-                & Issue::status.is_in([Status::New, Status::InProgress]),
-        )
-        .pluck(Issue::assignee_id)
-        .await?
-        .into_iter()
-        .flatten()
-    {
-        *workload.entry(assignee).or_default() += 1;
-    }
+    let workload = Issue::open_work(project.id).await?;
 
     let memberships = ProjectMember::query()
         .filter(ProjectMember::project_id.eq(project.id))

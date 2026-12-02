@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTrans } from '../lib/i18n';
+import { useLabels } from '../lib/labels';
 import { usePeople } from '../lib/mentions';
 import Markdown from './Markdown';
 import UserList from './UserList';
@@ -36,9 +37,15 @@ type Edit = { wrap: [string, string]; fallback: string } | { prefix: (index: num
 interface Mention {
     start: number;
     query: string;
+    /** The bottom of the caret's line, where the list hangs from. */
     top: number;
     left: number;
+    /** The height of a line, to lift the list above the caret when there is no room below. */
+    line: number;
 }
+
+/** Room the list needs below the caret before it opens upward instead. */
+const LIST_ROOM = 360;
 
 /** How many people the `@` list shows at once. */
 const SUGGESTED = 6;
@@ -86,7 +93,8 @@ function caretPoint(box: HTMLTextAreaElement, index: number) {
     const frame = box.getBoundingClientRect();
     const point = {
         top: frame.top + marker.offsetTop - box.scrollTop + parseFloat(style.lineHeight),
-        left: Math.min(frame.left + marker.offsetLeft - box.scrollLeft, window.innerWidth - 272),
+        left: Math.min(frame.left + marker.offsetLeft - box.scrollLeft, window.innerWidth - 296),
+        line: parseFloat(style.lineHeight),
     };
     copy.remove();
 
@@ -109,6 +117,7 @@ export default function MarkdownEditor({
     minHeight = 'min-h-28',
 }: Props) {
     const t = useTrans();
+    const labels = useLabels();
     const fallbackId = useId();
     const field = useRef<HTMLTextAreaElement>(null);
     const [preview, setPreview] = useState<string | null>(null);
@@ -343,12 +352,21 @@ export default function MarkdownEditor({
                 <UserList
                     id={listId}
                     label={t('People to mention')}
-                    users={suggestions.map((person) => ({ key: person.id, name: person.name }))}
+                    users={suggestions.map((person) => ({
+                        key: person.id,
+                        name: person.name,
+                        detail: labels.role(person.role),
+                    }))}
                     active={active}
                     onActive={setActive}
                     onPick={pick}
-                    className="fixed w-64"
-                    style={{ top: mention.top + 4, left: mention.left }}
+                    footer={t('↑↓ to move, Enter to mention')}
+                    className="fixed w-72"
+                    style={
+                        window.innerHeight - mention.top < LIST_ROOM && mention.top > window.innerHeight / 2
+                            ? { bottom: window.innerHeight - mention.top + mention.line + 4, left: mention.left }
+                            : { top: mention.top + 4, left: mention.left }
+                    }
                 />
             )}
 

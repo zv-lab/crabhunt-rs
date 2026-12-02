@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::auth::policy;
 use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
@@ -111,6 +113,26 @@ pub struct Issue {
 }
 
 impl Issue {
+    /// How many issues still new or in progress each member of the project has assigned.
+    pub async fn open_work(project_id: i64) -> laravel::Result<HashMap<i64, usize>> {
+        let mut workload: HashMap<i64, usize> = HashMap::new();
+        for assignee in Issue::query()
+            .filter(
+                Issue::project_id.eq(project_id)
+                    & Issue::assignee_id.is_not_null()
+                    & Issue::status.is_in([Status::New, Status::InProgress]),
+            )
+            .pluck(Issue::assignee_id)
+            .await?
+            .into_iter()
+            .flatten()
+        {
+            *workload.entry(assignee).or_default() += 1;
+        }
+
+        Ok(workload)
+    }
+
     /// Whether the user may move this issue to `to`. Developers drive the work forward, while the
     /// person who reported the issue (or a manager) confirms the fix and decides when to reopen it.
     pub async fn can_move_to(&self, user: &User, to: Status) -> laravel::Result<bool> {

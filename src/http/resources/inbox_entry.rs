@@ -13,11 +13,32 @@ pub struct InboxEntry {
     reference: String,
     title: String,
     read: bool,
+    /// The start of the comment a reply or mention came in, as plain text.
+    excerpt: Option<String>,
     created_at: Timestamp,
 }
 
+/// How much of a comment the inbox quotes.
+const EXCERPT: usize = 160;
+
+/// A comment as one plain line: markdown marks dropped, spaces collapsed, cut at a word.
+fn excerpt(body: &str) -> String {
+    let plain: String = body
+        .chars()
+        .filter(|c| !matches!(c, '*' | '_' | '`' | '#' | '>' | '~'))
+        .collect();
+    let line = plain.split_whitespace().collect::<Vec<_>>().join(" ");
+    if line.chars().count() <= EXCERPT {
+        return line;
+    }
+
+    let cut: String = line.chars().take(EXCERPT).collect();
+    let cut = cut.rsplit_once(' ').map_or(cut.as_str(), |(head, _)| head);
+    format!("{cut}…")
+}
+
 impl InboxEntry {
-    /// Expects the actor and the issue with its project to be loaded.
+    /// Expects the actor, the comment and the issue with its project to be loaded.
     pub fn new(notification: Notification) -> Self {
         let issue = &*notification.issue;
 
@@ -29,6 +50,7 @@ impl InboxEntry {
             reference: format!("{}-{}", issue.project.key, issue.number),
             title: issue.title.clone(),
             read: notification.read_at.is_some(),
+            excerpt: notification.comment.as_ref().map(|comment| excerpt(&comment.body)),
             created_at: notification.created_at,
         }
     }

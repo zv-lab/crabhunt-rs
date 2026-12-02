@@ -10,5 +10,7 @@ export interface InboxEntry {
     reference: string;
     title: string;
     read: boolean;
+    /** The start of the comment a reply or mention came in. */
+    excerpt: string | null;
     created_at: string;
 }

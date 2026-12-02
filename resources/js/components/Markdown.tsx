@@ -2,10 +2,11 @@ import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 import { useMemo } from 'react';
 import remarkGfm from 'remark-gfm';
-import { isMentionHref, remarkMentions, usePeople } from '../lib/mentions';
+import { isMentionHref, personAt, remarkMentions, usePeople } from '../lib/mentions';
 import { ui } from '../lib/ui';
 import { serviceFor, shortName } from '../lib/vcs';
 import Checkbox from './Checkbox';
+import MentionCard from './MentionCard';
 import { toLink } from './LinkedText';
 
 /** A bare address shows the way GitHub does, `owner/repo#12`, when it points at a code host. */
@@ -17,17 +18,26 @@ function linkText(href: string, children: React.ReactNode) {
     return shortName(link.host, new URL(link.href).pathname);
 }
 
-const components: Components = {
-    a: ({ href = '', children }) =>
-        isMentionHref(href) ? (
-            <span className="rounded-md bg-brand-50 px-1 py-px font-medium text-brand-700 ring-1 ring-brand-100">
-                {children}
-            </span>
-        ) : (
+function Anchor({ href = '', children }: { href?: string; children?: React.ReactNode }) {
+    const people = usePeople();
+    if (!isMentionHref(href)) {
+        return (
             <a href={href} target="_blank" rel="noreferrer noopener" className={ui.link}>
                 {linkText(href, children)}
             </a>
-        ),
+        );
+    }
+
+    const person = personAt(people, href);
+    return person ? (
+        <MentionCard person={person}>{children}</MentionCard>
+    ) : (
+        <span className="font-medium">{children}</span>
+    );
+}
+
+const components: Components = {
+    a: ({ href, children }) => <Anchor href={href}>{children}</Anchor>,
     h1: ({ children }) => (
         <h1 className="mt-6 mb-3 border-b border-neutral-200 pb-2 text-2xl font-semibold">{children}</h1>
     ),

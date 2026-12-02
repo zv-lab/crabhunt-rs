@@ -111,6 +111,7 @@ pub async fn store(
         &issue,
         &user,
         None,
+        None,
         issue.description.as_deref().unwrap_or_default(),
     )
     .await?;
@@ -214,6 +215,7 @@ pub async fn update(
         &project,
         &issue,
         &user,
+        None,
         Some(before.description.as_deref().unwrap_or_default()),
         issue.description.as_deref().unwrap_or_default(),
     )

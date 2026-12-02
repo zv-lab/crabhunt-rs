@@ -423,3 +423,49 @@ async fn mentions_in_a_new_issue_reach_the_members_named(app: Application) -> la
 
     Ok(())
 }
+
+#[laravel::test]
+async fn replies_and_mentions_quote_their_comment_and_open_at_it(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reader = member(&project, Role::Developer).await?;
+    let issue = create!(Issue::factory() { project: &project, number: 7 }).await?;
+    let comment = create!(Comment::factory() {
+        issue: &issue,
+        body: "**Heads up** @Rita: the `build` fails\n\non Windows.",
+    })
+    .await?;
+    create!(Notification::factory() { user: &reader, issue: &issue, kind: NotificationKind::Commented }).await?;
+    let mention = create!(Notification::factory() {
+        user: &reader,
+        issue: &issue,
+        kind: NotificationKind::Mentioned,
+        comment_id: Some(comment.id),
+    })
+    .await?;
+
+    app.get("/notifications")
+        .acting_as(&reader)
+        .await
+        .assert_inertia()
+        .equals("mentions", 1)
+        .equals(
+            "notifications.data.0.excerpt",
+            "Heads up @Rita: the build fails on Windows.",
+        )
+        .equals("notifications.data.1.excerpt", json!(null));
+
+    app.get("/notifications?mentions=true")
+        .acting_as(&reader)
+        .await
+        .assert_inertia()
+        .has_count("notifications.data", 1)
+        .equals("notifications.data.0.kind", "mentioned")
+        .equals("filters.mentions", true);
+
+    app.put(format!("/notifications/{}", mention.id))
+        .acting_as(&reader)
+        .await
+        .assert_redirect_to(format!("/projects/CRAB/issues/7#comment-{}", comment.id));
+
+    Ok(())
+}

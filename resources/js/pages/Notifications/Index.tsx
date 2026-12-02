@@ -38,16 +38,37 @@ const kinds: Record<NotificationKind, { icon: typeof Bell; tone: string }> = {
 interface Props {
     notifications: Paginated<InboxEntry>;
     total: number;
-    filters: { unread?: boolean };
+    /** How many times someone mentioned the reader, read or not. */
+    mentions: number;
+    filters: { unread?: boolean; mentions?: boolean };
     email_notifications: boolean;
 }
 
-export default function Index({ notifications, total, filters, email_notifications: emailOn }: Props) {
+type Shown = 'all' | 'unread' | 'mentions';
+
+/** The reader's own name inside a quoted comment, picked out so the eye lands on it. */
+function Quote({ text, name }: { text: string; name?: string }) {
+    const self = name ? `@${name}` : null;
+    const at = self ? text.toLowerCase().indexOf(self.toLowerCase()) : -1;
+    if (!self || at < 0) return <>{text}</>;
+
+    return (
+        <>
+            {text.slice(0, at)}
+            <mark className="rounded bg-amber-50 px-0.5 font-medium text-amber-800">
+                {text.slice(at, at + self.length)}
+            </mark>
+            {text.slice(at + self.length)}
+        </>
+    );
+}
+
+export default function Index({ notifications, total, mentions, filters, email_notifications: emailOn }: Props) {
     const { auth } = usePage().props;
     const t = useTrans();
     const sentence = useSentence();
     const { full, ago } = useDates();
-    const shown = filters.unread ? 'unread' : 'all';
+    const shown: Shown = filters.mentions ? 'mentions' : filters.unread ? 'unread' : 'all';
     const [selected, setSelected] = useState<number[]>([]);
 
     // Picks only make sense for rows on screen, so a new page or a deletion drops the rest.
@@ -107,8 +128,8 @@ export default function Index({ notifications, total, filters, email_notificatio
         return groups;
     }, []);
 
-    const show = (value: 'all' | 'unread') =>
-        router.get('/notifications', value === 'unread' ? { unread: 'true' } : {}, {
+    const show = (value: Shown) =>
+        router.get('/notifications', value === 'all' ? {} : { [value]: 'true' }, {
             preserveScroll: true,
             preserveState: true,
             replace: true,
@@ -213,6 +234,7 @@ export default function Index({ notifications, total, filters, email_notificatio
                                 tabs={[
                                     { value: 'all', label: t('All'), count: total },
                                     { value: 'unread', label: t('Unread'), count: auth.unread },
+                                    { value: 'mentions', label: t('Mentions'), count: mentions },
                                 ]}
                                 value={shown}
                                 onChange={show}
@@ -223,16 +245,25 @@ export default function Index({ notifications, total, filters, email_notificatio
                     {notifications.data.length === 0 ? (
                         <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
                             <span className="grid size-12 place-items-center rounded-full bg-neutral-50 text-neutral-400 ring-1 ring-neutral-200">
-                                <Bell className="size-5" strokeWidth={1.75} aria-hidden />
+                                {shown === 'mentions' ? (
+                                    <AtSign className="size-5" strokeWidth={1.75} aria-hidden />
+                                ) : (
+                                    <Bell className="size-5" strokeWidth={1.75} aria-hidden />
+                                )}
                             </span>
                             <p className="max-w-sm text-sm text-neutral-500">
-                                {shown === 'unread'
-                                    ? t("You've read everything.")
-                                    : t(
-                                          "You're all caught up. Assignments, status changes and replies on your issues show up here.",
-                                      )}
+                                {shown === 'mentions'
+                                    ? t(
+                                          'No one has mentioned you yet. When someone writes @:name in a comment or description, it shows up here.',
+                                          { name: auth.user?.name ?? '' },
+                                      )
+                                    : shown === 'unread'
+                                      ? t("You've read everything.")
+                                      : t(
+                                            "You're all caught up. Assignments, status changes and replies on your issues show up here.",
+                                        )}
                             </p>
-                            {shown === 'unread' && total > 0 && (
+                            {shown !== 'all' && total > 0 && (
                                 <button
                                     type="button"
                                     onClick={() => show('all')}
@@ -325,6 +356,17 @@ export default function Index({ notifications, total, filters, email_notificatio
                                                                 {entry.title}
                                                             </span>
                                                         </span>
+                                                        {entry.excerpt && (
+                                                            <span
+                                                                className={`mt-2 line-clamp-2 border-l-2 pl-3 text-[13px] leading-relaxed ${
+                                                                    entry.kind === 'mentioned'
+                                                                        ? 'border-violet-200'
+                                                                        : 'border-neutral-200'
+                                                                } ${entry.read ? 'text-neutral-500' : 'text-neutral-600'}`}
+                                                            >
+                                                                <Quote text={entry.excerpt} name={auth.user?.name} />
+                                                            </span>
+                                                        )}
                                                         <span className="mt-1.5 block sm:hidden">{time}</span>
                                                     </span>
 

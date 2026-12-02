@@ -7,7 +7,7 @@ use crate::http::handlers::issues;
 use crate::http::handlers::notification_reads::Selection;
 use crate::http::resources::InboxEntry;
 use crate::http::toast::Toast;
-use crate::models::{Issue, Notification, NotificationPolicy, Project, User};
+use crate::models::{Issue, Notification, NotificationKind, NotificationPolicy, Project, User};
 
 const PER_PAGE: u64 = 20;
 
@@ -18,6 +18,10 @@ pub struct InboxFilters {
     #[default]
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     unread: bool,
+    /// Only the times someone mentioned the user.
+    #[default]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    mentions: bool,
 }
 
 pub async fn index(
@@ -28,10 +32,23 @@ pub async fn index(
         .filter(Notification::user_id.eq(user.id))
         .count()
         .await?;
+    let mentions = Notification::query()
+        .filter(Notification::user_id.eq(user.id) & Notification::kind.eq(NotificationKind::Mentioned))
+        .count()
+        .await?;
     let notifications = Notification::query()
         .filter(Notification::user_id.eq(user.id))
         .filter(filters.unread.then(|| Notification::read_at.is_null()))
-        .with((Notification::actor, Notification::issue.with(Issue::project)))
+        .filter(
+            filters
+                .mentions
+                .then(|| Notification::kind.eq(NotificationKind::Mentioned)),
+        )
+        .with((
+            Notification::actor,
+            Notification::comment,
+            Notification::issue.with(Issue::project),
+        ))
         .order_by(Notification::id.desc())
         .paginate(PER_PAGE)
         .await?
@@ -41,7 +58,7 @@ pub async fn index(
 
     Ok(inertia::render(
         "Notifications/Index",
-        props! { notifications, total, filters, email_notifications => user.email_notifications },
+        props! { notifications, total, mentions, filters, email_notifications => user.email_notifications },
     ))
 }
 
@@ -79,5 +96,8 @@ pub async fn update(
     let issue = Issue::find_or_fail(notification.issue_id).await?;
     let project = Project::find_or_fail(issue.project_id).await?;
 
-    Ok(redirect!(issues::show, &project, &issue))
+    Ok(match notification.comment_id {
+        Some(comment) => Redirect::to(format!("{}#comment-{comment}", route!(issues::show, &project, &issue)?)),
+        None => redirect!(issues::show, &project, &issue),
+    })
 }
