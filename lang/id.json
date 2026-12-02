@@ -313,5 +313,22 @@
     "Sees issues and their activity.": "Melihat issue dan aktivitasnya.",
     "Reports issues, comments and confirms fixes to what they reported.": "Melaporkan issue, berkomentar, dan mengonfirmasi perbaikan atas laporannya.",
     "Edits any issue and moves it through the workflow.": "Mengedit issue apa pun dan memindahkannya di alur kerja.",
-    "Does everything, and manages members and settings.": "Bisa melakukan semuanya, termasuk mengelola anggota dan pengaturan."
+    "Does everything, and manages members and settings.": "Bisa melakukan semuanya, termasuk mengelola anggota dan pengaturan.",
+    "Write": "Tulis",
+    "Preview": "Pratinjau",
+    "Editor mode": "Mode editor",
+    "Formatting": "Format",
+    "Heading": "Judul",
+    "Bold": "Tebal",
+    "Italic": "Miring",
+    "Quote": "Kutipan",
+    "Code": "Kode",
+    "Link": "Tautan",
+    "Bulleted list": "Daftar berpoin",
+    "Numbered list": "Daftar bernomor",
+    "Task list": "Daftar tugas",
+    "bold text": "teks tebal",
+    "italic text": "teks miring",
+    "link text": "teks tautan",
+    "Nothing to preview.": "Belum ada yang bisa dipratinjau."
 }

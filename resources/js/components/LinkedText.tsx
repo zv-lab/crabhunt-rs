@@ -1,4 +1,5 @@
 import { ArrowUpRight, Link2 } from 'lucide-react';
+import { ui } from '../lib/ui';
 import { type Service, genericGit, serviceFor, shortName } from '../lib/vcs';
 
 /** Full URLs, and bare addresses such as github.com/owner/repo that people paste into text. */
@@ -62,13 +63,7 @@ export default function LinkedText({ text }: { text: string }) {
                 typeof part === 'string' ? (
                     part
                 ) : (
-                    <a
-                        key={index}
-                        href={part.href}
-                        target="_blank"
-                        rel="noreferrer noopener"
-                        className="font-medium break-words text-brand-700 underline decoration-brand-200 underline-offset-2 transition hover:decoration-brand-600"
-                    >
+                    <a key={index} href={part.href} target="_blank" rel="noreferrer noopener" className={ui.link}>
                         {part.text}
                     </a>
                 ),

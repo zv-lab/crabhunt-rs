@@ -12,6 +12,10 @@ export const ui = {
     textarea:
         'w-full rounded-lg border border-neutral-300 bg-white px-3.5 py-2.5 text-[15px] leading-relaxed text-neutral-900 shadow-xs transition outline-none placeholder:text-neutral-400 hover:border-neutral-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-100',
     card: 'rounded-2xl border border-neutral-200 bg-white shadow-xs',
+    /** A writing box with its tools inside one border, for comments and descriptions. */
+    composer:
+        'min-w-0 flex-1 overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 data-dragging:border-brand-500 data-dragging:bg-brand-50/40',
+    link: 'font-medium break-words text-brand-700 underline decoration-brand-200 underline-offset-2 transition hover:decoration-brand-600',
     label: 'text-sm font-medium text-neutral-700',
     error: 'text-[13px] text-red-600',
 };

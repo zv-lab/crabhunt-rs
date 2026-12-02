@@ -5,6 +5,7 @@ import { ui } from '../lib/ui';
 import { type Assignee, type Issue, categories, priorities, severities } from '../types/issue';
 import AttachmentInput from './AttachmentInput';
 import Avatar from './Avatar';
+import MarkdownEditor from './MarkdownEditor';
 import { CategoryIcon, PriorityIcon, SeverityDot } from './IssueBadges';
 import Select, { type Option } from './Select';
 
@@ -102,13 +103,16 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
                             <label htmlFor="issue-description" className={ui.label}>
                                 {t('Description')}
                             </label>
-                            <textarea
-                                id="issue-description"
-                                name="description"
-                                defaultValue={issue?.description ?? ''}
-                                placeholder={t('Steps to reproduce, what you expected, and what happened instead.')}
-                                className={`${ui.textarea} min-h-56 [field-sizing:content]`}
-                            />
+                            <div className={ui.composer}>
+                                <MarkdownEditor
+                                    id="issue-description"
+                                    name="description"
+                                    defaultValue={issue?.description ?? ''}
+                                    placeholder={t('Steps to reproduce, what you expected, and what happened instead.')}
+                                    invalid={Boolean(errors.description)}
+                                    minHeight="min-h-56"
+                                />
+                            </div>
                             {errors.description && <span className={ui.error}>{errors.description}</span>}
                         </div>
 

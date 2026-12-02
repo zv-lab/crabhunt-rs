@@ -12,6 +12,8 @@ import AttachmentList from './AttachmentList';
 import Avatar from './Avatar';
 import ConfirmAction from './ConfirmAction';
 import LinkedText from './LinkedText';
+import Markdown from './Markdown';
+import MarkdownEditor from './MarkdownEditor';
 
 interface Props {
     url: string;
@@ -20,12 +22,6 @@ interface Props {
     activity: Activity[];
     canComment: boolean;
 }
-
-/** A text box with its buttons inside one border, for writing and editing comments. */
-const composer =
-    'min-w-0 flex-1 overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 data-dragging:border-brand-500 data-dragging:bg-brand-50/40';
-const composerText =
-    'block min-h-24 w-full resize-none bg-transparent px-4 pt-3 pb-2 text-[15px] leading-relaxed text-neutral-900 outline-none [field-sizing:content] placeholder:text-neutral-400';
 
 export default function IssueActivity({ url, reporter, reportedAt, activity, canComment }: Props) {
     const t = useTrans();
@@ -147,17 +143,17 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
                                     method="put"
                                     options={{ preserveScroll: true }}
                                     onSuccess={() => setEditing(null)}
-                                    className={composer}
+                                    className={ui.composer}
                                 >
                                     {({ errors, processing }) => (
                                         <>
-                                            <textarea
+                                            <MarkdownEditor
                                                 name="body"
                                                 required
                                                 autoFocus
                                                 defaultValue={entry.body}
-                                                aria-label={t('Comment')}
-                                                className={composerText}
+                                                label={t('Comment')}
+                                                invalid={Boolean(errors.body)}
                                             />
                                             {errors.body && <p className={`${ui.error} px-4`}>{errors.body}</p>}
                                             <div className="flex justify-end gap-2 px-2 pt-1 pb-2">
@@ -214,9 +210,7 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
                                             )}
                                         </div>
                                     </header>
-                                    <p className="px-4 pt-1.5 pb-3.5 text-[15px] leading-relaxed break-words whitespace-pre-line text-neutral-800">
-                                        <LinkedText text={entry.body} />
-                                    </p>
+                                    <Markdown text={entry.body} className="px-4 pt-1.5 pb-3.5" />
                                     {entry.attachments.length > 0 && (
                                         <div className="px-4 pb-4">
                                             <AttachmentList files={entry.attachments} />
@@ -238,16 +232,16 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
                             resetOnSuccess
                             onSuccess={() => setPosted((count) => count + 1)}
                             options={{ preserveScroll: true }}
-                            className={composer}
+                            className={ui.composer}
                         >
                             {({ errors, processing }) => (
                                 <>
-                                    <textarea
+                                    <MarkdownEditor
                                         name="body"
                                         required
                                         placeholder={t('Add a comment…')}
-                                        aria-label={t('Comment')}
-                                        className={composerText}
+                                        label={t('Comment')}
+                                        invalid={Boolean(errors.body)}
                                     />
                                     {errors.body && <p className={`${ui.error} px-4`}>{errors.body}</p>}
                                     <AttachmentInput

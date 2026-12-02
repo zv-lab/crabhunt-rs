@@ -1,0 +1,213 @@
+import {
+    Bold,
+    Code,
+    Heading,
+    Italic,
+    Link,
+    List,
+    ListChecks,
+    ListOrdered,
+    type LucideIcon,
+    TextQuote,
+} from 'lucide-react';
+import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { useTrans } from '../lib/i18n';
+import Markdown from './Markdown';
+
+interface Props {
+    name: string;
+    defaultValue?: string;
+    placeholder?: string;
+    required?: boolean;
+    autoFocus?: boolean;
+    /** Names the text box when no visible label points at it. */
+    label?: string;
+    id?: string;
+    invalid?: boolean;
+    /** Height of the writing area, as a Tailwind class. */
+    minHeight?: string;
+}
+
+type Edit = { wrap: [string, string]; fallback: string } | { prefix: (index: number) => string };
+
+/**
+ * A text box with GitHub's markdown tools: write or preview, a toolbar and its shortcuts, and lists
+ * that carry on when Enter is pressed. It draws no border, so it sits inside whatever box holds it.
+ */
+export default function MarkdownEditor({
+    name,
+    defaultValue = '',
+    placeholder,
+    required,
+    autoFocus,
+    label,
+    id,
+    invalid,
+    minHeight = 'min-h-28',
+}: Props) {
+    const t = useTrans();
+    const fallbackId = useId();
+    const field = useRef<HTMLTextAreaElement>(null);
+    const [preview, setPreview] = useState<string | null>(null);
+
+    /** Replaces the selection the way typing would, so undo still works. */
+    const insert = (text: string, select?: [number, number]) => {
+        const box = field.current;
+        if (!box) return;
+        box.focus();
+        if (!document.execCommand('insertText', false, text)) {
+            box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end');
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        if (select) box.setSelectionRange(...select);
+    };
+
+    const apply = (edit: Edit) => {
+        const box = field.current;
+        if (!box) return;
+        const { value, selectionStart: start, selectionEnd: end } = box;
+
+        if ('wrap' in edit) {
+            const [before, after] = edit.wrap;
+            const chosen = value.slice(start, end) || edit.fallback;
+            insert(`${before}${chosen}${after}`, [start + before.length, start + before.length + chosen.length]);
+            return;
+        }
+
+        // Prefixes go on every line the selection touches.
+        const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+        box.setSelectionRange(lineStart, end);
+        const lines = value.slice(lineStart, end).split('\n');
+        const text = lines.map((line, index) => edit.prefix(index) + line).join('\n');
+        insert(text, [lineStart + text.length, lineStart + text.length]);
+    };
+
+    const tools: { label: string; icon: LucideIcon; edit: Edit; key?: string; gap?: boolean }[] = [
+        { label: t('Heading'), icon: Heading, edit: { prefix: () => '### ' } },
+        { label: t('Bold'), icon: Bold, edit: { wrap: ['**', '**'], fallback: t('bold text') }, key: 'b' },
+        { label: t('Italic'), icon: Italic, edit: { wrap: ['_', '_'], fallback: t('italic text') }, key: 'i' },
+        { label: t('Quote'), icon: TextQuote, edit: { prefix: () => '> ' } },
+        { label: t('Code'), icon: Code, edit: { wrap: ['`', '`'], fallback: 'code' }, key: 'e' },
+        { label: t('Link'), icon: Link, edit: { wrap: ['[', '](url)'], fallback: t('link text') }, key: 'k' },
+        { label: t('Bulleted list'), icon: List, edit: { prefix: () => '- ' }, gap: true },
+        { label: t('Numbered list'), icon: ListOrdered, edit: { prefix: (index) => `${index + 1}. ` } },
+        { label: t('Task list'), icon: ListChecks, edit: { prefix: () => '- [ ] ' } },
+    ];
+
+    const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+        if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+            const tool = tools.find(({ key }) => key === event.key.toLowerCase());
+            if (tool) {
+                event.preventDefault();
+                apply(tool.edit);
+            }
+            return;
+        }
+
+        if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return;
+        const box = event.currentTarget;
+        if (box.selectionStart !== box.selectionEnd) return;
+
+        // Enter on a list item starts the next one; on an empty item it ends the list.
+        const lineStart = box.value.lastIndexOf('\n', box.selectionStart - 1) + 1;
+        const line = box.value.slice(lineStart, box.selectionStart);
+        const item = /^(\s*)([-*+] \[[ xX]\] |[-*+] |(\d+)\. |> )(.*)$/.exec(line);
+        if (!item) return;
+
+        event.preventDefault();
+        const [, indent, marker, number, rest] = item;
+        if (rest.trim() === '') {
+            box.setSelectionRange(lineStart, box.selectionStart);
+            insert('');
+            return;
+        }
+        const next = number ? `${Number(number) + 1}. ` : marker.replace(/\[[xX]\]/, '[ ]');
+        insert(`\n${indent}${next}`);
+    };
+
+    const tab = (active: boolean) =>
+        `relative h-10 cursor-pointer px-3 text-sm transition ${
+            active
+                ? 'font-medium text-neutral-950 after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-brand-600'
+                : 'text-neutral-500 hover:text-neutral-900'
+        }`;
+
+    return (
+        <div className="flex flex-col">
+            <div className="flex items-center justify-between gap-2 border-b border-neutral-200 bg-neutral-50/70 px-1.5">
+                <div role="tablist" aria-label={t('Editor mode')} className="flex">
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={preview === null}
+                        onClick={() => {
+                            setPreview(null);
+                            requestAnimationFrame(() => field.current?.focus());
+                        }}
+                        className={tab(preview === null)}
+                    >
+                        {t('Write')}
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        aria-selected={preview !== null}
+                        onClick={() => setPreview(field.current?.value ?? '')}
+                        className={tab(preview !== null)}
+                    >
+                        {t('Preview')}
+                    </button>
+                </div>
+
+                {preview === null && (
+                    <div
+                        role="toolbar"
+                        aria-label={t('Formatting')}
+                        className="flex min-w-0 items-center overflow-x-auto [scrollbar-width:none]"
+                    >
+                        {tools.map(({ label, icon: Icon, edit, key, gap }) => (
+                            <span key={label} className="flex shrink-0 items-center">
+                                {gap && <span aria-hidden className="mx-1 h-4 w-px bg-neutral-200" />}
+                                <button
+                                    type="button"
+                                    title={key ? `${label} (Ctrl+${key.toUpperCase()})` : label}
+                                    aria-label={label}
+                                    onClick={() => apply(edit)}
+                                    className="grid size-8 cursor-pointer place-items-center rounded-md text-neutral-500 transition hover:bg-neutral-200/60 hover:text-neutral-900"
+                                >
+                                    <Icon className="size-4" aria-hidden />
+                                </button>
+                            </span>
+                        ))}
+                    </div>
+                )}
+            </div>
+
+            <textarea
+                ref={field}
+                id={id ?? fallbackId}
+                name={name}
+                defaultValue={defaultValue}
+                placeholder={placeholder}
+                required={required}
+                autoFocus={autoFocus}
+                aria-label={label}
+                aria-invalid={invalid || undefined}
+                onKeyDown={onKeyDown}
+                onInvalid={() => setPreview(null)}
+                hidden={preview !== null}
+                className={`block w-full resize-y bg-transparent px-4 py-3 text-[15px] leading-relaxed text-neutral-900 outline-none [field-sizing:content] placeholder:text-neutral-400 ${minHeight}`}
+            />
+
+            {preview !== null && (
+                <div className={`px-4 py-3 ${minHeight}`}>
+                    {preview.trim() ? (
+                        <Markdown text={preview} />
+                    ) : (
+                        <p className="text-sm text-neutral-400">{t('Nothing to preview.')}</p>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}

@@ -8,7 +8,8 @@ import { CategoryIcon, PriorityIcon, SeverityDot, StatusBadge } from '../../comp
 import IssueActivity from '../../components/IssueActivity';
 import IssueWorkflow from '../../components/IssueWorkflow';
 import KeyBadge from '../../components/KeyBadge';
-import LinkedText, { LinkChip, linksIn } from '../../components/LinkedText';
+import { LinkChip, linksIn } from '../../components/LinkedText';
+import Markdown from '../../components/Markdown';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useDates } from '../../lib/dates';
@@ -142,9 +143,7 @@ export default function Show({ project, manages, issue, moves, activity, attachm
                     </h2>
                     <div className="px-6 py-5 lg:px-8 lg:py-6">
                         {issue.description ? (
-                            <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-neutral-800">
-                                <LinkedText text={issue.description} />
-                            </p>
+                            <Markdown text={issue.description} />
                         ) : (
                             <p className="text-neutral-400 italic">{t('No description.')}</p>
                         )}
