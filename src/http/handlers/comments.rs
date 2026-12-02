@@ -7,6 +7,7 @@ use crate::http::handlers::issues;
 use crate::http::toast::Toast;
 use crate::models::{Attachment, Comment, CommentPolicy, Issue, NotificationKind, Project, User};
 use crate::notifications::IssueUpdate;
+use crate::plugins::wasm::IssueEvent;
 
 #[laravel::input(fills = Comment)]
 #[validate(authorize(CommentPolicy::create, route("issue")))]
@@ -67,6 +68,10 @@ pub async fn store(
                 .chain(commenters)
                 .filter(|id| id.is_none_or(|id| !mentioned.contains(&id))),
         )
+        .await?;
+    IssueEvent::new(&project, &issue, &user)?
+        .with_comment(&comment)
+        .announce("issue.commented")
         .await?;
 
     Ok(redirect!(issues::show, &project, &issue))

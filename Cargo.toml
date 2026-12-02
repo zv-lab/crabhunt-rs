@@ -15,6 +15,7 @@ laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs
 lavacrab-setupkit = { path = "../lavacrab-setupkit", features = ["postgres"] }
 # LavaCrab PluginKit lives beside SetupKit until it's published too.
 lavacrab-pluginkit = { path = "../lavacrab-pluginkit", features = ["postgres"] }
+lavacrab-pluginkit-wasm = { path = "../lavacrab-pluginkit/wasm", features = ["postgres"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

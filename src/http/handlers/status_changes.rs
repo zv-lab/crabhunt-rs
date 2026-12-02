@@ -7,6 +7,7 @@ use crate::http::handlers::issues;
 use crate::http::toast::Toast;
 use crate::models::{Issue, NotificationKind, Project, ProjectPolicy, Status, StatusChange, User};
 use crate::notifications::IssueUpdate;
+use crate::plugins::wasm::IssueEvent;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -62,6 +63,10 @@ pub async fn store(
         IssueUpdate::new(&project, &issue, &user, NotificationKind::Moved)?
             .moved_to(form.status)
             .queue_for([Some(issue.reporter_id), issue.assignee_id])
+            .await?;
+        IssueEvent::new(&project, &issue, &user)?
+            .moved_from(from)
+            .announce("issue.moved")
             .await?;
 
         Ok(())

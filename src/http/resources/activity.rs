@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
 use laravel::time::Timestamp;
+use lavacrab_pluginkit::PluginKit;
 use serde::Serialize;
 
 use crate::http::resources::AttachmentFile;
@@ -13,6 +14,8 @@ pub enum Activity {
     Comment {
         id: i64,
         user: Option<String>,
+        /// The name of the plugin that posted it, for comments plugins post.
+        plugin: Option<String>,
         body: String,
         attachments: Vec<AttachmentFile>,
         edited: bool,
@@ -52,18 +55,22 @@ impl Activity {
             .filter(Comment::issue_id.eq(issue.id))
             .with(Comment::user)
             .get()
-            .await?
-            .into_iter()
-            .map(|comment| Activity::Comment {
-                id: comment.id,
-                user: name(&comment.user),
-                edited: comment.edited(),
-                can_update: comment.is_by(viewer),
-                can_delete: comment.is_by(viewer) || manages,
-                attachments: files.remove(&comment.id).unwrap_or_default(),
-                body: comment.body,
-                created_at: comment.created_at,
-            });
+            .await?;
+        let plugins = plugin_names(&comments).await?;
+        let comments = comments.into_iter().map(|comment| Activity::Comment {
+            id: comment.id,
+            user: name(&comment.user),
+            plugin: comment
+                .plugin
+                .as_ref()
+                .map(|key| plugins.get(key).cloned().unwrap_or_else(|| key.clone())),
+            edited: comment.edited(),
+            can_update: comment.is_by(viewer),
+            can_delete: comment.is_by(viewer) || manages,
+            attachments: files.remove(&comment.id).unwrap_or_default(),
+            body: comment.body,
+            created_at: comment.created_at,
+        });
 
         let moves = StatusChange::query()
             .filter(StatusChange::issue_id.eq(issue.id))
@@ -108,4 +115,19 @@ impl Activity {
             | Activity::Change { created_at, .. } => *created_at,
         }
     }
+}
+
+/// The names of the plugins that posted any of `comments`, by key; a plugin since removed keeps its key.
+async fn plugin_names(comments: &[Comment]) -> laravel::Result<HashMap<String, String>> {
+    if comments.iter().all(|comment| comment.plugin.is_none()) {
+        return Ok(HashMap::new());
+    }
+
+    Ok(laravel::resolve::<PluginKit>()
+        .await?
+        .list()
+        .await?
+        .into_iter()
+        .map(|plugin| (plugin.key, plugin.name))
+        .collect())
 }

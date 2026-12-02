@@ -16,6 +16,7 @@ use crate::models::{
     ProjectMember, ProjectPolicy, Role, Severity, User,
 };
 use crate::notifications::IssueUpdate;
+use crate::plugins::wasm::IssueEvent;
 
 #[laravel::input(fills = Issue)]
 #[validate(authorize(IssuePolicy::create, route("project")))]
@@ -115,6 +116,9 @@ pub async fn store(
         issue.description.as_deref().unwrap_or_default(),
     )
     .await?;
+    IssueEvent::new(&project, &issue, &user)?
+        .announce("issue.created")
+        .await?;
 
     Ok(redirect!(show, &project, &issue))
 }

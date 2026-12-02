@@ -14,6 +14,7 @@ pub mod passwords;
 pub mod plugin_activations;
 pub mod plugin_installations;
 pub mod plugin_settings;
+pub mod plugin_uploads;
 pub mod profile;
 pub mod project_members;
 pub mod projects;

@@ -1,5 +1,5 @@
 import { Form, usePage } from '@inertiajs/react';
-import { ArrowRightLeft, Flag, PenLine, Pencil, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Blocks, Flag, PenLine, Pencil, Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useDates } from '../lib/dates';
 import { useTrans } from '../lib/i18n';
@@ -124,7 +124,7 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
                 )}
 
                 {activity.map((entry) => {
-                    const name = entry.user ?? t('A deleted user');
+                    const name = (entry.type === 'comment' ? entry.plugin : null) ?? entry.user ?? t('A deleted user');
 
                     if (entry.type !== 'comment') {
                         return event(
@@ -144,7 +144,13 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
 
                     return (
                         <li key={`comment-${entry.id}`} id={`comment-${entry.id}`} className="relative flex gap-3">
-                            <Avatar name={name} size="sm" className="z-10 ring-4 ring-white" />
+                            {entry.plugin ? (
+                                <span className="z-10 grid size-8 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-600 ring-4 ring-white">
+                                    <Blocks className="size-4" strokeWidth={1.75} aria-hidden />
+                                </span>
+                            ) : (
+                                <Avatar name={name} size="sm" className="z-10 ring-4 ring-white" />
+                            )}
                             {editing === entry.id ? (
                                 <Form
                                     action={commentUrl}
@@ -188,6 +194,11 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
                                     <header className="flex items-center gap-2 px-4 pt-3 text-sm">
                                         <p className="min-w-0 flex-1 truncate">
                                             <span className="font-medium text-neutral-950">{name}</span>{' '}
+                                            {entry.plugin && (
+                                                <span className="mr-1 rounded-md bg-brand-50 px-1.5 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100">
+                                                    {t('Plugin')}
+                                                </span>
+                                            )}
                                             {when(entry.created_at)}
                                             {entry.edited && <span className="text-neutral-400"> · {t('edited')}</span>}
                                         </p>

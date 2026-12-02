@@ -59,6 +59,8 @@ interface Entry {
 export type Activity =
     | (Entry & {
           type: 'comment';
+          /** The name of the plugin that posted it, for comments plugins post. */
+          plugin: string | null;
           body: string;
           attachments: AttachmentFile[];
           edited: boolean;

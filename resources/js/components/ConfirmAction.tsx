@@ -1,6 +1,7 @@
 import type { RequestPayload } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { type ReactNode, useId, useRef, useState } from 'react';
 import { useTrans } from '../lib/i18n';
 import { ui } from '../lib/ui';
@@ -19,6 +20,9 @@ interface Props {
     /** For a button that shows only an icon. */
     label?: string;
     className?: string;
+    /** `danger` for what destroys something; `confirm` for what grants something, such as a permission. */
+    tone?: 'danger' | 'confirm';
+    icon?: LucideIcon;
     preserveScroll?: boolean;
     onSuccess?: () => void;
     children: ReactNode;
@@ -35,6 +39,8 @@ export default function ConfirmAction({
     confirmText,
     label,
     className,
+    tone = 'danger',
+    icon: Icon = TriangleAlert,
     preserveScroll = false,
     onSuccess,
     children,
@@ -82,8 +88,14 @@ export default function ConfirmAction({
                 className="m-auto w-[calc(100%-2rem)] max-w-md animate-menu-in rounded-2xl bg-white p-0 text-left shadow-2xl shadow-neutral-950/20 backdrop:bg-neutral-950/40 backdrop:backdrop-blur-[2px] motion-reduce:animate-none"
             >
                 <div className="flex gap-4 p-6">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-600 ring-1 ring-red-100">
-                        <TriangleAlert className="size-5" strokeWidth={1.75} aria-hidden />
+                    <span
+                        className={`grid size-10 shrink-0 place-items-center rounded-full ring-1 ${
+                            tone === 'danger'
+                                ? 'bg-red-50 text-red-600 ring-red-100'
+                                : 'bg-brand-50 text-brand-600 ring-brand-100'
+                        }`}
+                    >
+                        <Icon className="size-5" strokeWidth={1.75} aria-hidden />
                     </span>
                     <div className="min-w-0 pt-1.5">
                         <h2 id={`${href}-title`} className="font-semibold text-neutral-950">
@@ -118,7 +130,12 @@ export default function ConfirmAction({
                     >
                         {t('Cancel')}
                     </button>
-                    <button type="button" disabled={processing || locked} onClick={confirm} className={ui.dangerButton}>
+                    <button
+                        type="button"
+                        disabled={processing || locked}
+                        onClick={confirm}
+                        className={tone === 'danger' ? ui.dangerButton : ui.primaryButton}
+                    >
                         {confirmLabel}
                     </button>
                 </div>

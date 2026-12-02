@@ -11,6 +11,8 @@ pub struct Comment {
     /// Empty once the author is deleted; what they said stays in the discussion.
     pub user_id: Option<i64>,
     pub body: String,
+    /// The key of the plugin that posted the comment, which then has no user.
+    pub plugin: Option<String>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     #[belongs_to]
