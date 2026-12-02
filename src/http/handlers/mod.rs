@@ -1,4 +1,5 @@
 pub mod attachments;
+pub mod boards;
 pub mod comments;
 pub mod dashboard;
 pub mod issue_assignees;

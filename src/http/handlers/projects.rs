@@ -1,4 +1,4 @@
-use laravel::db;
+use laravel::db::{self, Condition};
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -51,6 +51,24 @@ pub struct IssueFilters {
     #[validate(max_length(100))]
     #[serde(skip_serializing_if = "String::is_empty")]
     q: String,
+}
+
+impl IssueFilters {
+    /// Whatever narrows the issues down besides their status: the viewer's own, and the search,
+    /// which matches a title or a reference such as `CRAB-12`.
+    pub fn narrowing(&self, user: &User) -> Condition {
+        let search = self.q.trim();
+        let matches = (!search.is_empty()).then(|| {
+            let reference = search
+                .rsplit('-')
+                .next()
+                .and_then(|number| number.parse::<i32>().ok())
+                .map(|number| Issue::number.eq(number));
+            db::any([Some(Issue::title.contains(search)), reference])
+        });
+
+        db::all([self.mine.then(|| Issue::assignee_id.eq(user.id)), matches])
+    }
 }
 
 /// Enough to fill a screen or two; the filters and search narrow the rest down.
@@ -130,21 +148,10 @@ pub async fn show(
         "closed": count(Status::Closed),
     });
 
-    let search = filters.q.trim();
     let issues = Issue::query()
         .filter(Issue::project_id.eq(project.id))
         .filter(filters.status.map(|status| Issue::status.eq(status)))
-        .filter(filters.mine.then(|| Issue::assignee_id.eq(user.id)))
-        .when(!search.is_empty(), |query| {
-            let reference = search
-                .rsplit('-')
-                .next()
-                .and_then(|number| number.parse::<i32>().ok())
-                .map(|number| Issue::number.eq(number));
-            query.filter(db::any(
-                [Some(Issue::title.contains(search)), reference].into_iter().flatten(),
-            ))
-        })
+        .filter(filters.narrowing(&user))
         .with(Issue::assignee)
         .order_by(Issue::number.desc())
         .paginate(ISSUES_PER_PAGE)

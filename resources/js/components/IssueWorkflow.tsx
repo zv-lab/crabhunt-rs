@@ -1,9 +1,10 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { Check, CircleCheckBig, CirclePause, CirclePlay, CircleX, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Check, RotateCcw } from 'lucide-react';
 import { useState } from 'react';
 import { useTrans } from '../lib/i18n';
 import { ui } from '../lib/ui';
 import { useLabels } from '../lib/labels';
+import { reopens, useMoveActions } from '../lib/workflow';
 import { type Status, statuses } from '../types/issue';
 
 interface Props {
@@ -11,10 +12,6 @@ interface Props {
     status: Status;
     moves: Status[];
 }
-
-/** Moving back out of a done status reopens the issue, which needs a reason. */
-const reopens = (from: Status, to: Status) =>
-    (from === 'resolved' || from === 'closed') && (to === 'new' || to === 'in_progress');
 
 export default function IssueWorkflow({ url, status, moves }: Props) {
     const t = useTrans();
@@ -31,15 +28,7 @@ export default function IssueWorkflow({ url, status, moves }: Props) {
     const [reopening, setReopening] = useState<Status | null>(null);
     const [processing, setProcessing] = useState(false);
 
-    const actions: Record<string, { label: string; icon: typeof CirclePlay }> = {
-        'new:in_progress': { label: t('Start work'), icon: CirclePlay },
-        'new:closed': { label: t('Close'), icon: CircleX },
-        'in_progress:resolved': { label: t('Mark resolved'), icon: CircleCheckBig },
-        'in_progress:new': { label: t('Stop work'), icon: CirclePause },
-        'resolved:closed': { label: t('Confirm fix'), icon: ShieldCheck },
-        'resolved:in_progress': { label: t('Reopen'), icon: RotateCcw },
-        'closed:new': { label: t('Reopen'), icon: RotateCcw },
-    };
+    const action = useMoveActions();
 
     const move = (to: Status) =>
         router.post(
@@ -103,7 +92,7 @@ export default function IssueWorkflow({ url, status, moves }: Props) {
             {moves.length > 0 && !reopening && (
                 <div className="flex flex-col gap-2">
                     {moves.map((to, index) => {
-                        const { label, icon: Icon } = actions[`${status}:${to}`];
+                        const { label, icon: Icon } = action(status, to);
 
                         return (
                             <button

@@ -637,5 +637,12 @@
     "What changed?": "Apa yang berubah?",
     "Wiki": "Wiki",
     "Write down how the project works: processes, checklists and decisions. The home page is where everyone starts.": "Tulis cara kerja project ini: proses, checklist, dan keputusan. Halaman utama adalah tempat semua orang memulai.",
-    "Pages that mention “:query”": "Halaman yang menyebut “:query”"
+    "Pages that mention “:query”": "Halaman yang menyebut “:query”",
+    "Board": "Board",
+    "Move :issue": "Pindahkan :issue",
+    "Drag a card to another column to move the issue along, or use its menu.": "Seret kartu ke kolom lain untuk memindahkan issue, atau gunakan menunya.",
+    "Drop here": "Lepas di sini",
+    "Nothing here yet": "Belum ada apa-apa",
+    ":count older in the issue list": ":count lainnya di daftar issue",
+    "Reopen :issue?": "Buka kembali :issue?"
 }

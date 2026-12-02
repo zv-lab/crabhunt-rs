@@ -50,6 +50,9 @@ pub enum Status {
 }
 
 impl Status {
+    /// Every status, in the order an issue moves through them.
+    pub const ALL: [Status; 4] = [Status::New, Status::InProgress, Status::Resolved, Status::Closed];
+
     /// The status as English text, for emails.
     pub fn label(self) -> &'static str {
         match self {
@@ -136,31 +139,42 @@ impl Issue {
     /// Whether the user may move this issue to `to`. Developers drive the work forward, while the
     /// person who reported the issue (or a manager) confirms the fix and decides when to reopen it.
     pub async fn can_move_to(&self, user: &User, to: Status) -> laravel::Result<bool> {
-        if !self.status.next().contains(&to) {
-            return Ok(false);
-        }
-
         let role = ProjectMember::role_in(self.project_id, user.id).await?;
-        let developer = role >= Some(Role::Developer);
-        let verifier = role == Some(Role::Manager) || (role >= Some(Role::Reporter) && self.reporter_id == user.id);
 
-        Ok(match (self.status, to) {
-            (Status::Resolved, Status::Closed) | (Status::Closed, Status::New) => verifier,
-            (Status::Resolved, Status::InProgress) => verifier || developer,
-            _ => developer,
-        })
+        Ok(self.allows_move(to, role, user.id))
     }
 
     /// The statuses the user may move this issue to right now.
     pub async fn moves_for(&self, user: &User) -> laravel::Result<Vec<Status>> {
-        let mut moves = Vec::new();
-        for &to in self.status.next() {
-            if self.can_move_to(user, to).await? {
-                moves.push(to);
-            }
+        let role = ProjectMember::role_in(self.project_id, user.id).await?;
+
+        Ok(self.moves(role, user.id))
+    }
+
+    /// The statuses someone with `role` in the project may move this issue to, for lists that
+    /// look the role up once rather than for every issue.
+    pub fn moves(&self, role: Option<Role>, user_id: i64) -> Vec<Status> {
+        self.status
+            .next()
+            .iter()
+            .copied()
+            .filter(|&to| self.allows_move(to, role, user_id))
+            .collect()
+    }
+
+    fn allows_move(&self, to: Status, role: Option<Role>, user_id: i64) -> bool {
+        if !self.status.next().contains(&to) {
+            return false;
         }
 
-        Ok(moves)
+        let developer = role >= Some(Role::Developer);
+        let verifier = role == Some(Role::Manager) || (role >= Some(Role::Reporter) && self.reporter_id == user_id);
+
+        match (self.status, to) {
+            (Status::Resolved, Status::Closed) | (Status::Closed, Status::New) => verifier,
+            (Status::Resolved, Status::InProgress) => verifier || developer,
+            _ => developer,
+        }
     }
 }
 

@@ -2,10 +2,11 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    attachments, comments, dashboard, issue_assignees, issues, locale, manage_overview, manage_plugins, manage_users,
-    notification_reads, notification_settings, notifications, passwords, plugin_activations, plugin_installations,
-    plugin_settings, plugin_uploads, profile, project_members, projects, registrations, sessions, setup_sign_ins, sso,
-    status_changes, wiki_files, wiki_moves, wiki_pages, wiki_restorations, wiki_revisions, wiki_searches,
+    attachments, boards, comments, dashboard, issue_assignees, issues, locale, manage_overview, manage_plugins,
+    manage_users, notification_reads, notification_settings, notifications, passwords, plugin_activations,
+    plugin_installations, plugin_settings, plugin_uploads, profile, project_members, projects, registrations, sessions,
+    setup_sign_ins, sso, status_changes, wiki_files, wiki_moves, wiki_pages, wiki_restorations, wiki_revisions,
+    wiki_searches,
 };
 use crate::http::middleware::ensure_account_is_active;
 
@@ -67,6 +68,7 @@ pub fn routes(route: &mut Router) {
             route.put("/projects/{project}/members/{member}", project_members::update);
             route.delete("/projects/{project}/members/{member}", project_members::destroy);
 
+            route.get("/projects/{project}/board", boards::index);
             route.get("/projects/{project}/issues/create", issues::create);
             route.post("/projects/{project}/issues", issues::store);
             route.get("/projects/{project}/issues/{issue:number}", issues::show);

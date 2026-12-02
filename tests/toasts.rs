@@ -15,6 +15,7 @@ async fn moving_an_issue_flashes_a_toast_onto_the_next_page(app: Application) ->
     create!(Issue::factory() { project: &project, number: 1, title: "Login fails" }).await?;
 
     app.post("/projects/CRAB/issues/1/status-changes")
+        .from("/projects/CRAB/issues/1")
         .acting_as(&developer)
         .form([("status", "in_progress")])
         .follow_redirects()

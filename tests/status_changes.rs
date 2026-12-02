@@ -47,6 +47,7 @@ async fn status_of(issue: &Issue) -> laravel::Result<Status> {
 }
 
 const URL: &str = "/projects/CRAB/issues/1/status-changes";
+const ISSUE: &str = "/projects/CRAB/issues/1";
 
 #[laravel::test]
 async fn an_issue_moves_through_the_workflow_and_keeps_its_history(app: Application) -> laravel::Result<()> {
@@ -59,6 +60,7 @@ async fn an_issue_moves_through_the_workflow_and_keeps_its_history(app: Applicat
         (&team.reporter, "closed"),
     ] {
         app.post(URL)
+            .from(ISSUE)
             .acting_as(user)
             .form([("status", status), ("note", "")])
             .await
@@ -88,6 +90,7 @@ async fn reporters_cannot_start_or_resolve_work(app: Application) -> laravel::Re
     let issue = issue(&team, Status::New).await?;
 
     app.post(URL)
+        .from(ISSUE)
         .acting_as(&team.reporter)
         .form([("status", "in_progress")])
         .await
@@ -105,12 +108,14 @@ async fn only_the_reporter_or_a_manager_confirms_a_fix(app: Application) -> lara
     let issue = issue(&team, Status::Resolved).await?;
 
     app.post(URL)
+        .from(ISSUE)
         .acting_as(&team.developer)
         .form([("status", "closed")])
         .await
         .assert_status(403);
 
     app.post(URL)
+        .from(ISSUE)
         .acting_as(&team.manager)
         .form([("status", "closed")])
         .await
@@ -127,6 +132,7 @@ async fn statuses_cannot_be_skipped(app: Application) -> laravel::Result<()> {
     let issue = issue(&team, Status::New).await?;
 
     app.post(URL)
+        .from(ISSUE)
         .acting_as(&team.manager)
         .from("/projects/CRAB/issues/1")
         .form([("status", "resolved")])
@@ -144,6 +150,7 @@ async fn reopening_needs_a_reason(app: Application) -> laravel::Result<()> {
     let issue = issue(&team, Status::Resolved).await?;
 
     app.post(URL)
+        .from(ISSUE)
         .acting_as(&team.reporter)
         .from("/projects/CRAB/issues/1")
         .form([("status", "in_progress"), ("note", "  ")])
@@ -151,6 +158,7 @@ async fn reopening_needs_a_reason(app: Application) -> laravel::Result<()> {
         .assert_redirect_back_with_errors(&["note"]);
 
     app.post(URL)
+        .from(ISSUE)
         .acting_as(&team.reporter)
         .form([("status", "in_progress"), ("note", "Still broken on Safari.")])
         .await
@@ -173,6 +181,7 @@ async fn outsiders_cannot_see_or_move_private_issues(app: Application) -> larave
     issue(&team, Status::New).await?;
 
     app.post(URL)
+        .from(ISSUE)
         .acting_as(&outsider)
         .form([("status", "in_progress")])
         .await

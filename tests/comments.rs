@@ -149,6 +149,7 @@ async fn the_timeline_mixes_comments_and_changes_in_order(app: Application) -> l
         .await
         .assert_redirect_to("/projects/CRAB/issues/1");
     app.post("/projects/CRAB/issues/1/status-changes")
+        .from("/projects/CRAB/issues/1")
         .acting_as(&developer)
         .form([("status", "in_progress")])
         .await

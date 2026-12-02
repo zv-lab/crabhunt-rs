@@ -1,6 +1,5 @@
 import { Link, router } from '@inertiajs/react';
 import { Globe, Inbox, Lock, Plus, Search, ShieldCheck } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
 import { AvatarStack } from '../../components/Avatar';
 import FilterTabs from '../../components/FilterTabs';
 import { statusDots } from '../../components/IssueBadges';
@@ -14,6 +13,7 @@ import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { useLabels } from '../../lib/labels';
 import { useProjectTabs } from '../../lib/projects';
+import { useSearchAsYouType } from '../../lib/search';
 import { ui } from '../../lib/ui';
 import { type IssueSummary, type Status, statuses } from '../../types/issue';
 import type { Paginated } from '../../types/pagination';
@@ -39,9 +39,6 @@ export default function Show({ project, members, issues, stats, filters, role, c
     const t = useTrans();
     const labels = useLabels();
     const tabs = useProjectTabs(project, can.update, 'issues');
-    const [search, setSearch] = useState(filters.q ?? '');
-    const firstRender = useRef(true);
-
     const visit = (changes: Partial<Filters>) => {
         const next = { ...filters, ...changes };
         router.get(
@@ -55,16 +52,7 @@ export default function Show({ project, members, issues, stats, filters, role, c
         );
     };
 
-    // Searching as the user types, once they pause, keeps the list in step without a submit button.
-    useEffect(() => {
-        if (firstRender.current) {
-            firstRender.current = false;
-            return;
-        }
-        const timer = setTimeout(() => visit({ q: search }), 300);
-        return () => clearTimeout(timer);
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [search]);
+    const [search, setSearch] = useSearchAsYouType(filters.q ?? '', (q) => visit({ q }));
 
     const scope = filters.mine ? 'mine' : (filters.status ?? 'all');
     const counts: Record<Status, number> = {

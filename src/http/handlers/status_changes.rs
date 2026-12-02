@@ -3,7 +3,6 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::invalid;
 
-use crate::http::handlers::issues;
 use crate::http::toast::Toast;
 use crate::models::{Issue, NotificationKind, Project, ProjectPolicy, Status, StatusChange, User};
 use crate::notifications::IssueUpdate;
@@ -80,5 +79,6 @@ pub async fn store(
         .with("title", &issue.title)
         .flash()?;
 
-    Ok(redirect!(issues::show, &project, &issue))
+    // Back to wherever the move was made: the issue itself, or the board.
+    Ok(Redirect::back())
 }
