@@ -38,10 +38,12 @@ async fn find_or_create_user(profile: &social::User) -> laravel::Result<Option<U
     };
 
     if let Some(mut user) = User::first_where(User::email.eq(email)).await? {
-        // A password set before the address was verified may belong to someone else...
+        // Whoever registered this address before it was verified may not own it, so revoke the
+        // password; changing it also signs out their sessions and "remember me" cookies.
         if user.email_verified_at.is_none() {
             update!(user {
                 password: None,
+                remember_token: None,
                 email_verified_at: laravel::now()
             })
             .await?;

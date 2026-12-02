@@ -70,6 +70,31 @@ async fn linking_an_unverified_account_drops_its_password(app: Application) -> l
 }
 
 #[laravel::test]
+async fn claiming_an_unverified_account_signs_out_whoever_registered_it(app: Application) -> laravel::Result<()> {
+    let squatter = app
+        .post("/register")
+        .form([
+            ("name", "Squatter"),
+            ("email", "budi@example.com"),
+            ("password", "correct-horse-battery"),
+            ("password_confirmation", "correct-horse-battery"),
+            ("remember", "true"),
+        ])
+        .await;
+    squatter.assert_authenticated();
+
+    let _social = social::fake().with(OIDC, social::User::fake("oidc-1").verified_email("budi@example.com"));
+    app.get("/auth/oidc/callback").await.assert_authenticated();
+
+    app.get("/")
+        .with_cookies_from(&squatter)
+        .await
+        .assert_redirect_to("/login");
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn an_unverified_email_is_not_trusted(app: Application) -> laravel::Result<()> {
     User::factory().create().await?;
     let _social = social::fake().with(
