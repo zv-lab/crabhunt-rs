@@ -1,4 +1,5 @@
 pub mod dashboard;
+pub mod issues;
 pub mod locale;
 pub mod project_members;
 pub mod projects;

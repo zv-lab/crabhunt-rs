@@ -87,7 +87,8 @@ async fn private_projects_are_hidden_from_non_members(app: Application) -> larav
         .assert_inertia()
         .component("Projects/Show")
         .equals("role", json!(null))
-        .equals("can.manageMembers", false);
+        .equals("can.update", false)
+        .equals("can.report", false);
 
     join(&private, &user, Role::Reporter).await?;
     app.get("/projects/SECRET")
@@ -95,6 +96,7 @@ async fn private_projects_are_hidden_from_non_members(app: Application) -> larav
         .await
         .assert_inertia()
         .equals("role", "reporter")
+        .equals("can.report", true)
         .has_count("members", 1);
 
     Ok(())

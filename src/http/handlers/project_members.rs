@@ -1,8 +1,9 @@
+use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::validation::{InvalidInput, invalid};
+use serde::Serialize;
 
-use crate::http::handlers::projects;
 use crate::models::{Project, ProjectMember, ProjectPolicy, Role, User};
 
 #[laravel::input]
@@ -18,6 +19,45 @@ pub struct StoreMember {
 #[validate(authorize(ProjectPolicy::manage_members, route("project")))]
 pub struct UpdateMember {
     role: Role,
+}
+
+#[derive(Serialize)]
+struct Member {
+    id: i64,
+    role: Role,
+    name: String,
+    email: String,
+}
+
+pub async fn index(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Page> {
+    user.authorize(ProjectPolicy::view, &project).await?;
+
+    let mut members: Vec<Member> = ProjectMember::query()
+        .filter(ProjectMember::project_id.eq(project.id))
+        .with(ProjectMember::user)
+        .get()
+        .await?
+        .into_iter()
+        .map(|member| Member {
+            id: member.id,
+            role: member.role,
+            name: member.user.name.clone(),
+            email: member.user.email.clone(),
+        })
+        .collect();
+    members.sort_by(|a, b| b.role.cmp(&a.role).then_with(|| a.name.cmp(&b.name)));
+
+    let manages = user.can(ProjectPolicy::manage_members, &project).await?;
+
+    Ok(inertia::render(
+        "Projects/Members",
+        props! {
+            role => project.role_of(&user).await?,
+            project,
+            members,
+            can => serde_json::json!({ "update": manages, "manageMembers": manages }),
+        },
+    ))
 }
 
 pub async fn store(project: Project, Valid(form): Valid<StoreMember>) -> laravel::Result<Redirect> {
@@ -36,7 +76,7 @@ pub async fn store(project: Project, Valid(form): Valid<StoreMember>) -> laravel
     })
     .await?;
 
-    Ok(redirect!(projects::show, &project))
+    Ok(redirect!(index, &project))
 }
 
 pub async fn update(
@@ -52,7 +92,7 @@ pub async fn update(
 
     update!(member { role: form.role }).await?;
 
-    Ok(redirect!(projects::show, &project))
+    Ok(redirect!(index, &project))
 }
 
 pub async fn destroy(
@@ -68,7 +108,7 @@ pub async fn destroy(
 
     member.delete().await?;
 
-    Ok(redirect!(projects::show, &project))
+    Ok(redirect!(index, &project))
 }
 
 /// Finds a member of this project, so another project's member ID can't be changed through it.

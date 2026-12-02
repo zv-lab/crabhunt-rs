@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{ProjectMember, Role, User};
+use crate::models::{Issue, ProjectMember, Role, User};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -25,19 +25,19 @@ pub struct Project {
     pub description: Option<String>,
     #[default]
     pub visibility: Visibility,
+    #[default]
+    pub last_issue_number: i32,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
     #[has_many]
     pub members: HasMany<ProjectMember>,
+    #[has_many]
+    pub issues: HasMany<Issue>,
 }
 
 impl Project {
     pub async fn role_of(&self, user: &User) -> laravel::Result<Option<Role>> {
-        let member =
-            ProjectMember::first_where(ProjectMember::project_id.eq(self.id) & ProjectMember::user_id.eq(user.id))
-                .await?;
-
-        Ok(member.map(|member| member.role))
+        ProjectMember::role_in(self.id, user.id).await
     }
 }
 

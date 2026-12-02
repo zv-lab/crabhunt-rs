@@ -28,3 +28,13 @@ pub struct ProjectMember {
     #[belongs_to]
     pub user: BelongsTo<User>,
 }
+
+impl ProjectMember {
+    /// The user's role in the project, or `None` when they aren't a member.
+    pub async fn role_in(project_id: i64, user_id: i64) -> laravel::Result<Option<Role>> {
+        ProjectMember::query()
+            .filter(ProjectMember::project_id.eq(project_id) & ProjectMember::user_id.eq(user_id))
+            .value(ProjectMember::role)
+            .await
+    }
+}

@@ -22,7 +22,7 @@ async fn managers_can_add_registered_users(app: Application) -> laravel::Result<
         .acting_as(&manager)
         .form([("email", "Ani@Example.com"), ("role", "developer")])
         .await
-        .assert_redirect_to("/projects/CRAB");
+        .assert_redirect_to("/projects/CRAB/members");
 
     assert_eq!(project.role_of(&newcomer).await?, Some(Role::Developer));
 
@@ -88,13 +88,13 @@ async fn managers_can_change_roles_and_remove_members(app: Application) -> larav
         .acting_as(&manager)
         .form([("role", "developer")])
         .await
-        .assert_redirect_to("/projects/CRAB");
+        .assert_redirect_to("/projects/CRAB/members");
     assert_eq!(project.role_of(&reporter).await?, Some(Role::Developer));
 
     app.delete(format!("/projects/CRAB/members/{}", member.id))
         .acting_as(&manager)
         .await
-        .assert_redirect_to("/projects/CRAB");
+        .assert_redirect_to("/projects/CRAB/members");
     assert_eq!(project.role_of(&reporter).await?, None);
 
     Ok(())

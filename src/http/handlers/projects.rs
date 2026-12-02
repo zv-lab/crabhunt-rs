@@ -3,9 +3,10 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde::Serialize;
+use serde_json::json;
 
-use crate::http::resources::ProjectSummary;
-use crate::models::{Project, ProjectMember, ProjectPolicy, Role, User, Visibility};
+use crate::http::resources::{IssueSummary, ProjectSummary};
+use crate::models::{Issue, IssuePolicy, Project, ProjectMember, ProjectPolicy, Role, Status, User, Visibility};
 
 #[laravel::input(fills = Project)]
 #[validate(authorize(ProjectPolicy::create))]
@@ -29,12 +30,16 @@ pub struct UpdateProject {
     visibility: Visibility,
 }
 
+#[laravel::query]
 #[derive(Serialize)]
-struct Member {
-    id: i64,
-    role: Role,
-    name: String,
-    email: String,
+pub struct IssueFilters {
+    status: Option<Status>,
+    /// Only the issues assigned to the viewer.
+    #[default]
+    mine: bool,
+    #[default]
+    #[validate(max_length(100))]
+    q: String,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
@@ -82,33 +87,72 @@ pub async fn store(
     Ok(redirect!(show, &project))
 }
 
-pub async fn show(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Page> {
+pub async fn show(
+    Authenticated(user): Authenticated<User>,
+    project: Project,
+    Query(filters): Query<IssueFilters>,
+) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::view, &project).await?;
 
-    let mut members: Vec<Member> = ProjectMember::query()
+    let statuses = Issue::query()
+        .filter(Issue::project_id.eq(project.id))
+        .pluck(Issue::status)
+        .await?;
+    let count = |keep: fn(Status) -> bool| statuses.iter().filter(|status| keep(**status)).count();
+    let stats = json!({
+        "total": statuses.len(),
+        "new": count(|status| status == Status::New),
+        "inProgress": count(|status| status == Status::InProgress),
+        "done": count(Status::is_done),
+    });
+
+    let search = filters.q.trim();
+    let issues = Issue::query()
+        .filter(Issue::project_id.eq(project.id))
+        .filter(filters.status.map(|status| Issue::status.eq(status)))
+        .filter(filters.mine.then(|| Issue::assignee_id.eq(user.id)))
+        .when(!search.is_empty(), |query| {
+            let reference = search
+                .rsplit('-')
+                .next()
+                .and_then(|number| number.parse::<i32>().ok())
+                .map(|number| Issue::number.eq(number));
+            query.filter(db::any(
+                [Some(Issue::title.contains(search)), reference].into_iter().flatten(),
+            ))
+        })
+        .with(Issue::assignee)
+        .order_by(Issue::number.desc())
+        .get()
+        .await?
+        .into_iter()
+        .map(|issue| IssueSummary::new(&project, issue))
+        .collect::<Vec<_>>();
+
+    let members = ProjectMember::query()
         .filter(ProjectMember::project_id.eq(project.id))
         .with(ProjectMember::user)
         .get()
         .await?
         .into_iter()
-        .map(|member| Member {
-            id: member.id,
-            role: member.role,
-            name: member.user.name.clone(),
-            email: member.user.email.clone(),
-        })
-        .collect();
-    members.sort_by(|a, b| b.role.cmp(&a.role).then_with(|| a.name.cmp(&b.name)));
+        .map(|member| member.user.name.clone())
+        .collect::<Vec<_>>();
 
-    let manages = user.can(ProjectPolicy::manage_members, &project).await?;
+    let can = json!({
+        "update": user.can(ProjectPolicy::update, &project).await?,
+        "report": user.can(IssuePolicy::create, &project).await?,
+    });
 
     Ok(inertia::render(
         "Projects/Show",
         props! {
+            role => project.role_of(&user).await?,
             project,
             members,
-            role => project.role_of(&user).await?,
-            can => serde_json::json!({ "update": manages, "manageMembers": manages }),
+            issues,
+            stats,
+            filters,
+            can,
         },
     ))
 }
