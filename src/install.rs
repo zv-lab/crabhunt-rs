@@ -1,12 +1,15 @@
-//! CrabHunt's setup wizard: LavaCrab SetupKit's built-in steps, then naming the site and creating
-//! the first account.
+//! CrabHunt's setup wizard: LavaCrab SetupKit's built-in steps, then naming the site, creating
+//! the first account and, if wanted, adding the demo projects.
 
 use laravel::model::create;
 use laravel::validation::{Validate, ValidationError};
-use lavacrab_setupkit::{Context, Driver, Field, Input, Rejection, SetupKit, Step, Width, async_trait};
+use lavacrab_setupkit::{
+    Context, Driver, Extension, Field, Input, Labels, Rejection, SetupKit, Step, Width, async_trait,
+};
 
 use crate::i18n::Locale;
-use crate::models::{Site, User};
+use crate::models::{Project, Site, User};
+use crate::seeders::add_demo;
 
 const LOGO: &str = r#"<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-9"/><path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z"/><path d="M14.12 3.88 16 2"/><path d="M21 21a4 4 0 0 0-3.81-4"/><path d="M21 5a4 4 0 0 1-3.55 3.97"/><path d="M22 13h-4"/><path d="M3 21a4 4 0 0 1 3.81-4"/><path d="M3 5a4 4 0 0 0 3.55 3.97"/><path d="M6 13H2"/><path d="m8 2 1.88 1.88"/><path d="M9 7.13V6a3 3 0 1 1 6 0v1.13"/></svg>"#;
 
@@ -14,8 +17,15 @@ pub fn installer() -> SetupKit {
     SetupKit::new("CrabHunt")
         .logo(LOGO)
         .database([Driver::Postgres])
+        .relabel(
+            "database",
+            Labels::new().description(
+                "CrabHunt keeps projects, issues and comments in PostgreSQL. Point it at an empty database you have already created.",
+            ),
+        )
         .step(SiteSettings)
         .step(FirstAccount)
+        .extend(Demo)
         .translations("id", include_str!("../lang/id.json"))
         .version(env!("CARGO_PKG_VERSION"))
         .footer("© :year CrabHunt contributors")
@@ -176,6 +186,66 @@ impl Step for FirstAccount {
             locale: Locale::parse(context.locale()),
         })
         .await?;
+
+        Ok(())
+    }
+}
+
+/// Offers the demo projects once the first account exists, so it can manage them.
+pub struct Demo;
+
+impl Extension for Demo {
+    fn extend(self, kit: SetupKit) -> SetupKit {
+        kit.step_after("account", DemoData)
+    }
+}
+
+/// Fills the workspace with real issues and pull requests from Laravel for Rust, or leaves it empty.
+pub struct DemoData;
+
+#[async_trait]
+impl Step for DemoData {
+    fn key(&self) -> &'static str {
+        "demo"
+    }
+
+    fn title(&self) -> &'static str {
+        "Demo data"
+    }
+
+    fn description(&self) -> &'static str {
+        "Look around with two projects of real issues and pull requests from Laravel for Rust, or start with an empty workspace."
+    }
+
+    fn action(&self) -> &'static str {
+        "Continue"
+    }
+
+    fn done(&self) -> &'static str {
+        "Your workspace is ready"
+    }
+
+    async fn fields(&self, _context: &Context) -> laravel::Result<Vec<Field>> {
+        Ok(vec![
+            Field::checkbox("demo", "Add the demo projects")
+                .help("Issues and pull requests from laravel/rust-framework and laravel/rust, under the names of the people who opened them. They can't sign in, and you can delete the projects later.")
+                .checked(true),
+        ])
+    }
+
+    async fn is_complete(&self, context: &Context) -> laravel::Result<bool> {
+        Ok(context.remembers("demo") || Project::query().exists().await?)
+    }
+
+    async fn run(&self, context: &Context, input: &Input) -> Result<(), Rejection> {
+        if input.checked("demo") {
+            let manager = User::query().order_by(User::id).first().await?;
+            add_demo(manager.as_ref()).await?;
+        } else {
+            context
+                .remember("demo")
+                .map_err(|error| Rejection::message("Something went wrong.").detail(error.to_string()))?;
+        }
 
         Ok(())
     }

@@ -238,5 +238,11 @@
     "the category": "kategori",
     "the priority": "prioritas",
     "the severity": "tingkat keparahan",
-    "the title": "judul"
+    "the title": "judul",
+    "CrabHunt keeps projects, issues and comments in PostgreSQL. Point it at an empty database you have already created.": "CrabHunt menyimpan proyek, issue, dan komentar di PostgreSQL. Arahkan ke database kosong yang sudah Anda buat.",
+    "Demo data": "Data demo",
+    "Look around with two projects of real issues and pull requests from Laravel for Rust, or start with an empty workspace.": "Jelajahi dua proyek berisi issue dan pull request asli dari Laravel for Rust, atau mulai dengan ruang kerja kosong.",
+    "Your workspace is ready": "Ruang kerja Anda siap",
+    "Add the demo projects": "Tambahkan proyek demo",
+    "Issues and pull requests from laravel/rust-framework and laravel/rust, under the names of the people who opened them. They can't sign in, and you can delete the projects later.": "Issue dan pull request dari laravel/rust-framework dan laravel/rust, atas nama orang yang membukanya. Mereka tidak bisa masuk, dan proyeknya bisa Anda hapus nanti."
 }

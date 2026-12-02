@@ -1,0 +1,814 @@
+{
+ "people": [
+  {
+   "login": "AlextheYounga",
+   "name": "Alex Younger"
+  },
+  {
+   "login": "adnane1deev",
+   "name": "BL Adnane"
+  },
+  {
+   "login": "bdweix",
+   "name": "Branick Weix"
+  },
+  {
+   "login": "bravechamp",
+   "name": "bravechamp"
+  },
+  {
+   "login": "dadansatria",
+   "name": "Dadan Satria Nugraha"
+  },
+  {
+   "login": "LeSoviet",
+   "name": "Daniel Khadour"
+  },
+  {
+   "login": "Maxiviper117",
+   "name": "David"
+  },
+  {
+   "login": "dichvuright",
+   "name": "DichVuRight Co, Ltd"
+  },
+  {
+   "login": "zerovoid99",
+   "name": "Dimas F. Kennedy"
+  },
+  {
+   "login": "dumindu",
+   "name": "Dumindu Madunuwan"
+  },
+  {
+   "login": "EfeDurmaz16",
+   "name": "Efe Baran Durmaz"
+  },
+  {
+   "login": "esamattis",
+   "name": "Esa-Matti Suuronen"
+  },
+  {
+   "login": "eugenebednik",
+   "name": "Eugene Bednik"
+  },
+  {
+   "login": "TheFelixGomez",
+   "name": "Felix Gomez"
+  },
+  {
+   "login": "hackeresq",
+   "name": "hackerESQ"
+  },
+  {
+   "login": "jackbayliss",
+   "name": "Jack Bayliss"
+  },
+  {
+   "login": "Muchwat",
+   "name": "Kevin Muchwat"
+  },
+  {
+   "login": "dunglas",
+   "name": "Kévin Dunglas"
+  },
+  {
+   "login": "DarkLordGeo",
+   "name": "lggg"
+  },
+  {
+   "login": "magreb98",
+   "name": "Magreb"
+  },
+  {
+   "login": "MariusGhizdavet",
+   "name": "Marius Ghizdavet"
+  },
+  {
+   "login": "matheusbrittod3v",
+   "name": "Matheus Britto"
+  },
+  {
+   "login": "maxdzin",
+   "name": "Max"
+  },
+  {
+   "login": "kstmostofa",
+   "name": "Md. Mostafijur Rahman"
+  },
+  {
+   "login": "michaelaguiar",
+   "name": "Michael Aguiar"
+  },
+  {
+   "login": "m1guelpf",
+   "name": "Miguel Piedrafita"
+  },
+  {
+   "login": "mischasigtermans",
+   "name": "Mischa Sigtermans"
+  },
+  {
+   "login": "omerbaflah",
+   "name": "Omer Baflah"
+  },
+  {
+   "login": "prabin-bhusal",
+   "name": "prabin-bhusal"
+  },
+  {
+   "login": "pushpak1300",
+   "name": "Pushpak Chhajed"
+  },
+  {
+   "login": "RuanPienaarCode",
+   "name": "Ruan Pienaar"
+  },
+  {
+   "login": "ryangjchandler",
+   "name": "Ryan Chandler"
+  },
+  {
+   "login": "protibimbok",
+   "name": "Saad"
+  },
+  {
+   "login": "SanderMuller",
+   "name": "Sander Muller"
+  },
+  {
+   "login": "shm11C3",
+   "name": "shm"
+  },
+  {
+   "login": "shuvroroy",
+   "name": "Shuvro Roy"
+  },
+  {
+   "login": "taylorotwell",
+   "name": "Taylor Otwell"
+  },
+  {
+   "login": "therecluse26",
+   "name": "therecluse26"
+  },
+  {
+   "login": "dev2k6",
+   "name": "Thái Nguyên"
+  },
+  {
+   "login": "Weissstreifen",
+   "name": "Timo Netzer"
+  },
+  {
+   "login": "WentTheFox",
+   "name": "WentTheFox"
+  },
+  {
+   "login": "Xuanwo",
+   "name": "Xuanwo"
+  }
+ ],
+ "projects": [
+  {
+   "key": "LRF",
+   "name": "Laravel Rust Framework",
+   "description": "The framework crate: routing, models, queues and the rest of laravel-rust.",
+   "repository": "laravel/rust-framework",
+   "issues": [
+    {
+     "title": "Add MCP servers",
+     "url": "https://github.com/laravel/rust-framework/pull/321",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "pushpak1300",
+     "assignee": "pushpak1300",
+     "created_at": "2026-11-26T09:34:29Z"
+    },
+    {
+     "title": "Support custom storage drivers (and Apache OpenDAL integration)",
+     "url": "https://github.com/laravel/rust-framework/issues/385",
+     "pull_request": false,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "Xuanwo",
+     "assignee": null,
+     "created_at": "2026-12-01T20:26:13Z"
+    },
+    {
+     "title": "Spread database queue workers across candidate jobs",
+     "url": "https://github.com/laravel/rust-framework/pull/398",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "EfeDurmaz16",
+     "assignee": "EfeDurmaz16",
+     "created_at": "2026-12-01T21:59:07Z"
+    },
+    {
+     "title": "Add optional first-class Leptos support",
+     "url": "https://github.com/laravel/rust-framework/pull/402",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "AlextheYounga",
+     "assignee": "AlextheYounga",
+     "created_at": "2026-12-01T22:25:13Z"
+    },
+    {
+     "title": "[0.x] add error to JobProcessed",
+     "url": "https://github.com/laravel/rust-framework/pull/408",
+     "pull_request": true,
+     "category": "bug",
+     "priority": "normal",
+     "severity": "major",
+     "status": "in_progress",
+     "reporter": "jackbayliss",
+     "assignee": "jackbayliss",
+     "created_at": "2026-12-01T22:52:58Z"
+    },
+    {
+     "title": "Add optional WebAuthn passkey authentication",
+     "url": "https://github.com/laravel/rust-framework/pull/409",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "AlextheYounga",
+     "assignee": "AlextheYounga",
+     "created_at": "2026-12-01T23:24:25Z"
+    },
+    {
+     "title": "Compile the database feature without a driver, as packages enable it",
+     "url": "https://github.com/laravel/rust-framework/pull/419",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "mischasigtermans",
+     "assignee": "mischasigtermans",
+     "created_at": "2026-12-02T00:01:34Z"
+    },
+    {
+     "title": "Dispatch jobs from an existing Laravel PHP application to a Laravel Rust worker",
+     "url": "https://github.com/laravel/rust-framework/issues/424",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "high",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "SanderMuller",
+     "assignee": null,
+     "created_at": "2026-12-02T00:16:36Z"
+    },
+    {
+     "title": "Add `laravel::Enum` trait with `VARIANTS`",
+     "url": "https://github.com/laravel/rust-framework/pull/439",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "ryangjchandler",
+     "assignee": "ryangjchandler",
+     "created_at": "2026-12-02T01:53:53Z"
+    },
+    {
+     "title": "Fix Windows path separators, warnings, and unit test failures",
+     "url": "https://github.com/laravel/rust-framework/pull/449",
+     "pull_request": true,
+     "category": "bug",
+     "priority": "normal",
+     "severity": "major",
+     "status": "in_progress",
+     "reporter": "dichvuright",
+     "assignee": "dichvuright",
+     "created_at": "2026-12-02T04:45:35Z"
+    },
+    {
+     "title": "Add `workflow::list`",
+     "url": "https://github.com/laravel/rust-framework/pull/450",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "bdweix",
+     "assignee": "bdweix",
+     "created_at": "2026-12-02T05:00:10Z"
+    },
+    {
+     "title": "Question: Would you consider global scopes for models?",
+     "url": "https://github.com/laravel/rust-framework/issues/451",
+     "pull_request": false,
+     "category": "task",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "therecluse26",
+     "assignee": null,
+     "created_at": "2026-12-02T05:04:58Z"
+    },
+    {
+     "title": "Change default password hash from bcrypt to Argon2id",
+     "url": "https://github.com/laravel/rust-framework/issues/452",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "dumindu",
+     "assignee": null,
+     "created_at": "2026-12-02T05:07:38Z"
+    },
+    {
+     "title": "Mount migration files directly so rust-analyzer resolves them",
+     "url": "https://github.com/laravel/rust-framework/pull/456",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "protibimbok",
+     "assignee": "protibimbok",
+     "created_at": "2026-12-02T05:55:23Z"
+    },
+    {
+     "title": "Support composable and optional `RequestGuard` authentication (e.g. Bearer token or session fallback)",
+     "url": "https://github.com/laravel/rust-framework/issues/463",
+     "pull_request": false,
+     "category": "feature",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "new",
+     "reporter": "m1guelpf",
+     "assignee": null,
+     "created_at": "2026-12-02T07:07:33Z"
+    },
+    {
+     "title": "Expose a public programmatic API to run migrations",
+     "url": "https://github.com/laravel/rust-framework/issues/464",
+     "pull_request": false,
+     "category": "feature",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "new",
+     "reporter": "m1guelpf",
+     "assignee": null,
+     "created_at": "2026-12-02T07:11:09Z"
+    },
+    {
+     "title": "Load file-backed SQLite schema dumps without shelling out to the external `sqlite3` CLI",
+     "url": "https://github.com/laravel/rust-framework/issues/468",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "new",
+     "reporter": "m1guelpf",
+     "assignee": null,
+     "created_at": "2026-12-02T07:14:39Z"
+    },
+    {
+     "title": "Inertia SSR does not supply traceparent header for OTel tracing across node-rust boundary",
+     "url": "https://github.com/laravel/rust-framework/issues/469",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "normal",
+     "severity": "major",
+     "status": "new",
+     "reporter": "WentTheFox",
+     "assignee": null,
+     "created_at": "2026-12-02T07:22:03Z"
+    },
+    {
+     "title": "Move to the next free port when another application is using the server's port",
+     "url": "https://github.com/laravel/rust-framework/pull/483",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "kstmostofa",
+     "assignee": "kstmostofa",
+     "created_at": "2026-12-02T09:21:22Z"
+    },
+    {
+     "title": "Add first-class Argon2id password hashing support",
+     "url": "https://github.com/laravel/rust-framework/pull/494",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "dev2k6",
+     "assignee": "dev2k6",
+     "created_at": "2026-12-02T09:30:36Z"
+    },
+    {
+     "title": "SMTP transport for self-hosted apps",
+     "url": "https://github.com/laravel/rust-framework/issues/500",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "bravechamp",
+     "assignee": null,
+     "created_at": "2026-12-02T10:10:41Z"
+    },
+    {
+     "title": "Add Task::timezone for scheduled tasks",
+     "url": "https://github.com/laravel/rust-framework/pull/501",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "dadansatria",
+     "assignee": "dadansatria",
+     "created_at": "2026-12-02T10:16:47Z"
+    },
+    {
+     "title": "Locale-aware number, currency and date formatting",
+     "url": "https://github.com/laravel/rust-framework/issues/503",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "new",
+     "reporter": "bravechamp",
+     "assignee": null,
+     "created_at": "2026-12-02T10:23:53Z"
+    },
+    {
+     "title": "Two-factor authentication and password confirmation (revisit #269)",
+     "url": "https://github.com/laravel/rust-framework/issues/505",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "resolved",
+     "reporter": "RuanPienaarCode",
+     "assignee": null,
+     "created_at": "2026-12-02T10:28:32Z"
+    },
+    {
+     "title": "TypeScript route actions for Inertia frontends (revisit #9)",
+     "url": "https://github.com/laravel/rust-framework/issues/506",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "resolved",
+     "reporter": "RuanPienaarCode",
+     "assignee": null,
+     "created_at": "2026-12-02T10:28:34Z"
+    },
+    {
+     "title": "Add a Mercure broadcast driver",
+     "url": "https://github.com/laravel/rust-framework/pull/509",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "dunglas",
+     "assignee": "dunglas",
+     "created_at": "2026-12-02T11:04:32Z"
+    },
+    {
+     "title": "Expose programmatic `laravel::db::migrate()` API",
+     "url": "https://github.com/laravel/rust-framework/pull/522",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "matheusbrittod3v",
+     "assignee": "matheusbrittod3v",
+     "created_at": "2026-12-02T12:26:27Z"
+    },
+    {
+     "title": "Standalone single binary?",
+     "url": "https://github.com/laravel/rust-framework/issues/529",
+     "pull_request": false,
+     "category": "task",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "new",
+     "reporter": "esamattis",
+     "assignee": null,
+     "created_at": "2026-12-02T13:01:45Z"
+    },
+    {
+     "title": "Allow apps to opt out of the kernel's x-request-id response header",
+     "url": "https://github.com/laravel/rust-framework/issues/530",
+     "pull_request": false,
+     "category": "feature",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "new",
+     "reporter": "eugenebednik",
+     "assignee": null,
+     "created_at": "2026-12-02T13:04:42Z"
+    },
+    {
+     "title": "`#[has_one(latest_of_many = ...)]` eager load runs a correlated subquery once per related row on MySQL",
+     "url": "https://github.com/laravel/rust-framework/issues/534",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "low",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "michaelaguiar",
+     "assignee": null,
+     "created_at": "2026-12-02T13:27:58Z"
+    },
+    {
+     "title": "Keep belongs_to_many from slowing compilation in relation cycles",
+     "url": "https://github.com/laravel/rust-framework/pull/552",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "in_progress",
+     "reporter": "shm11C3",
+     "assignee": "shm11C3",
+     "created_at": "2026-12-02T15:23:09Z"
+    },
+    {
+     "title": "PostgreSQL: timestamp() columns have no time zone but Timestamp binds as timestamptz, so indexes go unused under row-level security",
+     "url": "https://github.com/laravel/rust-framework/issues/557",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "low",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "Muchwat",
+     "assignee": null,
+     "created_at": "2026-12-02T15:44:32Z"
+    }
+   ]
+  },
+  {
+   "key": "LR",
+   "name": "Laravel Rust",
+   "description": "The application starter kit and the laravel command.",
+   "repository": "laravel/rust",
+   "issues": [
+    {
+     "title": "Add an example user and user provider for authentication",
+     "url": "https://github.com/laravel/rust/pull/37",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "closed",
+     "reporter": "taylorotwell",
+     "assignee": "taylorotwell",
+     "created_at": "2026-10-24T15:40:40Z"
+    },
+    {
+     "title": "Use the plural broadcasting module and config section",
+     "url": "https://github.com/laravel/rust/pull/49",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "closed",
+     "reporter": "taylorotwell",
+     "assignee": "taylorotwell",
+     "created_at": "2026-10-31T21:10:04Z"
+    },
+    {
+     "title": "feat: add the features table for feature flags",
+     "url": "https://github.com/laravel/rust/pull/54",
+     "pull_request": true,
+     "category": "feature",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "closed",
+     "reporter": "taylorotwell",
+     "assignee": "taylorotwell",
+     "created_at": "2026-11-03T17:18:04Z"
+    },
+    {
+     "title": "Watch the crates directory in npm run dev",
+     "url": "https://github.com/laravel/rust/pull/71",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "closed",
+     "reporter": "taylorotwell",
+     "assignee": "taylorotwell",
+     "created_at": "2026-11-20T05:11:31Z"
+    },
+    {
+     "title": "Read machine-local Cargo settings from .cargo/config.local.toml",
+     "url": "https://github.com/laravel/rust/pull/89",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "resolved",
+     "reporter": "taylorotwell",
+     "assignee": "taylorotwell",
+     "created_at": "2026-11-29T21:54:27Z"
+    },
+    {
+     "title": "docs-path.sh points to a docs/ directory that isn't in the published laravel-rust crate",
+     "url": "https://github.com/laravel/rust/issues/94",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "low",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "hackeresq",
+     "assignee": null,
+     "created_at": "2026-12-01T18:45:29Z"
+    },
+    {
+     "title": "Fix framework docs lookup for published crates",
+     "url": "https://github.com/laravel/rust/pull/95",
+     "pull_request": true,
+     "category": "bug",
+     "priority": "low",
+     "severity": "minor",
+     "status": "closed",
+     "reporter": "shuvroroy",
+     "assignee": "shuvroroy",
+     "created_at": "2026-12-01T18:54:57Z"
+    },
+    {
+     "title": "Feature request: `php artisan` muscle-memory compatibility",
+     "url": "https://github.com/laravel/rust/issues/98",
+     "pull_request": false,
+     "category": "feature",
+     "priority": "high",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "DarkLordGeo",
+     "assignee": null,
+     "created_at": "2026-12-01T19:25:37Z"
+    },
+    {
+     "title": "the application has no binary",
+     "url": "https://github.com/laravel/rust/issues/99",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "normal",
+     "severity": "major",
+     "status": "new",
+     "reporter": "adnane1deev",
+     "assignee": null,
+     "created_at": "2026-12-01T19:48:50Z"
+    },
+    {
+     "title": "Strange use of Result Types",
+     "url": "https://github.com/laravel/rust/issues/100",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "high",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "Weissstreifen",
+     "assignee": null,
+     "created_at": "2026-12-01T20:20:46Z"
+    },
+    {
+     "title": "Windows install command flagged by Defender (Trojan) and uBlock (ClickFix)",
+     "url": "https://github.com/laravel/rust/issues/101",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "normal",
+     "severity": "major",
+     "status": "new",
+     "reporter": "LeSoviet",
+     "assignee": null,
+     "created_at": "2026-12-01T20:38:34Z"
+    },
+    {
+     "title": "[Windows Bug] Running the starter kit throws \"The application has no binary\"",
+     "url": "https://github.com/laravel/rust/issues/102",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "low",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "TheFelixGomez",
+     "assignee": null,
+     "created_at": "2026-12-01T21:02:51Z"
+    },
+    {
+     "title": "Describe migrations as Rust files in AGENTS.md",
+     "url": "https://github.com/laravel/rust/pull/104",
+     "pull_request": true,
+     "category": "task",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "closed",
+     "reporter": "omerbaflah",
+     "assignee": "omerbaflah",
+     "created_at": "2026-12-01T22:08:29Z"
+    },
+    {
+     "title": "Welcome page uses non-existent Tailwind class text-zinc-450",
+     "url": "https://github.com/laravel/rust/issues/112",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "normal",
+     "severity": "major",
+     "status": "new",
+     "reporter": "prabin-bhusal",
+     "assignee": null,
+     "created_at": "2026-12-02T07:11:09Z"
+    },
+    {
+     "title": "migrations! emits absolute #[path], so rust-analyzer reports E0583 and migration files lose IDE support",
+     "url": "https://github.com/laravel/rust/issues/113",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "resolved",
+     "reporter": "zerovoid99",
+     "assignee": null,
+     "created_at": "2026-12-02T07:48:28Z"
+    },
+    {
+     "title": "SQL Server support: is it on the roadmap?",
+     "url": "https://github.com/laravel/rust/issues/114",
+     "pull_request": false,
+     "category": "task",
+     "priority": "normal",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "MariusGhizdavet",
+     "assignee": null,
+     "created_at": "2026-12-02T08:00:43Z"
+    },
+    {
+     "title": "Windows: laravel dev server fails to replace executable while queue worker is running",
+     "url": "https://github.com/laravel/rust/issues/115",
+     "pull_request": false,
+     "category": "bug",
+     "priority": "low",
+     "severity": "minor",
+     "status": "new",
+     "reporter": "Maxiviper117",
+     "assignee": null,
+     "created_at": "2026-12-02T08:18:17Z"
+    },
+    {
+     "title": "Self-contained binaries?",
+     "url": "https://github.com/laravel/rust/issues/119",
+     "pull_request": false,
+     "category": "task",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "resolved",
+     "reporter": "esamattis",
+     "assignee": null,
+     "created_at": "2026-12-02T11:53:39Z"
+    },
+    {
+     "title": "Check out text files with LF line endings",
+     "url": "https://github.com/laravel/rust/pull/126",
+     "pull_request": true,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "in_progress",
+     "reporter": "magreb98",
+     "assignee": "magreb98",
+     "created_at": "2026-12-02T14:26:53Z"
+    },
+    {
+     "title": "Rune or GPUI support",
+     "url": "https://github.com/laravel/rust/issues/127",
+     "pull_request": false,
+     "category": "improvement",
+     "priority": "low",
+     "severity": "trivial",
+     "status": "new",
+     "reporter": "maxdzin",
+     "assignee": null,
+     "created_at": "2026-12-02T15:12:42Z"
+    }
+   ]
+  }
+ ]
+}

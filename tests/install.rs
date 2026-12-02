@@ -1,7 +1,10 @@
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use app::models::{Site, User};
+use app::i18n::Locale;
+use app::models::{Issue, Project, ProjectMember, Role, Site, User};
+use app::seeders::add_demo;
+use laravel::model::create;
 use laravel::testing::prelude::*;
 use lavacrab_setupkit::SetupKit;
 
@@ -80,7 +83,7 @@ async fn setup_names_the_site_creates_the_first_account_and_closes_for_good(app:
         .cookie("setupkit_token", &token)
         .await
         .assert_ok()
-        .assert_see("Step 5 of 6")
+        .assert_see("Step 5 of 7")
         .assert_see("Site name");
 
     app.post("/install/site")
@@ -114,10 +117,24 @@ async fn setup_names_the_site_creates_the_first_account_and_closes_for_good(app:
             ("password_confirmation", "correct horse battery"),
         ])
         .await
-        .assert_redirect_to("/install/finish");
+        .assert_redirect_to("/install/demo");
 
     let user = User::query().first().await?.expect("the account is created");
     assert_eq!(user.email, "ada@example.test");
+
+    app.get("/install/demo")
+        .cookie("setupkit_token", &token)
+        .await
+        .assert_ok()
+        .assert_see("Add the demo projects");
+
+    // Leaving the box unticked starts with an empty workspace.
+    app.post("/install/demo")
+        .cookie("setupkit_token", &token)
+        .form([("demo", "")])
+        .await
+        .assert_redirect_to("/install/finish");
+    assert!(!Project::query().exists().await?);
 
     app.get("/install/finish")
         .cookie("setupkit_token", &token)
@@ -139,4 +156,56 @@ async fn setup_names_the_site_creates_the_first_account_and_closes_for_good(app:
 async fn the_wizard_stays_off_in_tests_unless_enabled(app: Application) {
     app.get("/install").await.assert_not_found();
     app.get("/login").await.assert_ok();
+}
+
+#[laravel::test(app = uninstalled)]
+async fn the_demo_projects_come_from_laravel_for_rust_and_the_first_account_runs_them(
+    app: Application,
+) -> laravel::Result<()> {
+    create!(Site {
+        name: "CrabHunt",
+        locale: Locale::En,
+    })
+    .await?;
+    let ada = User::factory().create().await?;
+
+    app.post("/install/demo")
+        .cookie("setupkit_token", &token().await?)
+        .form([("demo", "1")])
+        .await
+        .assert_redirect_to("/install/finish");
+
+    let framework = Project::query().filter(Project::key.eq("LRF")).first_or_fail().await?;
+    let issues = Issue::query()
+        .filter(Issue::project_id.eq(framework.id))
+        .count()
+        .await?;
+    assert!(issues > 20);
+    assert_eq!(framework.last_issue_number as u64, issues);
+    assert_eq!(framework.role_of(&ada).await?, Some(Role::Manager));
+
+    // The people behind the issues keep their names, but can't sign in or be emailed.
+    let reporters = User::query().filter(User::id.ne(ada.id)).get().await?;
+    assert!(!reporters.is_empty());
+    assert!(
+        reporters
+            .iter()
+            .all(|user| user.password.is_none() && user.email.ends_with("@example.com"))
+    );
+    assert!(reporters.iter().any(|user| user.name == "Taylor Otwell"));
+
+    Ok(())
+}
+
+#[laravel::test(app = uninstalled)]
+async fn adding_the_demo_twice_changes_nothing(_app: Application) -> laravel::Result<()> {
+    add_demo(None).await?;
+    let (projects, members) = (Project::query().count().await?, ProjectMember::query().count().await?);
+
+    add_demo(None).await?;
+
+    assert_eq!(Project::query().count().await?, projects);
+    assert_eq!(ProjectMember::query().count().await?, members);
+
+    Ok(())
 }

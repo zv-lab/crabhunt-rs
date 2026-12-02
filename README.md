@@ -20,6 +20,10 @@ cargo run -- migrate
 npm run dev                   # server, queue worker, and Vite: http://localhost:8010
 ```
 
+## Demo data
+
+The setup wizard's last step offers two demo projects built from public issues and pull requests on [laravel/rust-framework](https://github.com/laravel/rust-framework) and [laravel/rust](https://github.com/laravel/rust), each linking back to GitHub. The people who opened them appear under the names they use on GitHub, with `example.com` addresses and no password, so nobody can sign in as them and no email reaches them. Add the same projects later with `cargo run -- db:seed demo`; `just fresh --seed` includes them, managed by the test user. The snapshot lives in [`database/seeders/demo.json`](database/seeders/demo.json).
+
 ## Development
 
 Run `just` to list every recipe. The common ones:
