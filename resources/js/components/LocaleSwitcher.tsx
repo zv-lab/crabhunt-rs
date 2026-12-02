@@ -5,7 +5,7 @@ export default function LocaleSwitcher() {
     const { locale: current } = usePage().props;
 
     return (
-        <div className="flex items-center gap-1 text-xs font-medium">
+        <div className="flex items-center rounded-lg bg-neutral-100 p-0.5 text-xs font-medium">
             {(Object.keys(locales) as Locale[]).map((locale) => (
                 <Link
                     key={locale}
@@ -14,8 +14,11 @@ export default function LocaleSwitcher() {
                     data={{ locale }}
                     as="button"
                     preserveScroll
-                    className={`cursor-pointer rounded px-1.5 py-0.5 uppercase ${
-                        locale === current ? 'bg-stone-900 text-white' : 'text-stone-500 hover:text-stone-900'
+                    aria-pressed={locale === current}
+                    className={`cursor-pointer rounded-md px-2 py-1 uppercase ${
+                        locale === current
+                            ? 'bg-white text-neutral-900 shadow-sm'
+                            : 'text-neutral-500 hover:text-neutral-900'
                     }`}
                 >
                     {locale}

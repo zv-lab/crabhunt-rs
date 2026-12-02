@@ -2,17 +2,18 @@ import { Form, Link } from '@inertiajs/react';
 import TextField from '../../components/TextField';
 import AuthLayout from '../../layouts/AuthLayout';
 import { useTrans } from '../../lib/i18n';
+import { ui } from '../../lib/ui';
 
 export default function Register() {
     const t = useTrans();
 
     return (
-        <AuthLayout title={t('Create an account')}>
+        <AuthLayout title={t('Create an account')} subtitle={t('Start tracking bugs with your team.')}>
             <Form
                 action="/register"
                 method="post"
                 resetOnError={['password', 'password_confirmation']}
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-5"
             >
                 {({ errors, processing }) => (
                     <>
@@ -48,20 +49,16 @@ export default function Register() {
                             required
                             error={errors.password_confirmation}
                         />
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="cursor-pointer rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-orange-500 disabled:opacity-60"
-                        >
+                        <button type="submit" disabled={processing} className={`${ui.primaryButton} w-full py-3`}>
                             {t('Register')}
                         </button>
                     </>
                 )}
             </Form>
 
-            <p className="text-center text-sm text-stone-600">
+            <p className="text-sm text-neutral-600">
                 {t('Already have an account?')}{' '}
-                <Link href="/login" className="font-medium text-orange-600 hover:underline">
+                <Link href="/login" className="font-medium text-brand-600 hover:underline">
                     {t('Log in')}
                 </Link>
             </p>

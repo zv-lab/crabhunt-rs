@@ -28,7 +28,10 @@ fn frontend_strings(directory: &Path) -> BTreeSet<String> {
 
         if path.is_dir() {
             strings.extend(frontend_strings(&path));
-        } else if path.extension().is_some_and(|extension| extension == "tsx") {
+        } else if path
+            .extension()
+            .is_some_and(|extension| extension == "tsx" || extension == "ts")
+        {
             strings.extend(calls(&fs::read_to_string(&path).unwrap()));
         }
     }

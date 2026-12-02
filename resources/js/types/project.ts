@@ -12,6 +12,12 @@ export interface Project {
     visibility: Visibility;
 }
 
+/** A project in a list, with the viewer's role and its members' names. */
+export interface ProjectSummary extends Project {
+    role: Role | null;
+    members: string[];
+}
+
 export interface Member {
     id: number;
     role: Role;

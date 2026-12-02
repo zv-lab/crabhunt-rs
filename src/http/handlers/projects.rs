@@ -4,6 +4,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use serde::Serialize;
 
+use crate::http::resources::ProjectSummary;
 use crate::models::{Project, ProjectMember, ProjectPolicy, Role, User, Visibility};
 
 #[laravel::input(fills = Project)]
@@ -48,7 +49,10 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .get()
         .await?;
 
-    Ok(inertia::render("Projects/Index", props! { projects }))
+    Ok(inertia::render(
+        "Projects/Index",
+        props! { projects => ProjectSummary::list(projects, &user).await? },
+    ))
 }
 
 pub async fn create(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {

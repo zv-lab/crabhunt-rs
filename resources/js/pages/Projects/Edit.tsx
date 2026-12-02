@@ -1,7 +1,11 @@
 import { Form, Link } from '@inertiajs/react';
+import { Trash2 } from 'lucide-react';
+import PageHeader from '../../components/PageHeader';
 import ProjectFields from '../../components/ProjectFields';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
+import { useProjectTabs } from '../../lib/projects';
+import { ui } from '../../lib/ui';
 import type { Project } from '../../types/project';
 
 interface Props {
@@ -10,44 +14,52 @@ interface Props {
 
 export default function Edit({ project }: Props) {
     const t = useTrans();
+    const tabs = useProjectTabs(project, true, 'settings');
 
     return (
-        <AppLayout title={t('Edit :project', { project: project.key })}>
-            <h1 className="text-2xl font-semibold text-stone-900">{t('Edit :project', { project: project.key })}</h1>
-            <Form
-                action={`/projects/${project.key}`}
-                method="put"
-                className="mt-6 flex max-w-xl flex-col gap-5 rounded-xl bg-white p-6 shadow-sm ring-1 ring-stone-200"
-            >
-                {({ errors, processing }) => (
-                    <>
-                        <ProjectFields project={project} errors={errors} />
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="cursor-pointer self-start rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-orange-500 disabled:opacity-60"
-                        >
-                            {t('Save')}
-                        </button>
-                    </>
-                )}
-            </Form>
+        <AppLayout title={t('Edit :project', { project: project.key })} tabs={tabs}>
+            <PageHeader
+                title={t('Settings')}
+                breadcrumbs={[
+                    { label: t('Projects'), href: '/projects' },
+                    { label: project.name, href: `/projects/${project.key}` },
+                    { label: t('Settings') },
+                ]}
+            />
 
-            <section className="mt-8 flex max-w-xl flex-col gap-3 rounded-xl bg-white p-6 shadow-sm ring-1 ring-red-200">
-                <h2 className="font-semibold text-red-700">{t('Delete project')}</h2>
-                <p className="text-sm text-stone-600">
-                    {t('This deletes the project and everything in it. It cannot be undone.')}
-                </p>
-                <Link
-                    href={`/projects/${project.key}`}
-                    method="delete"
-                    as="button"
-                    onBefore={() => confirm(t('Delete :project for good?', { project: project.key }))}
-                    className="cursor-pointer self-start rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-500"
+            <div className="flex flex-col gap-8 px-6 py-8 lg:px-10">
+                <Form
+                    action={`/projects/${project.key}`}
+                    method="put"
+                    className={`${ui.card} flex max-w-2xl flex-col gap-6 p-6 lg:p-8`}
                 >
-                    {t('Delete project')}
-                </Link>
-            </section>
+                    {({ errors, processing }) => (
+                        <>
+                            <ProjectFields project={project} errors={errors} />
+                            <button type="submit" disabled={processing} className={`${ui.primaryButton} self-start`}>
+                                {t('Save')}
+                            </button>
+                        </>
+                    )}
+                </Form>
+
+                <section className="flex max-w-2xl flex-col gap-3 rounded-2xl border border-red-200 bg-red-50/40 p-6 lg:p-8">
+                    <h2 className="text-lg font-medium text-red-700">{t('Delete project')}</h2>
+                    <p className="text-sm text-neutral-600">
+                        {t('This deletes the project and everything in it. It cannot be undone.')}
+                    </p>
+                    <Link
+                        href={`/projects/${project.key}`}
+                        method="delete"
+                        as="button"
+                        onBefore={() => confirm(t('Delete :project for good?', { project: project.key }))}
+                        className={`${ui.dangerButton} self-start`}
+                    >
+                        <Trash2 className="size-4" aria-hidden />
+                        {t('Delete project')}
+                    </Link>
+                </section>
+            </div>
         </AppLayout>
     );
 }

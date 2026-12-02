@@ -1,32 +1,32 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import { KeyRound } from 'lucide-react';
 import TextField from '../../components/TextField';
 import AuthLayout from '../../layouts/AuthLayout';
 import { useTrans } from '../../lib/i18n';
+import { ui } from '../../lib/ui';
 
 export default function Login() {
     const { sso } = usePage().props;
     const t = useTrans();
 
     return (
-        <AuthLayout title={t('Log in')}>
+        <AuthLayout title={t('Welcome back')} subtitle={t('Log in to continue to your projects.')}>
             {sso && (
-                <>
+                <div className="flex flex-col gap-6">
                     {/* A full page visit: the provider's login page is on another origin. */}
-                    <a
-                        href="/auth/oidc/redirect"
-                        className="rounded-lg bg-stone-900 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-stone-700"
-                    >
+                    <a href="/auth/oidc/redirect" className={`${ui.outlineButton} w-full py-2.5`}>
+                        <KeyRound className="size-4" aria-hidden />
                         {t('Log in with :provider', { provider: sso.name })}
                     </a>
-                    <div className="flex items-center gap-3 text-xs text-stone-400">
-                        <span className="h-px flex-1 bg-stone-200" />
+                    <div className="flex items-center gap-3 text-xs tracking-wide text-neutral-400 uppercase">
+                        <span className="h-px flex-1 bg-neutral-200" />
                         {t('or with email')}
-                        <span className="h-px flex-1 bg-stone-200" />
+                        <span className="h-px flex-1 bg-neutral-200" />
                     </div>
-                </>
+                </div>
             )}
 
-            <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-4">
+            <Form action="/login" method="post" resetOnError={['password']} className="flex flex-col gap-5">
                 {({ errors, processing }) => (
                     <>
                         <TextField
@@ -46,25 +46,21 @@ export default function Login() {
                             required
                             error={errors.password}
                         />
-                        <label className="flex items-center gap-2 text-sm text-stone-600">
-                            <input type="checkbox" name="remember" value="true" className="accent-orange-600" />
+                        <label className="flex items-center gap-2 text-sm text-neutral-600">
+                            <input type="checkbox" name="remember" value="true" className="size-4 accent-brand-600" />
                             {t('Remember me')}
                         </label>
-                        <button
-                            type="submit"
-                            disabled={processing}
-                            className="cursor-pointer rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-orange-500 disabled:opacity-60"
-                        >
+                        <button type="submit" disabled={processing} className={`${ui.primaryButton} w-full py-3`}>
                             {t('Log in')}
                         </button>
                     </>
                 )}
             </Form>
 
-            <p className="text-center text-sm text-stone-600">
+            <p className="text-sm text-neutral-600">
                 {t("Don't have an account?")}{' '}
-                <Link href="/register" className="font-medium text-orange-600 hover:underline">
-                    {t('Register')}
+                <Link href="/register" className="font-medium text-brand-600 hover:underline">
+                    {t('Create an account')}
                 </Link>
             </p>
         </AuthLayout>
