@@ -1,0 +1,20 @@
+{
+    "auth.login.title": "Masuk",
+    "auth.login.submit": "Masuk",
+    "auth.login.sso": "Masuk dengan :provider",
+    "auth.login.or_email": "atau dengan email",
+    "auth.login.remember": "Ingat saya",
+    "auth.login.no_account": "Belum punya akun?",
+    "auth.register.title": "Buat akun",
+    "auth.register.submit": "Daftar",
+    "auth.register.has_account": "Sudah punya akun?",
+    "auth.unverified_email": "Alamat email akun Anda belum terverifikasi.",
+    "fields.name": "Nama",
+    "fields.email": "Email",
+    "fields.password": "Kata sandi",
+    "fields.password_confirmation": "Ulangi kata sandi",
+    "nav.logout": "Keluar",
+    "dashboard.title": "Dashboard",
+    "dashboard.greeting": "Halo, :name 👋",
+    "dashboard.empty": "Belum ada project. Fitur project dan issue menyusul."
+}

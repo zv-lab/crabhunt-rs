@@ -1,14 +1,20 @@
 use laravel::foundation::ApplicationBuilder;
 use laravel::{Application, inertia, model};
 
+use crate::config::services::OidcConfig;
 use crate::http::middleware::{HandleInertiaRequests, example_middleware};
 use crate::models::User;
 use crate::routes;
+use crate::social::Oidc;
 
 pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(laravel::db::migrations!("database/migrations"))
         .with_schema(laravel::db::schema!("database/schema"))
+        .with_services(|app| {
+            app.social()
+                .extend("oidc", |config| Oidc::from(config.section::<OidcConfig>()));
+        })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })

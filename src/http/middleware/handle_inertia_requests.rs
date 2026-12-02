@@ -1,13 +1,27 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
+use serde_json::json;
+
+use crate::config::services::OidcConfig;
+use crate::http::handlers::locale::Locale;
+use crate::models::User;
 
 pub struct HandleInertiaRequests;
 
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
+        let user: Option<User> = request.user().await?;
+        let config = laravel::config();
+        let oidc = config.section::<OidcConfig>();
+
         Ok(props! {
-            name => laravel::config().app.name.clone(),
+            name => config.app.name.clone(),
+            locale => Locale::of(request),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
+            auth => json!({
+                "user": user.map(|user| json!({ "id": user.id, "name": user.name, "email": user.email })),
+            }),
+            sso => oidc.enabled().then(|| json!({ "name": oidc.name })),
         })
     }
 
