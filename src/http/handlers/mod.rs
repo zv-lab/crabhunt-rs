@@ -4,6 +4,7 @@ pub mod dashboard;
 pub mod issue_assignees;
 pub mod issues;
 pub mod locale;
+pub mod manage_overview;
 pub mod manage_users;
 pub mod notification_reads;
 pub mod notification_settings;

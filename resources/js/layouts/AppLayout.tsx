@@ -37,7 +37,7 @@ export default function AppLayout({ title, breadcrumbs = [], children }: Props) 
         { label: t('Dashboard'), href: '/', icon: LayoutDashboard, active: url === '/' },
         { label: t('Projects'), href: '/projects', icon: FolderKanban, active: url.startsWith('/projects') },
         ...(auth.user?.is_admin
-            ? [{ label: t('Manage'), href: '/manage/users', icon: Settings, active: url.startsWith('/manage') }]
+            ? [{ label: t('Manage'), href: '/manage', icon: Settings, active: url.startsWith('/manage') }]
             : []),
     ];
 

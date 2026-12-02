@@ -12,7 +12,11 @@ export default function Create() {
     return (
         <AppLayout
             title={t('New account')}
-            breadcrumbs={[{ label: t('Manage'), href: '/manage/users' }, { label: t('New account') }]}
+            breadcrumbs={[
+                { label: t('Manage'), href: '/manage' },
+                { label: t('Users'), href: '/manage/users' },
+                { label: t('New account') },
+            ]}
         >
             <PageHeader title={t('New account')}>
                 <p className="text-[15px] text-neutral-600">

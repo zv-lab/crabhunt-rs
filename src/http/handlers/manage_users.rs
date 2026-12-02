@@ -11,7 +11,7 @@ use crate::models::{User, UserPolicy};
 
 /// An account as the Manage pages show it.
 #[derive(Serialize)]
-struct Account {
+pub(crate) struct Account {
     id: i64,
     name: String,
     email: String,

@@ -21,7 +21,11 @@ export default function Edit({ account, is_self: isSelf }: Props) {
     return (
         <AppLayout
             title={account.name}
-            breadcrumbs={[{ label: t('Manage'), href: '/manage/users' }, { label: account.name }]}
+            breadcrumbs={[
+                { label: t('Manage'), href: '/manage' },
+                { label: t('Users'), href: '/manage/users' },
+                { label: account.name },
+            ]}
         >
             <PageHeader title={account.name} eyebrow={<Avatar name={account.name} size="lg" />}>
                 <p className="text-[15px] text-neutral-600">

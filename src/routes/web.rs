@@ -2,9 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    attachments, comments, dashboard, issue_assignees, issues, locale, manage_users, notification_reads,
-    notification_settings, notifications, passwords, profile, project_members, projects, registrations, sessions,
-    setup_sign_ins, sso, status_changes,
+    attachments, comments, dashboard, issue_assignees, issues, locale, manage_overview, manage_users,
+    notification_reads, notification_settings, notifications, passwords, profile, project_members, projects,
+    registrations, sessions, setup_sign_ins, sso, status_changes,
 };
 use crate::http::middleware::ensure_account_is_active;
 
@@ -31,6 +31,7 @@ pub fn routes(route: &mut Router) {
             route.put("/profile", profile::update);
             route.put("/password", passwords::update);
 
+            route.get("/manage", manage_overview::show);
             route.get("/manage/users", manage_users::index);
             route.get("/manage/users/create", manage_users::create);
             route.post("/manage/users", manage_users::store);

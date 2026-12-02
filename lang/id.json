@@ -444,5 +444,22 @@
     "No one has mentioned you yet. When someone writes @:name in a comment or description, it shows up here.": "Belum ada yang menyebut Anda. Saat seseorang menulis @:name di komentar atau deskripsi, notifikasinya muncul di sini.",
     "Nothing assigned right now": "Sedang tidak ada tugas",
     "↑↓ to move, Enter to mention": "↑↓ untuk pindah, Enter untuk menyebut",
-    "Open issues assigned: :count": "Issue terbuka yang ditugaskan: :count"
+    "Open issues assigned: :count": "Issue terbuka yang ditugaskan: :count",
+    "+:count this week": "+:count minggu ini",
+    ":count issues by status": ":count issue menurut status",
+    ":count reported this week": ":count dilaporkan minggu ini",
+    ":count urgent issues are still open.": ":count issue mendesak masih terbuka.",
+    "Accounts": "Akun",
+    "Active accounts": "Akun aktif",
+    "All :count projects": "Semua :count proyek",
+    "All users": "Semua pengguna",
+    "At a glance": "Sekilas",
+    "How :site is doing across every project.": "Keadaan :site di seluruh proyek.",
+    "Issues across the site": "Issue di seluruh situs",
+    "Most active projects": "Proyek paling aktif",
+    "Newest accounts": "Akun terbaru",
+    "Open issues": "Issue terbuka",
+    "Open issues nobody is on": "Issue terbuka tanpa penanggung jawab",
+    "Overview": "Ringkasan",
+    "Use single sign-on": "Memakai single sign-on"
 }

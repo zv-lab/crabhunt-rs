@@ -1,9 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
-import { ChevronRight, UserPlus, Users } from 'lucide-react';
+import { ChevronRight, KeyRound, Users } from 'lucide-react';
 import { useState } from 'react';
 import Avatar from '../../../components/Avatar';
 import FilterTabs from '../../../components/FilterTabs';
-import PageHeader from '../../../components/PageHeader';
+import ManageHeader from '../../../components/ManageHeader';
 import SearchField from '../../../components/SearchField';
 import AppLayout from '../../../layouts/AppLayout';
 import { useDates } from '../../../lib/dates';
@@ -38,21 +38,12 @@ export default function Index({ users }: { users: Account[] }) {
     const active = users.filter((account) => !account.disabled).length;
 
     return (
-        <AppLayout title={t('Users')} breadcrumbs={[{ label: t('Manage') }, { label: t('Users') }]}>
-            <PageHeader
-                title={t('Manage')}
-                actions={
-                    <Link href="/manage/users/create" className={ui.primaryButton}>
-                        <UserPlus className="size-4" aria-hidden />
-                        {t('New account')}
-                    </Link>
-                }
-                tabs={[{ label: t('Users'), href: '/manage/users', active: true }]}
-            >
+        <AppLayout title={t('Users')} breadcrumbs={[{ label: t('Manage'), href: '/manage' }, { label: t('Users') }]}>
+            <ManageHeader current="users">
                 <p className="text-[15px] text-neutral-600">
                     {t(':count accounts can sign in to :site.', { count: String(active), site: name })}
                 </p>
-            </PageHeader>
+            </ManageHeader>
 
             <div className="px-4 py-8 sm:px-6 lg:px-10">
                 <section className={`${ui.card} overflow-hidden`}>
@@ -128,6 +119,15 @@ export default function Index({ users }: { users: Account[] }) {
                                             </p>
                                         </div>
                                         <div className="flex shrink-0 items-center gap-2">
+                                            {account.uses_sso && (
+                                                <span
+                                                    className="hidden items-center gap-1 rounded-md bg-neutral-100 px-2 py-1 text-xs font-medium text-neutral-600 sm:inline-flex"
+                                                    title={t('Also signs in with single sign-on')}
+                                                >
+                                                    <KeyRound className="size-3" aria-hidden />
+                                                    SSO
+                                                </span>
+                                            )}
                                             {account.disabled && (
                                                 <span className="rounded-md bg-red-50 px-2 py-1 text-xs font-medium text-red-700">
                                                     {t('Turned off')}
