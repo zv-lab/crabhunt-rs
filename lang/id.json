@@ -433,5 +433,7 @@
     "Assignee removed": "Penanggung jawab dilepas",
     "Name or email of a registered user": "Nama atau email pengguna terdaftar",
     "Open issues assigned to :name": "Issue terbuka yang ditugaskan ke :name",
-    "Suggestions": "Saran"
+    "Suggestions": "Saran",
+    "Discard changes": "Batalkan perubahan",
+    "Type :text to confirm.": "Ketik :text untuk mengonfirmasi."
 }

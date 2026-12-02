@@ -1,7 +1,7 @@
 import { Form, Link } from '@inertiajs/react';
 import AccountSections from '../../../components/AccountSections';
 import Avatar from '../../../components/Avatar';
-import FormBar from '../../../components/FormBar';
+import FormBar, { SaveStatus } from '../../../components/FormBar';
 import PageHeader from '../../../components/PageHeader';
 import AppLayout from '../../../layouts/AppLayout';
 import { useDates } from '../../../lib/dates';
@@ -42,18 +42,7 @@ export default function Edit({ account, is_self: isSelf }: Props) {
                     <>
                         <AccountSections account={account} isSelf={isSelf} errors={errors} />
 
-                        <FormBar
-                            status={
-                                isDirty ? (
-                                    <>
-                                        <span aria-hidden className="size-2 rounded-full bg-amber-500" />
-                                        {t('You have unsaved changes.')}
-                                    </>
-                                ) : (
-                                    t('No unsaved changes.')
-                                )
-                            }
-                        >
+                        <FormBar floating={isDirty} status={<SaveStatus dirty={isDirty} />}>
                             <Link href="/manage/users" className={ui.outlineButton}>
                                 {t('Cancel')}
                             </Link>

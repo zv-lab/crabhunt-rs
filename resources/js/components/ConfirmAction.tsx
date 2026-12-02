@@ -1,7 +1,7 @@
 import type { RequestPayload } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useId, useRef, useState } from 'react';
 import { useTrans } from '../lib/i18n';
 import { ui } from '../lib/ui';
 
@@ -14,6 +14,8 @@ interface Props {
     title: string;
     message?: ReactNode;
     confirmLabel: string;
+    /** Text to type before the action unlocks, such as a project's key, for the gravest actions. */
+    confirmText?: string;
     /** For a button that shows only an icon. */
     label?: string;
     className?: string;
@@ -30,6 +32,7 @@ export default function ConfirmAction({
     title,
     message,
     confirmLabel,
+    confirmText,
     label,
     className,
     preserveScroll = false,
@@ -39,6 +42,9 @@ export default function ConfirmAction({
     const t = useTrans();
     const dialog = useRef<HTMLDialogElement>(null);
     const [processing, setProcessing] = useState(false);
+    const [typed, setTyped] = useState('');
+    const typedId = useId();
+    const locked = confirmText !== undefined && typed.trim() !== confirmText;
 
     const confirm = () =>
         router.visit(href, {
@@ -59,7 +65,10 @@ export default function ConfirmAction({
                 type="button"
                 aria-label={label}
                 title={label}
-                onClick={() => dialog.current?.showModal()}
+                onClick={() => {
+                    setTyped('');
+                    dialog.current?.showModal();
+                }}
                 className={className}
             >
                 {children}
@@ -81,6 +90,22 @@ export default function ConfirmAction({
                             {title}
                         </h2>
                         {message && <div className="mt-1.5 text-sm leading-relaxed text-neutral-600">{message}</div>}
+                        {confirmText !== undefined && (
+                            <div className="mt-4 flex flex-col gap-1.5">
+                                <label htmlFor={typedId} className="text-sm text-neutral-700">
+                                    {t('Type :text to confirm.', { text: confirmText })}
+                                </label>
+                                <input
+                                    id={typedId}
+                                    value={typed}
+                                    onChange={(event) => setTyped(event.target.value)}
+                                    onKeyDown={(event) => event.key === 'Enter' && !locked && confirm()}
+                                    autoComplete="off"
+                                    spellCheck={false}
+                                    className={`${ui.input} font-mono`}
+                                />
+                            </div>
+                        )}
                     </div>
                 </div>
                 <div className="flex flex-col-reverse gap-2 rounded-b-2xl border-t border-neutral-100 bg-neutral-50/70 px-6 py-4 sm:flex-row sm:justify-end">
@@ -93,7 +118,7 @@ export default function ConfirmAction({
                     >
                         {t('Cancel')}
                     </button>
-                    <button type="button" disabled={processing} onClick={confirm} className={ui.dangerButton}>
+                    <button type="button" disabled={processing || locked} onClick={confirm} className={ui.dangerButton}>
                         {confirmLabel}
                     </button>
                 </div>

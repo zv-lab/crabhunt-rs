@@ -1,9 +1,9 @@
 import { Form } from '@inertiajs/react';
-import { CircleCheck, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import ConfirmAction from '../../components/ConfirmAction';
 import KeyBadge from '../../components/KeyBadge';
 import PageHeader from '../../components/PageHeader';
-import FormBar from '../../components/FormBar';
+import FormBar, { SaveStatus } from '../../components/FormBar';
 import ProjectSections from '../../components/ProjectFields';
 import SettingsSection from '../../components/SettingsSection';
 import AppLayout from '../../layouts/AppLayout';
@@ -39,27 +39,24 @@ export default function Edit({ project }: Props) {
                     options={{ preserveScroll: true }}
                     className="flex flex-col gap-8"
                 >
-                    {({ errors, processing, isDirty, recentlySuccessful }) => (
+                    {({ errors, processing, isDirty, recentlySuccessful, reset }) => (
                         <>
                             <ProjectSections project={project} errors={errors} />
 
                             <FormBar
-                                status={
-                                    isDirty ? (
-                                        <>
-                                            <span aria-hidden className="size-2 rounded-full bg-amber-500" />
-                                            {t('You have unsaved changes.')}
-                                        </>
-                                    ) : recentlySuccessful ? (
-                                        <>
-                                            <CircleCheck className="size-4 text-emerald-600" aria-hidden />
-                                            {t('Changes saved.')}
-                                        </>
-                                    ) : (
-                                        t('No unsaved changes.')
-                                    )
-                                }
+                                floating={isDirty}
+                                status={<SaveStatus dirty={isDirty} saved={recentlySuccessful} />}
                             >
+                                {isDirty && (
+                                    <button
+                                        type="button"
+                                        disabled={processing}
+                                        onClick={() => reset()}
+                                        className={ui.outlineButton}
+                                    >
+                                        {t('Discard changes')}
+                                    </button>
+                                )}
                                 <button type="submit" disabled={processing || !isDirty} className={ui.primaryButton}>
                                     {t('Save changes')}
                                 </button>
@@ -86,6 +83,7 @@ export default function Edit({ project }: Props) {
                                 { key: project.key },
                             )}
                             confirmLabel={t('Delete project')}
+                            confirmText={project.key}
                             className={ui.dangerButton}
                         >
                             <Trash2 className="size-4" aria-hidden />
