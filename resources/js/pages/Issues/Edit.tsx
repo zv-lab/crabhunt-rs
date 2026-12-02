@@ -1,4 +1,5 @@
 import IssueForm from '../../components/IssueForm';
+import KeyBadge from '../../components/KeyBadge';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
@@ -29,7 +30,7 @@ export default function Edit({ project, manages, issue, assignees }: Props) {
                 { label: t('Edit') },
             ]}
         >
-            <PageHeader tabs={tabs} title={t('Edit :issue', { issue: reference })} />
+            <PageHeader tabs={tabs} title={t('Edit issue')} eyebrow={<KeyBadge>{reference}</KeyBadge>} />
             <IssueForm
                 action={url}
                 method="put"

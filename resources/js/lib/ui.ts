@@ -18,4 +18,6 @@ export const ui = {
     link: 'font-medium break-words text-brand-700 underline decoration-brand-200 underline-offset-2 transition hover:decoration-brand-600',
     label: 'text-sm font-medium text-neutral-700',
     error: 'text-[13px] text-red-600',
+    hint: 'text-[13px] text-neutral-500',
+    kbd: 'rounded border border-neutral-200 bg-white px-1.5 font-sans text-[11px] font-medium text-neutral-600 shadow-xs',
 };

@@ -96,6 +96,11 @@ export default function MarkdownEditor({
 
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
         if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+                return;
+            }
             const tool = tools.find(({ key }) => key === event.key.toLowerCase());
             if (tool) {
                 event.preventDefault();

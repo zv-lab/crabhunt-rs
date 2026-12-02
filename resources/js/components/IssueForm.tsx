@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import { UserRound } from 'lucide-react';
 import { useTrans } from '../lib/i18n';
 import { useLabels } from '../lib/labels';
 import { ui } from '../lib/ui';
@@ -27,7 +28,9 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
     const t = useTrans();
     const labels = useLabels();
 
-    const details: { name: string; label: string; value: string; options: Option[] }[] = [
+    const submitKey = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
+
+    const details: { name: string; label: string; hint?: string; value: string; options: Option[] }[] = [
         {
             name: 'category',
             label: t('Category'),
@@ -41,6 +44,7 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
         {
             name: 'priority',
             label: t('Priority'),
+            hint: t('How soon it should be fixed.'),
             value: issue?.priority ?? 'normal',
             options: priorities.map((value) => ({
                 value,
@@ -51,6 +55,7 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
         {
             name: 'severity',
             label: t('Severity'),
+            hint: t('How badly it hurts the people who run into it.'),
             value: issue?.severity ?? 'minor',
             options: severities.map((value) => ({
                 value,
@@ -63,7 +68,15 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
             label: t('Assignee'),
             value: String(issue?.assignee_id ?? ''),
             options: [
-                { value: '', label: t('Unassigned') },
+                {
+                    value: '',
+                    label: t('Unassigned'),
+                    icon: (
+                        <span className="grid size-5 place-items-center rounded-full border border-dashed border-neutral-300 text-neutral-400">
+                            <UserRound className="size-3" aria-hidden />
+                        </span>
+                    ),
+                },
                 ...assignees.map((assignee) => ({
                     value: String(assignee.id),
                     label: assignee.name,
@@ -86,15 +99,26 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
                             <label htmlFor="issue-title" className={ui.label}>
                                 {t('Title')}
                             </label>
-                            <input
+                            {/* A text box that grows with long titles, but still submits on Enter like an input. */}
+                            <textarea
                                 id="issue-title"
                                 name="title"
                                 required
+                                rows={1}
                                 autoFocus={!issue}
                                 defaultValue={issue?.title}
                                 placeholder={t('What went wrong?')}
                                 aria-invalid={Boolean(errors.title) || undefined}
-                                className={`${ui.input} h-12 text-[17px] font-medium placeholder:font-normal`}
+                                onKeyDown={(event) => {
+                                    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                                    event.preventDefault();
+                                    event.currentTarget.form?.requestSubmit();
+                                }}
+                                onInput={(event) => {
+                                    const box = event.currentTarget;
+                                    if (box.value.includes('\n')) box.value = box.value.replace(/\s*\n+\s*/g, ' ');
+                                }}
+                                className={`${ui.input} h-auto min-h-12 resize-none py-2.5 text-[17px] leading-snug font-medium [field-sizing:content] placeholder:font-normal`}
                             />
                             {errors.title && <span className={ui.error}>{errors.title}</span>}
                         </div>
@@ -113,7 +137,20 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
                                     minHeight="min-h-56"
                                 />
                             </div>
-                            {errors.description && <span className={ui.error}>{errors.description}</span>}
+                            {errors.description ? (
+                                <span className={ui.error}>{errors.description}</span>
+                            ) : (
+                                <span
+                                    className={`${ui.hint} flex flex-wrap items-center justify-between gap-x-4 gap-y-1`}
+                                >
+                                    <span>{t('Markdown is supported, like on GitHub.')}</span>
+                                    <span className="hidden items-center gap-1 sm:flex">
+                                        <kbd className={ui.kbd}>{submitKey}</kbd>
+                                        <kbd className={ui.kbd}>Enter</kbd>
+                                        {t('to submit')}
+                                    </span>
+                                </span>
+                            )}
                         </div>
 
                         <div className="flex flex-col gap-1.5 px-6 py-6 lg:px-8 lg:pb-8">
@@ -125,7 +162,7 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
                     <aside className={`${ui.card} lg:sticky lg:top-24`}>
                         <h2 className="px-5 pt-5 font-semibold text-neutral-950">{t('Details')}</h2>
                         <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-1">
-                            {details.map(({ name, label, value, options }) => (
+                            {details.map(({ name, label, hint, value, options }) => (
                                 <div key={name} className="flex flex-col gap-1.5">
                                     <label htmlFor={`issue-${name}`} className={ui.label}>
                                         {label}
@@ -137,7 +174,11 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
                                         options={options}
                                         invalid={Boolean(errors[name])}
                                     />
-                                    {errors[name] && <span className={ui.error}>{errors[name]}</span>}
+                                    {errors[name] ? (
+                                        <span className={ui.error}>{errors[name]}</span>
+                                    ) : (
+                                        hint && <span className={ui.hint}>{hint}</span>
+                                    )}
                                 </div>
                             ))}
                         </div>

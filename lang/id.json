@@ -338,5 +338,11 @@
     "You have unsaved changes.": "Ada perubahan yang belum disimpan.",
     "Changes saved.": "Perubahan disimpan.",
     "No unsaved changes.": "Tidak ada perubahan yang belum disimpan.",
-    "Optional. Where the code lives, so people can go from an issue to the code.": "Opsional. Lokasi kodenya, supaya orang bisa langsung ke kode dari sebuah issue."
+    "Optional. Where the code lives, so people can go from an issue to the code.": "Opsional. Lokasi kodenya, supaya orang bisa langsung ke kode dari sebuah issue.",
+    "How soon it should be fixed.": "Seberapa cepat harus diperbaiki.",
+    "How badly it hurts the people who run into it.": "Seberapa parah dampaknya bagi yang mengalaminya.",
+    "Markdown is supported, like on GitHub.": "Mendukung Markdown, seperti di GitHub.",
+    "to submit": "untuk mengirim",
+    "Reporting to :project. Members are notified when it is assigned to them.": "Dilaporkan ke :project. Anggota diberi tahu saat issue ditugaskan kepada mereka.",
+    "Edit issue": "Edit issue"
 }

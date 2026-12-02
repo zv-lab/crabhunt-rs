@@ -1,4 +1,5 @@
 import IssueForm from '../../components/IssueForm';
+import KeyBadge from '../../components/KeyBadge';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
@@ -25,7 +26,13 @@ export default function Create({ project, manages, assignees }: Props) {
                 { label: t('New issue') },
             ]}
         >
-            <PageHeader tabs={tabs} title={t('New issue')} />
+            <PageHeader tabs={tabs} title={t('New issue')} eyebrow={<KeyBadge>{project.key}</KeyBadge>}>
+                <p className="text-[15px] text-neutral-600">
+                    {t('Reporting to :project. Members are notified when it is assigned to them.', {
+                        project: project.name,
+                    })}
+                </p>
+            </PageHeader>
             <IssueForm
                 action={`/projects/${project.key}/issues`}
                 method="post"
