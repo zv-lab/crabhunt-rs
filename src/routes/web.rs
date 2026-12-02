@@ -1,7 +1,7 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, locale, registrations, sessions, sso};
+use crate::http::handlers::{dashboard, locale, project_members, projects, registrations, sessions, sso};
 
 pub fn routes(route: &mut Router) {
     route.put("/locale", locale::update);
@@ -18,6 +18,18 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/", dashboard::show);
         route.post("/logout", sessions::destroy);
+
+        route.get("/projects", projects::index);
+        route.get("/projects/create", projects::create);
+        route.post("/projects", projects::store);
+        route.get("/projects/{project}", projects::show);
+        route.get("/projects/{project}/edit", projects::edit);
+        route.put("/projects/{project}", projects::update);
+        route.delete("/projects/{project}", projects::destroy);
+
+        route.post("/projects/{project}/members", project_members::store);
+        route.put("/projects/{project}/members/{member}", project_members::update);
+        route.delete("/projects/{project}/members/{member}", project_members::destroy);
     });
 
     route.fallback(async || laravel::abort(404));

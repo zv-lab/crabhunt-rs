@@ -11,7 +11,7 @@ export default function Dashboard() {
             <h1 className="text-2xl font-semibold text-stone-900">
                 {t('Hello, :name 👋', { name: auth.user?.name ?? '' })}
             </h1>
-            <p className="mt-2 text-stone-600">{t('No projects yet. Projects and issues are coming next.')}</p>
+            <p className="mt-2 text-stone-600">{t('Issues are coming next. Start by creating a project.')}</p>
         </AppLayout>
     );
 }

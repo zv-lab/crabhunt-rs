@@ -41,7 +41,7 @@ fn calls(source: &str) -> Vec<String> {
         .match_indices("t(")
         .filter(|(index, _)| !source[..*index].ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == '.'))
         .filter_map(|(index, _)| {
-            let rest = &source[index + 2..];
+            let rest = source[index + 2..].trim_start();
             let quote = rest.chars().next().filter(|c| matches!(c, '\'' | '"'))?;
             let end = rest[1..].find(quote)?;
             Some(rest[1..=end].to_owned())

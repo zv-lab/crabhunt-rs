@@ -21,6 +21,11 @@ export default function AppLayout({ title, children }: Props) {
                         <span aria-hidden>🦀</span>
                         {name}
                     </Link>
+                    <nav className="flex items-center gap-4 text-sm">
+                        <Link href="/projects" className="font-medium text-stone-700 hover:text-orange-600">
+                            {t('Projects')}
+                        </Link>
+                    </nav>
                     <div className="flex items-center gap-4 text-sm">
                         <LocaleSwitcher />
                         <span className="text-stone-600">{auth.user?.name}</span>
