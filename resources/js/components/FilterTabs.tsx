@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react';
+
 interface Tab<T extends string> {
     value: T;
     label: string;
     count: number;
+    icon?: ReactNode;
 }
 
 interface Props<T extends string> {
@@ -24,6 +27,7 @@ export default function FilterTabs<T extends string>({ label, tabs, value, onCha
                     onClick={() => onChange(tab.value)}
                     className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 aria-selected:bg-neutral-100 aria-selected:font-medium aria-selected:text-neutral-950"
                 >
+                    {tab.icon}
                     {tab.label}
                     <span className="rounded-full bg-white px-1.5 text-xs text-neutral-500 tabular-nums ring-1 ring-neutral-200">
                         {tab.count}

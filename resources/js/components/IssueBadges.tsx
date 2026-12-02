@@ -9,7 +9,7 @@ const statusStyles: Record<Status, string> = {
     closed: 'bg-neutral-100 text-neutral-600 ring-neutral-200',
 };
 
-const statusDots: Record<Status, string> = {
+export const statusDots: Record<Status, string> = {
     new: 'bg-sky-500',
     in_progress: 'bg-amber-500',
     resolved: 'bg-emerald-500',

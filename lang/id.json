@@ -305,5 +305,8 @@
     ":count open issues": ":count issue terbuka",
     "No open issues": "Tidak ada issue terbuka",
     ":projects projects with :issues open issues between them.": ":projects proyek dengan total :issues issue terbuka.",
-    "Filter projects": "Saring proyek"
+    "Filter projects": "Saring proyek",
+    ":done of :total done": ":done dari :total selesai",
+    "Filter issues": "Saring issue",
+    "Progress": "Progres"
 }

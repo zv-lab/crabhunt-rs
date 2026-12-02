@@ -202,3 +202,28 @@ async fn only_managers_can_delete_a_project(app: Application) -> laravel::Result
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_project_page_counts_issues_by_status(app: Application) -> laravel::Result<()> {
+    let user = User::factory().create().await?;
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    join(&project, &user, Role::Developer).await?;
+    create!(Issue::factory() { project: &project, number: 1 }).await?;
+    create!(Issue::factory() { project: &project, number: 2, assignee_id: Some(user.id), status: Status::InProgress })
+        .await?;
+    create!(Issue::factory() { project: &project, number: 3, status: Status::Resolved }).await?;
+    create!(Issue::factory() { project: &project, number: 4, status: Status::Closed }).await?;
+
+    app.get("/projects/CRAB")
+        .acting_as(&user)
+        .await
+        .assert_inertia()
+        .equals("stats.total", 4)
+        .equals("stats.mine", 1)
+        .equals("stats.new", 1)
+        .equals("stats.inProgress", 1)
+        .equals("stats.resolved", 1)
+        .equals("stats.closed", 1);
+
+    Ok(())
+}

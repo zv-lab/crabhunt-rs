@@ -1,13 +1,13 @@
 import { Link, router } from '@inertiajs/react';
-import { CircleCheckBig, CircleDot, Globe, Inbox, Loader, Lock, Plus, Search, ShieldCheck } from 'lucide-react';
+import { Globe, Inbox, Lock, Plus, Search, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AvatarStack } from '../../components/Avatar';
+import FilterTabs from '../../components/FilterTabs';
+import { statusDots } from '../../components/IssueBadges';
 import IssueRow from '../../components/IssueRow';
 import LinkedText, { LinkChip, linksIn, toLink } from '../../components/LinkedText';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
-import Select from '../../components/Select';
-import StatCard from '../../components/StatCard';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { useLabels } from '../../lib/labels';
@@ -27,7 +27,7 @@ interface Props {
     project: Project;
     members: string[];
     issues: Paginated<IssueSummary>;
-    stats: { total: number; new: number; inProgress: number; done: number };
+    stats: { total: number; mine: number; new: number; inProgress: number; resolved: number; closed: number };
     filters: Filters;
     role: Role | null;
     can: { update: boolean; report: boolean };
@@ -65,6 +65,14 @@ export default function Show({ project, members, issues, stats, filters, role, c
     }, [search]);
 
     const scope = filters.mine ? 'mine' : (filters.status ?? 'all');
+    const counts: Record<Status, number> = {
+        new: stats.new,
+        in_progress: stats.inProgress,
+        resolved: stats.resolved,
+        closed: stats.closed,
+    };
+    const done = stats.resolved + stats.closed;
+    const percent = stats.total > 0 ? Math.round((done / stats.total) * 100) : 0;
     const filtered = filters.status !== null || Boolean(filters.mine) || Boolean(filters.q);
     const repository = project.repository_url ? toLink(project.repository_url) : null;
     const links = (project.description ? linksIn(project.description) : []).filter(
@@ -82,6 +90,11 @@ export default function Show({ project, members, issues, stats, filters, role, c
             <PageHeader
                 tabs={tabs}
                 title={project.name}
+                eyebrow={
+                    <span className="w-fit rounded-md bg-white px-2 py-0.5 font-mono text-[13px] font-medium text-neutral-700 ring-1 ring-neutral-200">
+                        {project.key}
+                    </span>
+                }
                 actions={
                     <>
                         {can.report && (
@@ -123,57 +136,76 @@ export default function Show({ project, members, issues, stats, filters, role, c
                 </div>
             </PageHeader>
 
-            <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
-                <section className="flex flex-col gap-5">
-                    <h2 className="text-xl font-semibold tracking-tight text-neutral-950">{t('Issue summary')}</h2>
-                    <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
-                        <StatCard icon={Inbox} value={stats.total} label={t('Total issues')} />
-                        <StatCard icon={CircleDot} value={stats.new} label={t('New')} />
-                        <StatCard icon={Loader} value={stats.inProgress} label={t('In progress')} />
-                        <StatCard icon={CircleCheckBig} value={stats.done} label={t('Completed')} />
-                    </div>
-                </section>
-
-                <section className="flex flex-col gap-5">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="text-xl font-semibold tracking-tight text-neutral-950">{t('Issues')}</h2>
-                        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
-                            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 sm:w-72 sm:flex-none">
-                                <Search className="size-4 shrink-0 text-neutral-400" aria-hidden />
-                                <input
-                                    type="search"
-                                    value={search}
-                                    onChange={(event) => setSearch(event.target.value)}
-                                    placeholder={t('Search by title or :key-12', { key: project.key })}
-                                    aria-label={t('Search issues')}
-                                    className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400"
-                                />
-                            </label>
-                            <Select
-                                size="compact"
-                                align="end"
-                                label={t('Show')}
-                                value={scope}
-                                onChange={(value) =>
-                                    visit({
-                                        mine: value === 'mine',
-                                        status: value === 'all' || value === 'mine' ? null : (value as Status),
-                                    })
-                                }
-                                options={[
-                                    { value: 'all', label: t('All issues') },
-                                    { value: 'mine', label: t('Assigned to me') },
-                                    ...statuses.map((status) => ({ value: status, label: labels.status(status) })),
-                                ]}
-                                className="min-w-40"
-                            />
+            <div className="px-4 py-8 sm:px-6 lg:px-10">
+                <section className={`${ui.card} overflow-hidden`}>
+                    <div className="flex flex-col gap-2.5 border-b border-neutral-100 px-5 py-4 sm:px-6">
+                        <div className="flex items-baseline justify-between gap-4 text-sm">
+                            <h2 className="font-semibold text-neutral-950">{t('Progress')}</h2>
+                            <p className="text-neutral-500">
+                                {t(':done of :total done', { done: String(done), total: String(stats.total) })}
+                                <span className="ml-2 font-semibold text-neutral-950 tabular-nums">{percent}%</span>
+                            </p>
+                        </div>
+                        <div
+                            role="img"
+                            aria-label={t(':done of :total done', { done: String(done), total: String(stats.total) })}
+                            className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-neutral-100"
+                        >
+                            {stats.total > 0 &&
+                                (['closed', 'resolved', 'in_progress', 'new'] as Status[]).map(
+                                    (status) =>
+                                        counts[status] > 0 && (
+                                            <span
+                                                key={status}
+                                                title={`${labels.status(status)}: ${counts[status]}`}
+                                                className={statusDots[status]}
+                                                style={{ width: `${(counts[status] / stats.total) * 100}%` }}
+                                            />
+                                        ),
+                                )}
                         </div>
                     </div>
 
+                    <div className="flex flex-col gap-3 border-b border-neutral-100 p-3 2xl:flex-row 2xl:items-center 2xl:justify-between">
+                        <FilterTabs
+                            label={t('Filter issues')}
+                            tabs={[
+                                { value: 'all', label: t('All'), count: stats.total },
+                                { value: 'mine', label: t('Assigned to me'), count: stats.mine },
+                                ...statuses.map((status) => ({
+                                    value: status,
+                                    label: labels.status(status),
+                                    count: counts[status],
+                                    icon: <span aria-hidden className={`size-2 rounded-full ${statusDots[status]}`} />,
+                                })),
+                            ]}
+                            value={scope}
+                            onChange={(value) =>
+                                visit({
+                                    mine: value === 'mine',
+                                    status: value === 'all' || value === 'mine' ? null : (value as Status),
+                                })
+                            }
+                        />
+                        <label className="flex h-9 shrink-0 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 2xl:w-72">
+                            <Search className="size-4 shrink-0 text-neutral-400" aria-hidden />
+                            <input
+                                type="search"
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder={t('Search by title or :key-12', { key: project.key })}
+                                aria-label={t('Search issues')}
+                                className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400"
+                            />
+                        </label>
+                    </div>
+
                     {issues.data.length === 0 ? (
-                        <div className={`${ui.card} flex flex-col items-center gap-4 px-6 py-14 text-center`}>
-                            <Inbox className="size-10 text-neutral-300" aria-hidden />
-                            <p className="text-neutral-600">
+                        <div className="flex flex-col items-center gap-4 px-6 py-16 text-center">
+                            <span className="grid size-12 place-items-center rounded-full bg-neutral-50 text-neutral-400 ring-1 ring-neutral-200">
+                                <Inbox className="size-5" strokeWidth={1.75} aria-hidden />
+                            </span>
+                            <p className="text-sm text-neutral-500">
                                 {filtered ? t('No issues match these filters.') : t('No issues reported yet.')}
                             </p>
                             {!filtered && can.report && (
@@ -184,14 +216,17 @@ export default function Show({ project, members, issues, stats, filters, role, c
                             )}
                         </div>
                     ) : (
-                        <>
-                            <div className="flex flex-col gap-3">
-                                {issues.data.map((issue) => (
-                                    <IssueRow key={issue.number} projectKey={project.key} issue={issue} />
-                                ))}
-                            </div>
+                        <div className="divide-y divide-neutral-100">
+                            {issues.data.map((issue) => (
+                                <IssueRow key={issue.number} projectKey={project.key} issue={issue} flat />
+                            ))}
+                        </div>
+                    )}
+
+                    {issues.last_page > 1 && (
+                        <div className="border-t border-neutral-100 px-5 py-4 sm:px-6">
                             <Pagination page={issues} />
-                        </>
+                        </div>
                     )}
                 </section>
             </div>

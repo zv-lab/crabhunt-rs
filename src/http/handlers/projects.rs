@@ -114,12 +114,18 @@ pub async fn show(
         .filter(Issue::project_id.eq(project.id))
         .pluck(Issue::status)
         .await?;
-    let count = |keep: fn(Status) -> bool| statuses.iter().filter(|status| keep(**status)).count();
+    let count = |wanted: Status| statuses.iter().filter(|status| **status == wanted).count();
+    let mine = Issue::query()
+        .filter(Issue::project_id.eq(project.id) & Issue::assignee_id.eq(user.id))
+        .count()
+        .await?;
     let stats = json!({
         "total": statuses.len(),
-        "new": count(|status| status == Status::New),
-        "inProgress": count(|status| status == Status::InProgress),
-        "done": count(Status::is_done),
+        "mine": mine,
+        "new": count(Status::New),
+        "inProgress": count(Status::InProgress),
+        "resolved": count(Status::Resolved),
+        "closed": count(Status::Closed),
     });
 
     let search = filters.q.trim();
