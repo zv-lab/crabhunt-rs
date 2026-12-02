@@ -1,6 +1,11 @@
 # CrabHunt
 
-Issue tracker built with [Laravel for Rust](https://laravel.com/rust/docs), with an Inertia + React + TypeScript + Tailwind frontend.
+[![CI](https://github.com/zv-lab/crabhunt-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/zv-lab/crabhunt-rs/actions/workflows/ci.yml)
+[![Laravel Rust](https://img.shields.io/badge/laravel%2Frust-0.1-FF2D20?logo=laravel&logoColor=white)](https://github.com/laravel/rust)
+[![lavacrab-pluginkit](https://img.shields.io/github/actions/workflow/status/zv-lab/lavacrab-pluginkit/ci.yml?branch=main&label=lavacrab-pluginkit&logo=github)](https://github.com/zv-lab/lavacrab-pluginkit/actions/workflows/ci.yml)
+[![lavacrab-setupkit](https://img.shields.io/github/actions/workflow/status/zv-lab/lavacrab-setupkit/ci.yml?branch=main&label=lavacrab-setupkit&logo=github)](https://github.com/zv-lab/lavacrab-setupkit/actions/workflows/ci.yml)
+
+An issue tracker built with [Laravel Rust](https://github.com/laravel/rust), with an Inertia, React and Tailwind frontend. It is set up through [LavaCrab SetupKit](https://github.com/zv-lab/lavacrab-setupkit) and extended with [LavaCrab PluginKit](https://github.com/zv-lab/lavacrab-pluginkit).
 
 ## Requirements
 
@@ -10,6 +15,16 @@ Issue tracker built with [Laravel for Rust](https://laravel.com/rust/docs), with
 - [just](https://just.systems) (optional, for the recipes below)
 
 ## Getting started
+
+CrabHunt uses PluginKit and SetupKit from sibling directories, so clone all three side by side:
+
+```sh
+git clone https://github.com/zv-lab/crabhunt-rs
+git clone https://github.com/zv-lab/lavacrab-pluginkit
+git clone https://github.com/zv-lab/lavacrab-setupkit
+```
+
+Then, in `crabhunt-rs`:
 
 ```sh
 cp .env.example .env          # skip if .env already exists
@@ -22,16 +37,16 @@ npm run dev                   # server, queue worker, and Vite: http://localhost
 
 ## Demo data
 
-The setup wizard's last step offers two demo projects built from public issues and pull requests on [laravel/rust-framework](https://github.com/laravel/rust-framework) and [laravel/rust](https://github.com/laravel/rust), each linking back to GitHub. The people who opened them appear under the names they use on GitHub, with `example.com` addresses and no password, so nobody can sign in as them and no email reaches them. Add the same projects later with `cargo run -- db:seed demo`; `just fresh --seed` includes them, managed by the test user. The snapshot lives in [`database/seeders/demo.json`](database/seeders/demo.json).
+The setup wizard can add two demo projects built from public issues on [laravel/rust-framework](https://github.com/laravel/rust-framework) and [laravel/rust](https://github.com/laravel/rust). Their authors get `example.com` addresses and no password, so nobody can sign in as them or be emailed. Add them later with `cargo run -- db:seed demo`; the snapshot is [`database/seeders/demo.json`](database/seeders/demo.json).
 
 ## Plugins
 
-Administrators install, configure and turn plugins on and off in **Manage → Plugins**. The plugin engine is [LavaCrab PluginKit](../lavacrab-pluginkit/README.md), which runs two kinds:
+Administrators manage plugins in **Manage → Plugins**, powered by PluginKit. There are two kinds:
 
-- **Built in**: Rust types compiled into CrabHunt, in [`src/plugins`](src/plugins). [Announcements](src/plugins/announcements.rs) puts a scheduled banner on every page.
-- **Uploaded**: WebAssembly components added from the page without a deploy. Each call runs in a sandbox that reaches only the permissions the administrator approved when installing it. CrabHunt offers them the `issue.created`, `issue.moved` and `issue.commented` events and the `issues.comment` action, declared in [`src/plugins/wasm.rs`](src/plugins/wasm.rs); events reach them through the queue.
+- **Built in**: Rust code in [`src/plugins`](src/plugins), such as [Announcements](src/plugins/announcements.rs), a scheduled banner on every page.
+- **Uploaded**: sandboxed WebAssembly components, added without a deploy. They receive the `issue.created`, `issue.moved` and `issue.commented` events through the queue, and may call `issues.comment` ([`src/plugins/wasm.rs`](src/plugins/wasm.rs)).
 
-[`plugins/welcome`](plugins/welcome) is a complete uploaded plugin, written with the Rust SDK: it thanks people when they report an issue and again when it's resolved.
+[`plugins/welcome`](plugins/welcome) is an example uploaded plugin that thanks people for reporting an issue and again when it's resolved.
 
 ## Development
 

@@ -1,6 +1,6 @@
 # Welcome
 
-A CrabHunt plugin that thanks people with a comment when they report an issue, and again when it's resolved. It's a small, complete example of an uploaded plugin, built on [LavaCrab PluginKit](../../../lavacrab-pluginkit/README.md) with its Rust SDK.
+A CrabHunt plugin that thanks people with a comment when they report an issue, and again when it's resolved. It's a small, complete example of an uploaded plugin, built on [LavaCrab PluginKit](https://github.com/zv-lab/lavacrab-pluginkit) with its Rust SDK.
 
 ## What it does
 
