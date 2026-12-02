@@ -1,0 +1,95 @@
+import { router } from '@inertiajs/react';
+import { TriangleAlert } from 'lucide-react';
+import { type ReactNode, useRef, useState } from 'react';
+import { useTrans } from '../lib/i18n';
+import { ui } from '../lib/ui';
+
+interface Props {
+    /** Where the request goes once confirmed. */
+    href: string;
+    method?: 'delete' | 'post' | 'put';
+    title: string;
+    message?: ReactNode;
+    confirmLabel: string;
+    /** For a button that shows only an icon. */
+    label?: string;
+    className?: string;
+    preserveScroll?: boolean;
+    children: ReactNode;
+}
+
+/** A button whose action can't be taken back, so it asks first in a dialog of the app's own. */
+export default function ConfirmAction({
+    href,
+    method = 'delete',
+    title,
+    message,
+    confirmLabel,
+    label,
+    className,
+    preserveScroll = false,
+    children,
+}: Props) {
+    const t = useTrans();
+    const dialog = useRef<HTMLDialogElement>(null);
+    const [processing, setProcessing] = useState(false);
+
+    const confirm = () =>
+        router.visit(href, {
+            method,
+            preserveScroll,
+            onStart: () => setProcessing(true),
+            onFinish: () => {
+                setProcessing(false);
+                dialog.current?.close();
+            },
+        });
+
+    return (
+        <>
+            <button
+                type="button"
+                aria-label={label}
+                title={label}
+                onClick={() => dialog.current?.showModal()}
+                className={className}
+            >
+                {children}
+            </button>
+
+            <dialog
+                ref={dialog}
+                aria-labelledby={`${href}-title`}
+                onClick={(event) => event.target === dialog.current && !processing && dialog.current?.close()}
+                onCancel={(event) => processing && event.preventDefault()}
+                className="m-auto w-[calc(100%-2rem)] max-w-md animate-menu-in rounded-2xl bg-white p-0 text-left shadow-2xl shadow-neutral-950/20 backdrop:bg-neutral-950/40 backdrop:backdrop-blur-[2px] motion-reduce:animate-none"
+            >
+                <div className="flex gap-4 p-6">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-600 ring-1 ring-red-100">
+                        <TriangleAlert className="size-5" strokeWidth={1.75} aria-hidden />
+                    </span>
+                    <div className="min-w-0 pt-1.5">
+                        <h2 id={`${href}-title`} className="font-semibold text-neutral-950">
+                            {title}
+                        </h2>
+                        {message && <div className="mt-1.5 text-sm leading-relaxed text-neutral-600">{message}</div>}
+                    </div>
+                </div>
+                <div className="flex flex-col-reverse gap-2 rounded-b-2xl border-t border-neutral-100 bg-neutral-50/70 px-6 py-4 sm:flex-row sm:justify-end">
+                    <button
+                        type="button"
+                        autoFocus
+                        disabled={processing}
+                        onClick={() => dialog.current?.close()}
+                        className={ui.outlineButton}
+                    >
+                        {t('Cancel')}
+                    </button>
+                    <button type="button" disabled={processing} onClick={confirm} className={ui.dangerButton}>
+                        {confirmLabel}
+                    </button>
+                </div>
+            </dialog>
+        </>
+    );
+}

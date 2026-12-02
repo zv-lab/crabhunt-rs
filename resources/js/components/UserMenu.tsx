@@ -1,68 +1,16 @@
 import { router, usePage } from '@inertiajs/react';
 import { Check, ChevronDown, LogOut } from 'lucide-react';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { type Locale, localeNames, locales, switchLocale, useTrans } from '../lib/i18n';
+import { usePopover } from '../lib/popover';
 import Avatar from './Avatar';
 
 /** Who is signed in, with their language and the way out, behind their avatar. */
 export default function UserMenu() {
     const { auth, locale: current } = usePage().props;
     const t = useTrans();
-    const [open, setOpen] = useState(false);
-    const root = useRef<HTMLDivElement>(null);
-    const button = useRef<HTMLButtonElement>(null);
-    const menu = useRef<HTMLDivElement>(null);
-    const id = useId();
-
-    const items = () => Array.from(menu.current?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? []);
-
-    const close = (refocus = true) => {
-        setOpen(false);
-        if (refocus) button.current?.focus();
-    };
-
-    useEffect(() => {
-        if (!open) return;
-
-        items()[0]?.focus();
-        const outside = (event: PointerEvent) => {
-            if (!root.current?.contains(event.target as Node)) setOpen(false);
-        };
-        document.addEventListener('pointerdown', outside);
-        const leave = router.on('start', () => setOpen(false));
-
-        return () => {
-            document.removeEventListener('pointerdown', outside);
-            leave();
-        };
-    }, [open]);
+    const { open, setOpen, close, root, trigger, panel, id, onTriggerKeyDown, onPanelKeyDown } = usePopover();
 
     if (!auth.user) return null;
-
-    const move = (event: KeyboardEvent) => {
-        const all = items();
-        const index = all.indexOf(document.activeElement as HTMLElement);
-        const go = (next: number) => {
-            event.preventDefault();
-            all[(next + all.length) % all.length]?.focus();
-        };
-
-        switch (event.key) {
-            case 'ArrowDown':
-                return go(index + 1);
-            case 'ArrowUp':
-                return go(index - 1);
-            case 'Home':
-                return go(0);
-            case 'End':
-                return go(all.length - 1);
-            case 'Escape':
-                event.preventDefault();
-                return close();
-            case 'Tab':
-                return close(false);
-        }
-    };
 
     const choose = (locale: Locale) => {
         close();
@@ -75,19 +23,14 @@ export default function UserMenu() {
     return (
         <div ref={root} className="relative">
             <button
-                ref={button}
+                ref={trigger}
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-controls={open ? id : undefined}
                 aria-label={t('Account menu for :name', { name: auth.user.name })}
                 onClick={() => setOpen((open) => !open)}
-                onKeyDown={(event) => {
-                    if (event.key === 'ArrowDown' && !open) {
-                        event.preventDefault();
-                        setOpen(true);
-                    }
-                }}
+                onKeyDown={onTriggerKeyDown}
                 className={`flex cursor-pointer items-center gap-2 rounded-full p-1 transition hover:bg-neutral-100 sm:pr-2.5 ${
                     open ? 'bg-neutral-100' : ''
                 }`}
@@ -104,11 +47,11 @@ export default function UserMenu() {
 
             {open && (
                 <div
-                    ref={menu}
+                    ref={panel}
                     id={id}
                     role="menu"
                     aria-label={t('Account')}
-                    onKeyDown={move}
+                    onKeyDown={onPanelKeyDown}
                     className="absolute top-full right-0 z-50 mt-2 w-72 origin-top-right animate-menu-in motion-reduce:animate-none rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg shadow-neutral-950/10"
                 >
                     <div className="flex items-center gap-3 px-3 pt-2 pb-3">

@@ -1,10 +1,10 @@
-import { Link } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { fileIcons, formatSize, kindOf } from '../lib/files';
 import { useTrans } from '../lib/i18n';
 import type { AttachmentFile } from '../types/attachment';
 import AttachmentPreview from './AttachmentPreview';
+import ConfirmAction from './ConfirmAction';
 
 /** Attached files as thumbnails and file cards; clicking one opens the preview. */
 export default function AttachmentList({ files }: { files: AttachmentFile[] }) {
@@ -61,18 +61,17 @@ export default function AttachmentList({ files }: { files: AttachmentFile[] }) {
                             </button>
 
                             {file.can_delete && (
-                                <Link
+                                <ConfirmAction
                                     href={file.url}
-                                    method="delete"
-                                    as="button"
                                     preserveScroll
-                                    onBefore={() => confirm(t('Delete :name?', { name: file.name }))}
-                                    aria-label={t('Delete :name', { name: file.name })}
-                                    title={t('Delete')}
+                                    label={t('Delete :name', { name: file.name })}
+                                    title={t('Delete :name?', { name: file.name })}
+                                    message={t('This cannot be undone.')}
+                                    confirmLabel={t('Delete')}
                                     className="absolute top-2 right-2 grid size-8 cursor-pointer place-items-center rounded-lg bg-white/90 text-neutral-500 opacity-0 shadow-sm ring-1 ring-neutral-200 transition group-hover:opacity-100 hover:text-red-600 focus-visible:opacity-100"
                                 >
-                                    <Trash2 className="size-3.5" />
-                                </Link>
+                                    <Trash2 className="size-3.5" aria-hidden />
+                                </ConfirmAction>
                             )}
                         </li>
                     );

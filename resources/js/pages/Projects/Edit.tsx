@@ -1,7 +1,9 @@
-import { Form, Link } from '@inertiajs/react';
+import { Form } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
+import ConfirmAction from '../../components/ConfirmAction';
 import PageHeader from '../../components/PageHeader';
 import ProjectFields from '../../components/ProjectFields';
+import SettingsSection from '../../components/SettingsSection';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { useProjectTabs } from '../../lib/projects';
@@ -21,44 +23,54 @@ export default function Edit({ project }: Props) {
             title={t('Edit :project', { project: project.key })}
             breadcrumbs={[
                 { label: t('Projects'), href: '/projects' },
-                { label: project.name, href: `/projects/${project.key}` },
+                { label: project.key, href: `/projects/${project.key}` },
                 { label: t('Settings') },
             ]}
         >
             <PageHeader tabs={tabs} title={t('Settings')} />
 
             <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
-                <Form
-                    action={`/projects/${project.key}`}
-                    method="put"
-                    className={`${ui.card} flex max-w-2xl flex-col gap-6 p-6 lg:p-8`}
-                >
+                <Form action={`/projects/${project.key}`} method="put" options={{ preserveScroll: true }}>
                     {({ errors, processing }) => (
-                        <>
+                        <SettingsSection
+                            title={t('Project details')}
+                            description={t('The name and description people see, and who can open the project.')}
+                            footer={
+                                <button type="submit" disabled={processing} className={ui.primaryButton}>
+                                    {t('Save changes')}
+                                </button>
+                            }
+                        >
                             <ProjectFields project={project} errors={errors} />
-                            <button type="submit" disabled={processing} className={`${ui.primaryButton} self-start`}>
-                                {t('Save')}
-                            </button>
-                        </>
+                        </SettingsSection>
                     )}
                 </Form>
 
-                <section className="flex max-w-2xl flex-col gap-3 rounded-2xl border border-red-200 bg-red-50/40 p-6 lg:p-8">
-                    <h2 className="text-lg font-medium text-red-700">{t('Delete project')}</h2>
-                    <p className="text-sm text-neutral-600">
-                        {t('This deletes the project and everything in it. It cannot be undone.')}
-                    </p>
-                    <Link
-                        href={`/projects/${project.key}`}
-                        method="delete"
-                        as="button"
-                        onBefore={() => confirm(t('Delete :project for good?', { project: project.key }))}
-                        className={`${ui.dangerButton} self-start`}
-                    >
-                        <Trash2 className="size-4" aria-hidden />
-                        {t('Delete project')}
-                    </Link>
-                </section>
+                <SettingsSection
+                    tone="danger"
+                    title={t('Danger zone')}
+                    description={t('Deleting removes the project with every issue, comment and file in it.')}
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-4">
+                        <div className="min-w-0">
+                            <p className="font-medium text-neutral-900">{t('Delete project')}</p>
+                            <p className="text-sm text-neutral-500">{t('This cannot be undone.')}</p>
+                        </div>
+                        <ConfirmAction
+                            href={`/projects/${project.key}`}
+                            title={t('Delete :project?', { project: project.name })}
+                            message={t(
+                                'Every issue, comment and attachment in :key goes with it, and this cannot be undone.',
+                                { key: project.key },
+                            )}
+                            confirmLabel={t('Delete project')}
+                            className={ui.dangerButton}
+                        >
+                            <Trash2 className="size-4" aria-hidden />
+                            {t('Delete project')}
+                        </ConfirmAction>
+                    </div>
+                </SettingsSection>
             </div>
         </AppLayout>
     );

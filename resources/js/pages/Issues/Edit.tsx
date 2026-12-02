@@ -1,11 +1,8 @@
-import { Form, Link } from '@inertiajs/react';
-import AttachmentInput from '../../components/AttachmentInput';
-import IssueFields from '../../components/IssueFields';
+import IssueForm from '../../components/IssueForm';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { useProjectTabs } from '../../lib/projects';
-import { ui } from '../../lib/ui';
 import type { Assignee, Issue } from '../../types/issue';
 import type { Project } from '../../types/project';
 
@@ -33,27 +30,14 @@ export default function Edit({ project, manages, issue, assignees }: Props) {
             ]}
         >
             <PageHeader tabs={tabs} title={t('Edit :issue', { issue: reference })} />
-            <div className="px-4 py-8 sm:px-6 lg:px-10">
-                <Form action={url} method="put" className={`${ui.card} flex max-w-3xl flex-col gap-6 p-6 lg:p-8`}>
-                    {({ errors, processing }) => (
-                        <>
-                            <IssueFields issue={issue} assignees={assignees} errors={errors} />
-                            <div className="flex flex-col gap-2">
-                                <span className={ui.label}>{t('Attachments')}</span>
-                                <AttachmentInput errors={errors} />
-                            </div>
-                            <div className="flex items-center gap-3">
-                                <button type="submit" disabled={processing} className={ui.primaryButton}>
-                                    {t('Save')}
-                                </button>
-                                <Link href={url} className={ui.outlineButton}>
-                                    {t('Cancel')}
-                                </Link>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            </div>
+            <IssueForm
+                action={url}
+                method="put"
+                issue={issue}
+                assignees={assignees}
+                submitLabel={t('Save changes')}
+                cancelHref={url}
+            />
         </AppLayout>
     );
 }

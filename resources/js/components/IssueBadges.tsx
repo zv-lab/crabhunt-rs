@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, ChevronsUp, Minus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Bug, ChevronsUp, ListTodo, Minus, Sparkles, TrendingUp } from 'lucide-react';
 import { useLabels } from '../lib/labels';
-import type { Priority, Status } from '../types/issue';
+import type { Category, Priority, Severity, Status } from '../types/issue';
 
 const statusStyles: Record<Status, string> = {
     new: 'bg-sky-50 text-sky-700 ring-sky-200',
@@ -38,14 +38,45 @@ const priorityColors: Record<Priority, string> = {
     urgent: 'text-red-600',
 };
 
+export function PriorityIcon({ priority }: { priority: Priority }) {
+    const Icon = priorityIcons[priority];
+
+    return <Icon className={`size-3.5 shrink-0 ${priorityColors[priority]}`} strokeWidth={2.5} aria-hidden />;
+}
+
 export function PriorityLabel({ priority }: { priority: Priority }) {
     const labels = useLabels();
-    const Icon = priorityIcons[priority];
 
     return (
         <span className="inline-flex items-center gap-1 text-xs font-medium whitespace-nowrap text-neutral-700">
-            <Icon className={`size-3.5 ${priorityColors[priority]}`} strokeWidth={2.5} aria-hidden />
+            <PriorityIcon priority={priority} />
             {labels.priority(priority)}
         </span>
     );
+}
+
+const categoryIcons = { bug: Bug, feature: Sparkles, improvement: TrendingUp, task: ListTodo };
+
+const categoryColors: Record<Category, string> = {
+    bug: 'text-red-500',
+    feature: 'text-violet-500',
+    improvement: 'text-emerald-600',
+    task: 'text-sky-600',
+};
+
+export function CategoryIcon({ category }: { category: Category }) {
+    const Icon = categoryIcons[category];
+
+    return <Icon className={`size-4 shrink-0 ${categoryColors[category]}`} strokeWidth={2} aria-hidden />;
+}
+
+const severityDots: Record<Severity, string> = {
+    trivial: 'bg-neutral-300',
+    minor: 'bg-sky-400',
+    major: 'bg-orange-500',
+    critical: 'bg-red-600',
+};
+
+export function SeverityDot({ severity }: { severity: Severity }) {
+    return <span aria-hidden className={`mx-1 size-2 shrink-0 rounded-full ${severityDots[severity]}`} />;
 }

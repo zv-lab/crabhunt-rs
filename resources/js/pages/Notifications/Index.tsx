@@ -4,6 +4,7 @@ import Avatar from '../../components/Avatar';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
 import AppLayout from '../../layouts/AppLayout';
+import { useDates } from '../../lib/dates';
 import { useTrans } from '../../lib/i18n';
 import { useLabels } from '../../lib/labels';
 import { ui } from '../../lib/ui';
@@ -22,11 +23,10 @@ interface Props {
 }
 
 export default function Index({ notifications, email_notifications: emailOn }: Props) {
-    const { auth, locale } = usePage().props;
+    const { auth } = usePage().props;
+    const { full: when } = useDates();
     const t = useTrans();
     const labels = useLabels();
-    const when = (value: string) =>
-        new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
     const sentence = (entry: InboxEntry) => {
         const name = entry.actor ?? t('Someone');

@@ -1,10 +1,12 @@
 import { Link, router } from '@inertiajs/react';
-import { CircleCheckBig, CircleDot, Inbox, Loader, Plus, Search } from 'lucide-react';
+import { CircleCheckBig, CircleDot, Globe, Inbox, Loader, Lock, Plus, Search, ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AvatarStack } from '../../components/Avatar';
 import IssueRow from '../../components/IssueRow';
+import LinkedText, { LinkChip, linksIn } from '../../components/LinkedText';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
+import Select from '../../components/Select';
 import StatCard from '../../components/StatCard';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
@@ -64,6 +66,10 @@ export default function Show({ project, members, issues, stats, filters, role, c
 
     const scope = filters.mine ? 'mine' : (filters.status ?? 'all');
     const filtered = filters.status !== null || Boolean(filters.mine) || Boolean(filters.q);
+    const links = project.description ? linksIn(project.description) : [];
+    const VisibilityIcon = project.visibility === 'public' ? Globe : Lock;
+    const pill =
+        'inline-flex h-8 items-center gap-1.5 rounded-full border border-neutral-200 bg-white/80 px-3 text-[13px] text-neutral-600';
 
     return (
         <AppLayout
@@ -84,27 +90,36 @@ export default function Show({ project, members, issues, stats, filters, role, c
                     </>
                 }
             >
-                <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-600">
-                    <AvatarStack names={members} />
-                    <span>{labels.visibility(project.visibility)}</span>
+                {project.description && (
+                    <p className="max-w-3xl text-[15px] leading-relaxed whitespace-pre-line text-neutral-600">
+                        <LinkedText text={project.description} />
+                    </p>
+                )}
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <Link
+                        href={`/projects/${project.key}/members`}
+                        aria-label={t(':count members', { count: String(members.length) })}
+                        className="mr-1 rounded-full"
+                    >
+                        <AvatarStack names={members} />
+                    </Link>
+                    <span className={pill}>
+                        <VisibilityIcon className="size-3.5" aria-hidden />
+                        {labels.visibility(project.visibility)}
+                    </span>
                     {role && (
-                        <>
-                            <span aria-hidden className="text-neutral-300">
-                                ·
-                            </span>
-                            <span>{t('Your role: :role', { role: labels.role(role) })}</span>
-                        </>
+                        <span className={pill}>
+                            <ShieldCheck className="size-3.5" aria-hidden />
+                            {t('Your role: :role', { role: labels.role(role) })}
+                        </span>
                     )}
+                    {links.map((link) => (
+                        <LinkChip key={link.href} link={link} />
+                    ))}
                 </div>
             </PageHeader>
 
             <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
-                {project.description && (
-                    <p className="max-w-3xl leading-relaxed whitespace-pre-line text-neutral-600">
-                        {project.description}
-                    </p>
-                )}
-
                 <section className="flex flex-col gap-5">
                     <h2 className="text-xl font-semibold tracking-tight text-neutral-950">{t('Issue summary')}</h2>
                     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -116,38 +131,39 @@ export default function Show({ project, members, issues, stats, filters, role, c
                 </section>
 
                 <section className="flex flex-col gap-5">
-                    <div className="flex flex-wrap items-center gap-4">
-                        <select
-                            aria-label={t('Show')}
-                            value={scope}
-                            onChange={(event) => {
-                                const value = event.target.value;
-                                visit({
-                                    mine: value === 'mine',
-                                    status: value === 'all' || value === 'mine' ? null : (value as Status),
-                                });
-                            }}
-                            className="cursor-pointer rounded-md border-r border-neutral-200 bg-transparent pr-4 text-lg font-semibold tracking-tight text-neutral-950 outline-none"
-                        >
-                            <option value="all">{t('All issues')}</option>
-                            <option value="mine">{t('Assigned to me')}</option>
-                            {statuses.map((status) => (
-                                <option key={status} value={status}>
-                                    {labels.status(status)}
-                                </option>
-                            ))}
-                        </select>
-                        <label className="flex h-10 w-full max-w-xs items-center gap-2 rounded-full border border-neutral-300 bg-white px-4 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100">
-                            <Search className="size-4 text-neutral-500" aria-hidden />
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                placeholder={t('Search by title or :key-12', { key: project.key })}
-                                aria-label={t('Search issues')}
-                                className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400"
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                        <h2 className="text-xl font-semibold tracking-tight text-neutral-950">{t('Issues')}</h2>
+                        <div className="flex w-full flex-wrap items-center gap-3 sm:w-auto">
+                            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 sm:w-72 sm:flex-none">
+                                <Search className="size-4 shrink-0 text-neutral-400" aria-hidden />
+                                <input
+                                    type="search"
+                                    value={search}
+                                    onChange={(event) => setSearch(event.target.value)}
+                                    placeholder={t('Search by title or :key-12', { key: project.key })}
+                                    aria-label={t('Search issues')}
+                                    className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400"
+                                />
+                            </label>
+                            <Select
+                                size="compact"
+                                align="end"
+                                label={t('Show')}
+                                value={scope}
+                                onChange={(value) =>
+                                    visit({
+                                        mine: value === 'mine',
+                                        status: value === 'all' || value === 'mine' ? null : (value as Status),
+                                    })
+                                }
+                                options={[
+                                    { value: 'all', label: t('All issues') },
+                                    { value: 'mine', label: t('Assigned to me') },
+                                    ...statuses.map((status) => ({ value: status, label: labels.status(status) })),
+                                ]}
+                                className="min-w-40"
                             />
-                        </label>
+                        </div>
                     </div>
 
                     {issues.data.length === 0 ? (

@@ -8,6 +8,7 @@ const colors = [
 ];
 
 const sizes = {
+    xs: 'size-5 text-[9px]',
     sm: 'size-8 text-xs',
     md: 'size-10 text-sm',
     lg: 'size-12 text-base',

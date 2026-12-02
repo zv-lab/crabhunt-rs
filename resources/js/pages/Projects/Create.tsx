@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import PageHeader from '../../components/PageHeader';
 import ProjectFields from '../../components/ProjectFields';
+import SettingsSection from '../../components/SettingsSection';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { ui } from '../../lib/ui';
@@ -15,18 +16,21 @@ export default function Create() {
         >
             <PageHeader title={t('New project')} />
             <div className="px-4 py-8 sm:px-6 lg:px-10">
-                <Form
-                    action="/projects"
-                    method="post"
-                    className={`${ui.card} flex max-w-2xl flex-col gap-6 p-6 lg:p-8`}
-                >
+                <Form action="/projects" method="post">
                     {({ errors, processing }) => (
-                        <>
+                        <SettingsSection
+                            title={t('Project details')}
+                            description={t(
+                                'The key starts every issue reference, such as CRAB-12, and cannot change later.',
+                            )}
+                            footer={
+                                <button type="submit" disabled={processing} className={ui.primaryButton}>
+                                    {t('Create project')}
+                                </button>
+                            }
+                        >
                             <ProjectFields errors={errors} />
-                            <button type="submit" disabled={processing} className={`${ui.primaryButton} self-start`}>
-                                {t('Create project')}
-                            </button>
-                        </>
+                        </SettingsSection>
                     )}
                 </Form>
             </div>

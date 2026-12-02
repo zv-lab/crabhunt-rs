@@ -46,7 +46,7 @@ export default function IssueWorkflow({ url, status, moves }: Props) {
     return (
         <section className="flex flex-col gap-4 p-4">
             <div className="flex items-center justify-between">
-                <h2 className="text-[13px] font-semibold tracking-wider text-neutral-500 uppercase">{t('Status')}</h2>
+                <h2 className="font-semibold text-neutral-950">{t('Status')}</h2>
                 <StatusBadge status={status} />
             </div>
 

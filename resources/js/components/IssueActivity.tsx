@@ -1,6 +1,7 @@
-import { Form, Link, usePage } from '@inertiajs/react';
-import { Pencil, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Form, usePage } from '@inertiajs/react';
+import { ArrowRightLeft, Flag, PenLine, Pencil, Trash2 } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
+import { useDates } from '../lib/dates';
 import { useTrans } from '../lib/i18n';
 import { useLabels } from '../lib/labels';
 import { ui } from '../lib/ui';
@@ -8,6 +9,8 @@ import type { Activity, Category, Priority, Severity } from '../types/issue';
 import AttachmentInput from './AttachmentInput';
 import AttachmentList from './AttachmentList';
 import Avatar from './Avatar';
+import ConfirmAction from './ConfirmAction';
+import LinkedText from './LinkedText';
 
 interface Props {
     url: string;
@@ -17,16 +20,20 @@ interface Props {
     canComment: boolean;
 }
 
+/** A text box with its buttons inside one border, for writing and editing comments. */
+const composer =
+    'min-w-0 flex-1 overflow-hidden rounded-xl border border-neutral-300 bg-white shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 data-dragging:border-brand-500 data-dragging:bg-brand-50/40';
+const composerText =
+    'block min-h-24 w-full resize-none bg-transparent px-4 pt-3 pb-2 text-[15px] leading-relaxed text-neutral-900 outline-none [field-sizing:content] placeholder:text-neutral-400';
+
 export default function IssueActivity({ url, reporter, reportedAt, activity, canComment }: Props) {
     const t = useTrans();
     const labels = useLabels();
-    const { locale } = usePage().props;
+    const { full, ago } = useDates();
+    const { auth } = usePage().props;
     const [editing, setEditing] = useState<number | null>(null);
     // Remounting the comment form after a post clears the files it holds.
     const [posted, setPosted] = useState(0);
-
-    const date = (value: string) =>
-        new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 
     const fields: Record<string, string> = {
         title: t('the title'),
@@ -52,200 +59,226 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
         }
     };
 
-    const describe = (entry: Activity, name: string) => {
-        switch (entry.type) {
-            case 'status':
-                return t(':name moved it from :from to :to', {
-                    name,
-                    from: labels.status(entry.from),
-                    to: labels.status(entry.to),
-                });
-            case 'change':
-                return entry.field === 'description'
-                    ? t(':name edited the description', { name })
-                    : t(':name changed :field from :old to :new', {
-                          name,
-                          field: fields[entry.field] ?? entry.field,
-                          old: valueOf(entry.field, entry.old),
-                          new: valueOf(entry.field, entry.new),
-                      });
-            default:
-                return name;
-        }
+    /** A translated sentence with the person's name in bold, wherever the language puts it. */
+    const sentence = (key: string, name: string, replace: Record<string, string> = {}) => {
+        const [before, after = ''] = t(key, { ...replace, name: '\u0000' }).split('\u0000');
+
+        return (
+            <>
+                {before}
+                <strong className="font-medium text-neutral-950">{name}</strong>
+                {after}
+            </>
+        );
     };
 
+    const describe = (entry: Exclude<Activity, { type: 'comment' }>, name: string) => {
+        if (entry.type === 'status') {
+            return sentence(':name moved it from :from to :to', name, {
+                from: labels.status(entry.from),
+                to: labels.status(entry.to),
+            });
+        }
+
+        return entry.field === 'description'
+            ? sentence(':name edited the description', name)
+            : sentence(':name changed :field from :old to :new', name, {
+                  field: fields[entry.field] ?? entry.field,
+                  old: valueOf(entry.field, entry.old),
+                  new: valueOf(entry.field, entry.new),
+              });
+    };
+
+    const when = (value: string) => (
+        <time dateTime={value} title={full(value)} className="text-neutral-500">
+            {ago(value)}
+        </time>
+    );
+
+    const event = (key: string, icon: ReactNode, text: ReactNode, at: string, note?: string | null) => (
+        <li key={key} className="relative flex gap-3">
+            <span className="z-10 grid size-8 shrink-0 place-items-center rounded-full bg-white text-neutral-500 ring-1 ring-neutral-200">
+                {icon}
+            </span>
+            <div className="min-w-0 flex-1 pt-1.5 text-sm text-neutral-600">
+                <p>
+                    {text} <span aria-hidden>·</span> {when(at)}
+                </p>
+                {note && (
+                    <p className="mt-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 leading-relaxed whitespace-pre-line text-neutral-700">
+                        <LinkedText text={note} />
+                    </p>
+                )}
+            </div>
+        </li>
+    );
+
+    const icon = 'size-4';
+
     return (
-        <div className="flex flex-col gap-8">
-            <ol className="relative flex flex-col gap-6">
+        <section className="flex flex-col gap-5">
+            <h2 className="text-lg font-semibold tracking-tight text-neutral-950">{t('Activity')}</h2>
+
+            <ol className="relative flex flex-col gap-5">
                 <span aria-hidden className="absolute top-4 bottom-4 left-4 w-px bg-neutral-200" />
 
-                <li className="relative flex gap-4">
-                    <Avatar name={reporter} size="sm" className="ring-4 ring-white" />
-                    <div className="pt-1">
-                        <p className="text-sm text-neutral-800">{t(':name reported this issue', { name: reporter })}</p>
-                        <time dateTime={reportedAt} className="text-xs text-neutral-500">
-                            {date(reportedAt)}
-                        </time>
-                    </div>
-                </li>
+                {event(
+                    'reported',
+                    <Flag className={icon} aria-hidden />,
+                    sentence(':name reported this issue', reporter),
+                    reportedAt,
+                )}
 
                 {activity.map((entry) => {
                     const name = entry.user ?? t('A deleted user');
 
                     if (entry.type !== 'comment') {
-                        return (
-                            <li key={`${entry.type}-${entry.id}`} className="relative flex gap-4">
-                                <Avatar name={name} size="sm" className="ring-4 ring-white" />
-                                <div className="min-w-0 flex-1 pt-1">
-                                    <p className="text-sm text-neutral-800">{describe(entry, name)}</p>
-                                    <time dateTime={entry.created_at} className="text-xs text-neutral-500">
-                                        {date(entry.created_at)}
-                                    </time>
-                                    {entry.type === 'status' && entry.note && (
-                                        <p className="mt-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-line text-neutral-700">
-                                            {entry.note}
-                                        </p>
-                                    )}
-                                </div>
-                            </li>
+                        return event(
+                            `${entry.type}-${entry.id}`,
+                            entry.type === 'status' ? (
+                                <ArrowRightLeft className={icon} aria-hidden />
+                            ) : (
+                                <PenLine className={icon} aria-hidden />
+                            ),
+                            describe(entry, name),
+                            entry.created_at,
+                            entry.type === 'status' ? entry.note : null,
                         );
                     }
 
                     const commentUrl = `${url}/comments/${entry.id}`;
 
                     return (
-                        <li key={`comment-${entry.id}`} id={`comment-${entry.id}`} className="relative flex gap-4">
-                            <Avatar name={name} size="sm" className="ring-4 ring-white" />
-                            <div className="min-w-0 flex-1 overflow-hidden rounded-xl border border-neutral-200 bg-white">
-                                <div className="flex items-center justify-between gap-3 border-b border-neutral-100 bg-neutral-50/70 px-4 py-2">
-                                    <p className="truncate text-sm">
-                                        <span className="font-medium text-neutral-900">{name}</span>{' '}
-                                        <time dateTime={entry.created_at} className="text-neutral-500">
-                                            {date(entry.created_at)}
-                                        </time>
-                                        {entry.edited && <span className="text-neutral-400"> · {t('edited')}</span>}
+                        <li key={`comment-${entry.id}`} id={`comment-${entry.id}`} className="relative flex gap-3">
+                            <Avatar name={name} size="sm" className="z-10 ring-4 ring-white" />
+                            {editing === entry.id ? (
+                                <Form
+                                    action={commentUrl}
+                                    method="put"
+                                    options={{ preserveScroll: true }}
+                                    onSuccess={() => setEditing(null)}
+                                    className={composer}
+                                >
+                                    {({ errors, processing }) => (
+                                        <>
+                                            <textarea
+                                                name="body"
+                                                required
+                                                autoFocus
+                                                defaultValue={entry.body}
+                                                aria-label={t('Comment')}
+                                                className={composerText}
+                                            />
+                                            {errors.body && <p className={`${ui.error} px-4`}>{errors.body}</p>}
+                                            <div className="flex justify-end gap-2 px-2 pt-1 pb-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEditing(null)}
+                                                    className={`${ui.outlineButton} h-9`}
+                                                >
+                                                    {t('Cancel')}
+                                                </button>
+                                                <button
+                                                    type="submit"
+                                                    disabled={processing}
+                                                    className={`${ui.primaryButton} h-9`}
+                                                >
+                                                    {t('Save')}
+                                                </button>
+                                            </div>
+                                        </>
+                                    )}
+                                </Form>
+                            ) : (
+                                <article className="group min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white shadow-xs">
+                                    <header className="flex items-center gap-2 px-4 pt-3 text-sm">
+                                        <p className="min-w-0 flex-1 truncate">
+                                            <span className="font-medium text-neutral-950">{name}</span>{' '}
+                                            {when(entry.created_at)}
+                                            {entry.edited && <span className="text-neutral-400"> · {t('edited')}</span>}
+                                        </p>
+                                        <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
+                                            {entry.can_update && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setEditing(entry.id)}
+                                                    aria-label={t('Edit comment')}
+                                                    title={t('Edit comment')}
+                                                    className="cursor-pointer rounded-md p-1.5 text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-800"
+                                                >
+                                                    <Pencil className="size-3.5" aria-hidden />
+                                                </button>
+                                            )}
+                                            {entry.can_delete && (
+                                                <ConfirmAction
+                                                    href={commentUrl}
+                                                    preserveScroll
+                                                    label={t('Delete comment')}
+                                                    title={t('Delete this comment?')}
+                                                    message={t('This cannot be undone.')}
+                                                    confirmLabel={t('Delete comment')}
+                                                    className="cursor-pointer rounded-md p-1.5 text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
+                                                >
+                                                    <Trash2 className="size-3.5" aria-hidden />
+                                                </ConfirmAction>
+                                            )}
+                                        </div>
+                                    </header>
+                                    <p className="px-4 pt-1.5 pb-3.5 text-[15px] leading-relaxed break-words whitespace-pre-line text-neutral-800">
+                                        <LinkedText text={entry.body} />
                                     </p>
-                                    <div className="flex shrink-0 items-center gap-1">
-                                        {entry.can_update && editing !== entry.id && (
-                                            <button
-                                                type="button"
-                                                onClick={() => setEditing(entry.id)}
-                                                aria-label={t('Edit comment')}
-                                                title={t('Edit comment')}
-                                                className="cursor-pointer rounded-md p-1.5 text-neutral-400 transition hover:bg-white hover:text-neutral-800"
-                                            >
-                                                <Pencil className="size-3.5" />
-                                            </button>
-                                        )}
-                                        {entry.can_delete && (
-                                            <Link
-                                                href={commentUrl}
-                                                method="delete"
-                                                as="button"
-                                                preserveScroll
-                                                onBefore={() => confirm(t('Delete this comment?'))}
-                                                aria-label={t('Delete comment')}
-                                                title={t('Delete comment')}
-                                                className="cursor-pointer rounded-md p-1.5 text-neutral-400 transition hover:bg-white hover:text-red-600"
-                                            >
-                                                <Trash2 className="size-3.5" />
-                                            </Link>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {editing === entry.id ? (
-                                    <Form
-                                        action={commentUrl}
-                                        method="put"
-                                        options={{ preserveScroll: true }}
-                                        onSuccess={() => setEditing(null)}
-                                        className="flex flex-col gap-3 p-4"
-                                    >
-                                        {({ errors, processing }) => (
-                                            <>
-                                                <textarea
-                                                    name="body"
-                                                    rows={4}
-                                                    required
-                                                    autoFocus
-                                                    defaultValue={entry.body}
-                                                    aria-label={t('Comment')}
-                                                    className={ui.textarea}
-                                                />
-                                                {errors.body && <span className={ui.error}>{errors.body}</span>}
-                                                <div className="flex gap-2">
-                                                    <button
-                                                        type="submit"
-                                                        disabled={processing}
-                                                        className={ui.primaryButton}
-                                                    >
-                                                        {t('Save')}
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => setEditing(null)}
-                                                        className={ui.outlineButton}
-                                                    >
-                                                        {t('Cancel')}
-                                                    </button>
-                                                </div>
-                                            </>
-                                        )}
-                                    </Form>
-                                ) : (
-                                    <p className="px-4 py-3 text-sm leading-relaxed whitespace-pre-line text-neutral-800">
-                                        {entry.body}
-                                    </p>
-                                )}
-                                {entry.attachments.length > 0 && (
-                                    <div className="px-4 pb-4">
-                                        <AttachmentList files={entry.attachments} />
-                                    </div>
-                                )}
-                            </div>
+                                    {entry.attachments.length > 0 && (
+                                        <div className="px-4 pb-4">
+                                            <AttachmentList files={entry.attachments} />
+                                        </div>
+                                    )}
+                                </article>
+                            )}
                         </li>
                     );
                 })}
-            </ol>
 
-            {canComment && (
-                <Form
-                    key={posted}
-                    action={`${url}/comments`}
-                    method="post"
-                    resetOnSuccess
-                    onSuccess={() => setPosted((count) => count + 1)}
-                    options={{ preserveScroll: true }}
-                    className="flex flex-col gap-3"
-                >
-                    {({ errors, processing }) => (
-                        <>
-                            <textarea
-                                name="body"
-                                rows={3}
-                                required
-                                placeholder={t('Add a comment…')}
-                                aria-label={t('Comment')}
-                                className={ui.textarea}
-                            />
-                            {errors.body && <span className={ui.error}>{errors.body}</span>}
-                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
-                                <div className="min-w-0 flex-1">
-                                    <AttachmentInput errors={errors} compact />
-                                </div>
-                                <button
-                                    type="submit"
-                                    disabled={processing}
-                                    className={`${ui.primaryButton} self-end sm:self-start`}
-                                >
-                                    {t('Comment')}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </Form>
-            )}
-        </div>
+                {canComment && auth.user && (
+                    <li className="relative flex gap-3">
+                        <Avatar name={auth.user.name} size="sm" className="z-10 ring-4 ring-white" />
+                        <Form
+                            key={posted}
+                            action={`${url}/comments`}
+                            method="post"
+                            resetOnSuccess
+                            onSuccess={() => setPosted((count) => count + 1)}
+                            options={{ preserveScroll: true }}
+                            className={composer}
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <textarea
+                                        name="body"
+                                        required
+                                        placeholder={t('Add a comment…')}
+                                        aria-label={t('Comment')}
+                                        className={composerText}
+                                    />
+                                    {errors.body && <p className={`${ui.error} px-4`}>{errors.body}</p>}
+                                    <AttachmentInput
+                                        errors={errors}
+                                        compact
+                                        actions={
+                                            <button
+                                                type="submit"
+                                                disabled={processing}
+                                                className={`${ui.primaryButton} h-9`}
+                                            >
+                                                {t('Comment')}
+                                            </button>
+                                        }
+                                    />
+                                </>
+                            )}
+                        </Form>
+                    </li>
+                )}
+            </ol>
+        </section>
     );
 }

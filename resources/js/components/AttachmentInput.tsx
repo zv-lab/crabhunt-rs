@@ -1,5 +1,5 @@
 import { Paperclip, X } from 'lucide-react';
-import { type DragEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { fileIcons, formatSize, kindOf, acceptedFiles, maxBytes, maxFiles } from '../lib/files';
 import { useTrans } from '../lib/i18n';
 import { ui } from '../lib/ui';
@@ -7,11 +7,16 @@ import { ui } from '../lib/ui';
 interface Props {
     /** The form's errors; any key starting with `attachments` is shown here. */
     errors: Record<string, string>;
+    /**
+     * A toolbar under a text box instead of a drop zone: files can be dropped anywhere on the
+     * surrounding form, and `actions` sit at the toolbar's end.
+     */
     compact?: boolean;
+    actions?: ReactNode;
 }
 
 /** A drop zone that keeps the chosen files in a real file input, so a plain form submits them. */
-export default function AttachmentInput({ errors, compact = false }: Props) {
+export default function AttachmentInput({ errors, compact = false, actions }: Props) {
     const t = useTrans();
     const input = useRef<HTMLInputElement>(null);
     const [files, setFiles] = useState<File[]>([]);
@@ -51,54 +56,41 @@ export default function AttachmentInput({ errors, compact = false }: Props) {
         add(event.dataTransfer.files);
     };
 
-    const error = Object.entries(errors).find(([key]) => key.startsWith('attachments'))?.[1];
+    const latest = useRef(add);
+    latest.current = add;
 
-    return (
-        <div className="flex flex-col gap-2">
-            <input
-                ref={input}
-                type="file"
-                name="attachments[]"
-                multiple
-                accept={acceptedFiles}
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden
-                // The effect writes the kept files back, so the input never holds what was left out.
-                onChange={(event) => add(event.target.files)}
-            />
+    // A compact input sits under a text box, so the whole form takes the drop.
+    useEffect(() => {
+        const form = compact ? input.current?.form : null;
+        if (!form) return;
 
-            <button
-                type="button"
-                onClick={() => input.current?.click()}
-                onDragOver={(event) => {
-                    event.preventDefault();
-                    setDragging(true);
-                }}
-                onDragLeave={() => setDragging(false)}
-                onDrop={onDrop}
-                className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed text-left transition ${
-                    compact ? 'px-3.5 py-2.5' : 'px-4 py-4'
-                } ${
-                    dragging
-                        ? 'border-brand-500 bg-brand-50 text-brand-800'
-                        : 'border-neutral-300 bg-neutral-50/60 text-neutral-600 hover:border-brand-400 hover:bg-brand-50/40'
-                }`}
-            >
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-brand-600 shadow-xs ring-1 ring-neutral-200">
-                    <Paperclip className="size-4" aria-hidden />
-                </span>
-                <span className="min-w-0 text-sm">
-                    <span className="font-medium text-neutral-900">{t('Attach files')}</span>{' '}
-                    <span className="text-neutral-500">{t('or drop them here')}</span>
-                    {!compact && (
-                        <span className="mt-0.5 block text-xs text-neutral-500">
-                            {t('Images, PDFs, zip archives and text logs, up to 10 MB each.')}
-                        </span>
-                    )}
-                </span>
-            </button>
+        const over = (event: globalThis.DragEvent) => {
+            if (!event.dataTransfer?.types.includes('Files')) return;
+            event.preventDefault();
+            form.dataset.dragging = '';
+        };
+        const leave = (event: globalThis.DragEvent) => {
+            if (!form.contains(event.relatedTarget as Node)) delete form.dataset.dragging;
+        };
+        const drop = (event: globalThis.DragEvent) => {
+            if (!event.dataTransfer?.files.length) return;
+            event.preventDefault();
+            delete form.dataset.dragging;
+            latest.current(event.dataTransfer.files);
+        };
+        form.addEventListener('dragover', over);
+        form.addEventListener('dragleave', leave);
+        form.addEventListener('drop', drop);
 
+        return () => {
+            form.removeEventListener('dragover', over);
+            form.removeEventListener('dragleave', leave);
+            form.removeEventListener('drop', drop);
+        };
+    }, [compact]);
+
+    const chosen = (
+        <>
             {files.length > 0 && (
                 <ul className="flex flex-wrap gap-2">
                     {files.map((file, index) => {
@@ -136,9 +128,84 @@ export default function AttachmentInput({ errors, compact = false }: Props) {
                     })}
                 </ul>
             )}
+        </>
+    );
 
-            {notice && <span className="text-xs text-amber-700">{notice}</span>}
-            {error && <span className={ui.error}>{error}</span>}
+    const error = Object.entries(errors).find(([key]) => key.startsWith('attachments'))?.[1];
+
+    return (
+        <div className={compact ? 'flex flex-col' : 'flex flex-col gap-2'}>
+            <input
+                ref={input}
+                type="file"
+                name="attachments[]"
+                multiple
+                accept={acceptedFiles}
+                className="sr-only"
+                tabIndex={-1}
+                aria-hidden
+                // The effect writes the kept files back, so the input never holds what was left out.
+                onChange={(event) => add(event.target.files)}
+            />
+
+            {compact ? (
+                <>
+                    {files.length > 0 && <div className="px-3 pt-1">{chosen}</div>}
+                    <div className="flex items-center gap-2 px-2 pt-1 pb-2">
+                        <button
+                            type="button"
+                            onClick={() => input.current?.click()}
+                            className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-sm text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
+                        >
+                            <Paperclip className="size-4" aria-hidden />
+                            {t('Attach files')}
+                        </button>
+                        <span className="hidden flex-1 text-xs text-neutral-400 sm:block">
+                            {t('or drop them here')}
+                        </span>
+                        <div className="ml-auto flex items-center gap-2">{actions}</div>
+                    </div>
+                    {(notice || error) && (
+                        <div className="flex flex-col gap-1 px-4 pb-3">
+                            {notice && <span className="text-xs text-amber-700">{notice}</span>}
+                            {error && <span className={ui.error}>{error}</span>}
+                        </div>
+                    )}
+                </>
+            ) : (
+                <>
+                    <button
+                        type="button"
+                        onClick={() => input.current?.click()}
+                        onDragOver={(event) => {
+                            event.preventDefault();
+                            setDragging(true);
+                        }}
+                        onDragLeave={() => setDragging(false)}
+                        onDrop={onDrop}
+                        className={`flex w-full cursor-pointer items-center gap-3 rounded-xl border border-dashed px-4 py-4 text-left transition ${
+                            dragging
+                                ? 'border-brand-500 bg-brand-50 text-brand-800'
+                                : 'border-neutral-300 bg-neutral-50/60 text-neutral-600 hover:border-brand-400 hover:bg-brand-50/40'
+                        }`}
+                    >
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white text-brand-600 shadow-xs ring-1 ring-neutral-200">
+                            <Paperclip className="size-4" aria-hidden />
+                        </span>
+                        <span className="min-w-0 text-sm">
+                            <span className="font-medium text-neutral-900">{t('Attach files')}</span>{' '}
+                            <span className="text-neutral-500">{t('or drop them here')}</span>
+                            <span className="mt-0.5 block text-xs text-neutral-500">
+                                {t('Images, PDFs, zip archives and text logs, up to 10 MB each.')}
+                            </span>
+                        </span>
+                    </button>
+
+                    {chosen}
+                    {notice && <span className="text-xs text-amber-700">{notice}</span>}
+                    {error && <span className={ui.error}>{error}</span>}
+                </>
+            )}
         </div>
     );
 }

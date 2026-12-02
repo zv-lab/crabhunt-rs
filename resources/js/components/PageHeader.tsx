@@ -24,7 +24,7 @@ export default function PageHeader({ title, actions, tabs = [], children }: Prop
         >
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
                 <div className="flex min-w-0 flex-col gap-2.5">
-                    <h1 className="truncate text-[28px] leading-tight font-semibold tracking-tight text-neutral-950 sm:text-[32px]">
+                    <h1 className="text-[28px] break-words text-balance leading-tight font-semibold tracking-tight text-neutral-950 sm:text-[32px]">
                         {title}
                     </h1>
                     {children}
