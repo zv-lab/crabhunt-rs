@@ -75,6 +75,42 @@ async fn project_keys_are_short_unique_codes(app: Application) -> laravel::Resul
 }
 
 #[laravel::test]
+async fn a_project_links_to_its_repository(app: Application) -> laravel::Result<()> {
+    let manager = User::factory().create().await?;
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    join(&project, &manager, Role::Manager).await?;
+    let form = |url| [("name", "CrabHunt"), ("visibility", "private"), ("repository_url", url)];
+
+    app.put("/projects/CRAB")
+        .acting_as(&manager)
+        .form(form("https://gitlab.com/crabs/crabhunt"))
+        .await
+        .assert_redirect_to("/projects/CRAB");
+    app.get("/projects/CRAB")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("project.repository_url", "https://gitlab.com/crabs/crabhunt");
+
+    app.put("/projects/CRAB")
+        .acting_as(&manager)
+        .from("/projects/CRAB/edit")
+        .form(form("not a link"))
+        .await
+        .assert_redirect_back_with_errors(&["repository_url"]);
+
+    app.put("/projects/CRAB")
+        .acting_as(&manager)
+        .form(form(""))
+        .await
+        .assert_redirect_to("/projects/CRAB");
+    app.assert_database_has("projects", json!({ "id": project.id, "repository_url": null }))
+        .await;
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn private_projects_are_hidden_from_non_members(app: Application) -> laravel::Result<()> {
     let user = User::factory().create().await?;
     let private = create!(Project::factory() { key: "SECRET" }).await?;

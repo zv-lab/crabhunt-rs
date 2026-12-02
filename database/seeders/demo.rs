@@ -92,7 +92,8 @@ async fn add_project(demo: &DemoProject, people: &HashMap<&str, i64>, manager: O
     let project = create!(Project {
         key: &demo.key,
         name: &demo.name,
-        description: format!("{} A demo built from github.com/{}.", demo.description, demo.repository),
+        description: format!("{} A demo built from its GitHub repository.", demo.description),
+        repository_url: format!("https://github.com/{}", demo.repository),
         visibility: Visibility::Public,
         last_issue_number: demo.issues.len() as i32,
     })

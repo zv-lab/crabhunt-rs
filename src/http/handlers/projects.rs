@@ -20,6 +20,8 @@ pub struct StoreProject {
     #[validate(required, max_length(255))]
     name: String,
     description: Option<String>,
+    #[validate(url, max_length(255))]
+    repository_url: Option<String>,
     visibility: Visibility,
 }
 
@@ -30,6 +32,8 @@ pub struct UpdateProject {
     #[validate(required, max_length(255))]
     name: String,
     description: Option<String>,
+    #[validate(url, max_length(255))]
+    repository_url: Option<String>,
     visibility: Visibility,
 }
 

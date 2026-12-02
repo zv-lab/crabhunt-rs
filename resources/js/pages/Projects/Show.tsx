@@ -3,7 +3,7 @@ import { CircleCheckBig, CircleDot, Globe, Inbox, Loader, Lock, Plus, Search, Sh
 import { useEffect, useRef, useState } from 'react';
 import { AvatarStack } from '../../components/Avatar';
 import IssueRow from '../../components/IssueRow';
-import LinkedText, { LinkChip, linksIn } from '../../components/LinkedText';
+import LinkedText, { LinkChip, linksIn, toLink } from '../../components/LinkedText';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
 import Select from '../../components/Select';
@@ -66,7 +66,10 @@ export default function Show({ project, members, issues, stats, filters, role, c
 
     const scope = filters.mine ? 'mine' : (filters.status ?? 'all');
     const filtered = filters.status !== null || Boolean(filters.mine) || Boolean(filters.q);
-    const links = project.description ? linksIn(project.description) : [];
+    const repository = project.repository_url ? toLink(project.repository_url) : null;
+    const links = (project.description ? linksIn(project.description) : []).filter(
+        (link) => link.href !== repository?.href,
+    );
     const VisibilityIcon = project.visibility === 'public' ? Globe : Lock;
     const pill =
         'inline-flex h-8 items-center gap-1.5 rounded-full border border-neutral-200 bg-white/80 px-3 text-[13px] text-neutral-600';
@@ -113,6 +116,7 @@ export default function Show({ project, members, issues, stats, filters, role, c
                             {t('Your role: :role', { role: labels.role(role) })}
                         </span>
                     )}
+                    {repository && <LinkChip link={repository} repository />}
                     {links.map((link) => (
                         <LinkChip key={link.href} link={link} />
                     ))}

@@ -23,6 +23,8 @@ pub struct Project {
     pub key: String,
     pub name: String,
     pub description: Option<String>,
+    /// Where the project's code lives, such as a GitHub or GitLab repository.
+    pub repository_url: Option<String>,
     #[default]
     pub visibility: Visibility,
     #[default]

@@ -9,6 +9,7 @@ export interface Project {
     key: string;
     name: string;
     description: string | null;
+    repository_url: string | null;
     visibility: Visibility;
 }
 

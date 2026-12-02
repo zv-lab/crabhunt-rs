@@ -277,5 +277,8 @@
     "They lose access to :project.": "Orang ini tidak bisa lagi membuka :project.",
     "Delete :issue?": "Hapus :issue?",
     "Its comments and attachments go with it, and this cannot be undone.": "Komentar dan lampirannya ikut terhapus, dan ini tidak bisa dibatalkan.",
-    "Details": "Detail"
+    "Details": "Detail",
+    "(optional)": "(opsional)",
+    "Repository": "Repository",
+    "GitHub, GitLab, Bitbucket, Codeberg, Gitea, Forgejo, SourceHut or any other Git host.": "GitHub, GitLab, Bitbucket, Codeberg, Gitea, Forgejo, SourceHut, atau host Git lainnya."
 }
