@@ -67,6 +67,8 @@ impl Step for SiteSettings {
         Ok(vec![
             Field::text("name", "Site name")
                 .value(site.map_or_else(|| "CrabHunt".to_owned(), |site| site.name))
+                .placeholder("Acme Bugs")
+                .attribute("maxlength", "60")
                 .help("Such as your company or team, for example Acme Bugs."),
             Field::select("locale", "Default language", context.locales())
                 .value(locale.code())
