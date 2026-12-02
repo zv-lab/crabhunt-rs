@@ -18,6 +18,13 @@ pub struct IssueSummary {
 }
 
 impl IssueSummary {
+    /// Expects the issue's project and assignee to be loaded, for lists that span projects.
+    pub fn with_project(issue: Issue) -> Self {
+        let project = (*issue.project).clone();
+
+        Self::new(&project, issue)
+    }
+
     /// Expects the issue's assignee to be loaded.
     pub fn new(project: &Project, issue: Issue) -> Self {
         Self {

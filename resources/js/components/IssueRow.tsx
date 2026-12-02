@@ -5,12 +5,19 @@ import type { IssueSummary } from '../types/issue';
 import Avatar from './Avatar';
 import { PriorityLabel, StatusBadge } from './IssueBadges';
 
-export default function IssueRow({ projectKey, issue }: { projectKey: string; issue: IssueSummary }) {
+interface Props {
+    issue: IssueSummary;
+    /** Defaults to the key in the issue's reference, for lists that span projects. */
+    projectKey?: string;
+}
+
+export default function IssueRow({ issue, projectKey }: Props) {
     const labels = useLabels();
+    const key = projectKey ?? issue.reference.slice(0, issue.reference.lastIndexOf('-'));
 
     return (
         <Link
-            href={`/projects/${projectKey}/issues/${issue.number}`}
+            href={`/projects/${key}/issues/${issue.number}`}
             className="group flex flex-wrap items-center gap-x-5 gap-y-3 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs transition hover:-translate-y-px hover:border-brand-200 hover:shadow-md hover:shadow-brand-900/5 sm:flex-nowrap sm:px-6"
         >
             <span className="w-20 shrink-0 font-mono text-[13px] font-medium text-neutral-500 group-hover:text-brand-700">
