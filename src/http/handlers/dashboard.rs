@@ -28,7 +28,7 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
     assigned.sort_by(|a, b| b.priority.cmp(&a.priority).then(b.updated_at.cmp(&a.updated_at)));
     let assigned_total = assigned.len();
 
-    let reported = Issue::query()
+    let mut reported = Issue::query()
         .filter(
             Issue::reporter_id.eq(user.id) & Issue::project_id.is_in(joined.clone()) & Issue::status.ne(Status::Closed),
         )
@@ -36,6 +36,8 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
         .order_by(Issue::updated_at.desc())
         .get()
         .await?;
+    // Fixes waiting for the reporter's check come first; the sort is stable, so each group stays newest first.
+    reported.sort_by_key(|issue| issue.status != Status::Resolved);
     let reported_total = reported.len();
     let to_confirm = reported.iter().filter(|issue| issue.status == Status::Resolved).count();
 
@@ -44,7 +46,8 @@ pub async fn show(Authenticated(user): Authenticated<User>) -> laravel::Result<P
         .order_by(Project::updated_at.desc())
         .get()
         .await?;
-    let projects = ProjectSummary::list(projects, &user).await?;
+    let mut projects = ProjectSummary::list(projects, &user).await?;
+    projects.sort_by_key(|project| std::cmp::Reverse(project.last_activity()));
 
     let summarize = |issues: Vec<Issue>| -> Vec<IssueSummary> {
         issues.into_iter().take(SHOWN).map(IssueSummary::with_project).collect()

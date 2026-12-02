@@ -5,17 +5,14 @@ import { useTrans } from '../lib/i18n';
 import { useLabels } from '../lib/labels';
 import type { ProjectSummary } from '../types/project';
 import { AvatarStack } from './Avatar';
-import { statusDots } from './IssueBadges';
 import { ServiceIcon, repositoryService } from './LinkedText';
-import ProgressBar from './ProgressBar';
+import ProjectProgress from './ProjectProgress';
 
 /** A project in the projects grid: what it is, who is in it, how far along it is and when it last moved. */
 export default function ProjectCard({ project }: { project: ProjectSummary }) {
     const t = useTrans();
     const labels = useLabels();
     const dates = useDates();
-    const total = project.open_issues + project.done_issues;
-    const percent = total > 0 ? Math.round((project.done_issues / total) * 100) : 0;
     const service = repositoryService(project.repository_url);
     const VisibilityIcon = project.visibility === 'public' ? Globe : Lock;
 
@@ -68,29 +65,7 @@ export default function ProjectCard({ project }: { project: ProjectSummary }) {
                 </p>
             </div>
 
-            <div className="flex items-center gap-3 border-t border-neutral-100 px-5 py-3">
-                <ProgressBar
-                    className="h-1.5 flex-1"
-                    label={t(':done of :total done', { done: String(project.done_issues), total: String(total) })}
-                    segments={[
-                        {
-                            key: 'done',
-                            value: project.done_issues,
-                            className: statusDots.resolved,
-                            title: t(':count done', { count: String(project.done_issues) }),
-                        },
-                        {
-                            key: 'open',
-                            value: project.open_issues,
-                            className: statusDots.in_progress,
-                            title: t(':count open', { count: String(project.open_issues) }),
-                        },
-                    ]}
-                />
-                <span className="text-xs font-medium text-neutral-600 tabular-nums">
-                    {total > 0 ? t(':percent% done', { percent: String(percent) }) : '–'}
-                </span>
-            </div>
+            <ProjectProgress project={project} className="border-t border-neutral-100 px-5 py-3" />
 
             <div className="flex items-center justify-between gap-3 rounded-b-2xl border-t border-neutral-100 bg-neutral-50/60 px-5 py-3">
                 <span

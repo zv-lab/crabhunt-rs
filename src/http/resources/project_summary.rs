@@ -39,6 +39,10 @@ pub struct ProjectSummary {
 }
 
 impl ProjectSummary {
+    pub fn last_activity(&self) -> Option<Timestamp> {
+        self.last_activity
+    }
+
     pub async fn list(projects: Vec<Project>, viewer: &User) -> laravel::Result<Vec<Self>> {
         let ids: Vec<i64> = projects.iter().map(|project| project.id).collect();
 

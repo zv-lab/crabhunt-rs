@@ -25,6 +25,9 @@ async fn the_dashboard_lists_open_work_across_projects(app: Application) -> lara
     create!(Issue::factory() { project: &crab, assignee_id: Some(me.id), number: 2, status: Status::Resolved }).await?;
     create!(Issue::factory() { project: &crab, reporter_id: me.id, number: 3, status: Status::Resolved }).await?;
     create!(Issue::factory() { project: &crab, reporter_id: me.id, number: 4, status: Status::Closed }).await?;
+    create!(Issue::factory() { project: &crab, reporter_id: me.id, number: 5 }).await?;
+    let idle = create!(Project::factory() { key: "IDLE" }).await?;
+    join(&idle, &me, Role::Viewer).await?;
 
     app.get("/")
         .acting_as(&me)
@@ -34,10 +37,12 @@ async fn the_dashboard_lists_open_work_across_projects(app: Application) -> lara
         .has_count("assigned", 2)
         .equals("assigned.0.reference", "DOCS-7")
         .equals("assigned.1.reference", "CRAB-1")
-        .has_count("reported", 1)
+        .has_count("reported", 2)
         .equals("reported.0.reference", "CRAB-3")
+        .equals("reported.1.reference", "CRAB-5")
         .equals("stats.toConfirm", 1)
-        .equals("stats.projects", 2);
+        .equals("stats.projects", 3)
+        .equals("projects.2.key", "IDLE");
 
     Ok(())
 }
