@@ -2,7 +2,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::i18n::Locale;
-use app::models::{Issue, Project, ProjectMember, Role, Site, User};
+use app::models::{Issue, Project, ProjectMember, Role, Site, User, WikiPage, WikiRevision};
 use app::seeders::add_demo;
 use laravel::model::create;
 use laravel::testing::prelude::*;
@@ -213,18 +213,60 @@ async fn the_demo_projects_come_from_laravel_for_rust_and_the_first_account_runs
     );
     assert!(reporters.iter().any(|user| user.name == "Taylor Otwell"));
 
+    // Each project gets a wiki, written by whoever runs it, with some history to look through.
+    let home = WikiPage::find_by_slug(framework.id, "home")
+        .await?
+        .expect("the wiki has a home page");
+    assert_eq!(home.user_id, Some(ada.id));
+    let revisions = WikiRevision::query()
+        .filter(WikiRevision::wiki_page_id.eq(home.id))
+        .count()
+        .await?;
+    assert_eq!(revisions, 2);
+
+    let pages = WikiPage::query().with(WikiPage::project).get().await?;
+    assert!(pages.len() > 10);
+    for page in &pages {
+        for target in wiki_links(&page.body) {
+            let (key, slug) = match target.strip_prefix('/').and_then(|path| path.split_once('/')) {
+                Some((key, slug)) => (key, slug),
+                None => (page.project.key.as_str(), target),
+            };
+            assert!(
+                pages.iter().any(|other| other.project.key == key && other.slug == slug),
+                "{}/{} links to the missing page {key}/{slug}",
+                page.project.key,
+                page.slug,
+            );
+        }
+    }
+
     Ok(())
+}
+
+/// The pages a wiki body links to with `[[slug]]`, `[[slug|text]]` or `[[/KEY/slug]]`.
+fn wiki_links(body: &str) -> Vec<&str> {
+    body.split("[[")
+        .skip(1)
+        .filter_map(|rest| rest.split_once("]]"))
+        .map(|(link, _)| link.split('|').next().unwrap_or(link))
+        .collect()
 }
 
 #[laravel::test(app = uninstalled)]
 async fn adding_the_demo_twice_changes_nothing(_app: Application) -> laravel::Result<()> {
+    create!(User::factory() { is_admin: true }).await?;
     add_demo(None).await?;
     let (projects, members) = (Project::query().count().await?, ProjectMember::query().count().await?);
+    let (pages, revisions) = (WikiPage::query().count().await?, WikiRevision::query().count().await?);
+    assert!(pages > 0);
 
     add_demo(None).await?;
 
     assert_eq!(Project::query().count().await?, projects);
     assert_eq!(ProjectMember::query().count().await?, members);
+    assert_eq!(WikiPage::query().count().await?, pages);
+    assert_eq!(WikiRevision::query().count().await?, revisions);
 
     Ok(())
 }
