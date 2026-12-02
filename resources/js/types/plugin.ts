@@ -20,12 +20,16 @@ export interface Plugin {
     installed_version: string | null;
     author: string | null;
     url: string | null;
+    /** Where the plugin comes from: `bundled` when compiled in, `wasm` when uploaded. */
+    source: string;
     status: PluginStatus;
     requires: string[];
     /** Required plugins that are off. */
     missing: string[];
     /** Plugins that are on and need this one. */
     needed_by: string[];
+    /** What the plugin may do, for an administrator to review before installing it. */
+    permissions: { key: string; description: string }[];
     settings: PluginSetting[];
     values: Record<string, string | boolean>;
 }
