@@ -2,7 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    comments, dashboard, issues, locale, project_members, projects, registrations, sessions, sso, status_changes,
+    comments, dashboard, issues, locale, notification_reads, notifications, project_members, projects, registrations,
+    sessions, sso, status_changes,
 };
 
 pub fn routes(route: &mut Router) {
@@ -20,6 +21,10 @@ pub fn routes(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
         route.get("/", dashboard::show);
         route.post("/logout", sessions::destroy);
+
+        route.get("/notifications", notifications::index);
+        route.put("/notifications/{notification}", notifications::update);
+        route.post("/notifications/read", notification_reads::store);
 
         route.get("/projects", projects::index);
         route.get("/projects/create", projects::create);

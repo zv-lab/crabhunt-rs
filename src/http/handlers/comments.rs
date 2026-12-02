@@ -2,7 +2,8 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 
 use crate::http::handlers::issues;
-use crate::models::{Comment, CommentPolicy, Issue, Project, User};
+use crate::models::{Comment, CommentPolicy, Issue, NotificationKind, Project, User};
+use crate::notifications::IssueUpdate;
 
 #[laravel::input(fills = Comment)]
 #[validate(authorize(CommentPolicy::create, route("issue")))]
@@ -30,6 +31,19 @@ pub async fn store(
         ..form
     })
     .await?;
+
+    // Everyone already in the conversation hears about the reply, along with the reporter and assignee.
+    let commenters = Comment::query()
+        .filter(Comment::issue_id.eq(issue.id))
+        .pluck(Comment::user_id)
+        .await?;
+    IssueUpdate::new(&issue, &user, NotificationKind::Commented)
+        .queue_for(
+            [Some(issue.reporter_id), issue.assignee_id]
+                .into_iter()
+                .chain(commenters),
+        )
+        .await?;
 
     Ok(redirect!(issues::show, &project, &issue))
 }

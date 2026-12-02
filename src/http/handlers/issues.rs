@@ -9,9 +9,10 @@ use serde_json::json;
 use crate::http::handlers::projects;
 use crate::http::resources::Activity;
 use crate::models::{
-    Category, CommentPolicy, FieldChange, Issue, IssuePolicy, Priority, Project, ProjectMember, ProjectPolicy, Role,
-    Severity, User,
+    Category, CommentPolicy, FieldChange, Issue, IssuePolicy, NotificationKind, Priority, Project, ProjectMember,
+    ProjectPolicy, Role, Severity, User,
 };
+use crate::notifications::IssueUpdate;
 
 #[laravel::input(fills = Issue)]
 #[validate(authorize(IssuePolicy::create, route("project")))]
@@ -82,6 +83,10 @@ pub async fn store(
         .await
     })
     .await?;
+
+    IssueUpdate::new(&issue, &user, NotificationKind::Assigned)
+        .queue_for([issue.assignee_id])
+        .await?;
 
     Ok(redirect!(show, &project, &issue))
 }
@@ -155,6 +160,12 @@ pub async fn update(
         record_changes(&before, &issue, &user).await
     })
     .await?;
+
+    if issue.assignee_id != before.assignee_id {
+        IssueUpdate::new(&issue, &user, NotificationKind::Assigned)
+            .queue_for([issue.assignee_id])
+            .await?;
+    }
 
     Ok(redirect!(show, &project, &issue))
 }

@@ -4,7 +4,8 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::issues;
-use crate::models::{Issue, Project, ProjectPolicy, Status, StatusChange, User};
+use crate::models::{Issue, NotificationKind, Project, ProjectPolicy, Status, StatusChange, User};
+use crate::notifications::IssueUpdate;
 
 #[laravel::input]
 #[validate(authenticated)]
@@ -54,6 +55,14 @@ pub async fn store(
             to_status: form.status,
             note,
         })
+        .await?;
+
+        // Queued inside the transaction, so nobody hears about a move that rolls back.
+        IssueUpdate {
+            status: Some(form.status),
+            ..IssueUpdate::new(&issue, &user, NotificationKind::Moved)
+        }
+        .queue_for([Some(issue.reporter_id), issue.assignee_id])
         .await?;
 
         Ok(())

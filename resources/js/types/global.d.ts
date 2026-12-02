@@ -13,7 +13,7 @@ declare module '@inertiajs/core' {
             name: string;
             locale: Locale;
             status: string | null;
-            auth: { user: User | null };
+            auth: { user: User | null; unread: number };
             sso: { name: string } | null;
         };
     }

@@ -1,5 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { FolderKanban, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
+import { Bell, FolderKanban, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import Avatar from '../components/Avatar';
 import LocaleSwitcher from '../components/LocaleSwitcher';
@@ -152,6 +152,25 @@ export default function AppLayout({ title, tabs = [], children }: Props) {
 
                     <div className="ml-auto flex items-center gap-4">
                         <LocaleSwitcher />
+                        {auth.user && (
+                            <Link
+                                href="/notifications"
+                                aria-label={
+                                    auth.unread > 0
+                                        ? t(':count unread notifications', { count: String(auth.unread) })
+                                        : t('Notifications')
+                                }
+                                title={t('Notifications')}
+                                className="relative grid size-9 place-items-center rounded-full text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950"
+                            >
+                                <Bell className="size-5" strokeWidth={1.75} aria-hidden />
+                                {auth.unread > 0 && (
+                                    <span className="absolute -top-0.5 -right-0.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand-600 px-1 text-[10px] font-semibold text-white ring-2 ring-white">
+                                        {auth.unread > 99 ? '99+' : auth.unread}
+                                    </span>
+                                )}
+                            </Link>
+                        )}
                         {auth.user && (
                             <div className="hidden items-center gap-3 border-l border-neutral-200 pl-4 sm:flex">
                                 <div className="text-right leading-tight">

@@ -1,0 +1,171 @@
+use app::models::{Comment, Issue, Notification, NotificationKind, Project, ProjectMember, Role, Status, User};
+use app::notifications::IssueUpdate;
+use laravel::model::create;
+use laravel::notification;
+use laravel::testing::prelude::*;
+
+async fn member(project: &Project, role: Role) -> laravel::Result<User> {
+    let user = User::factory().create().await?;
+    create!(ProjectMember {
+        project_id: project.id,
+        user_id: user.id,
+        role,
+    })
+    .await?;
+
+    Ok(user)
+}
+
+fn kind_is(kind: NotificationKind) -> impl Fn(&notification::SentNotification<IssueUpdate>) -> bool {
+    move |sent| sent.queued() && sent.notification().kind == kind
+}
+
+#[laravel::test]
+async fn assigning_an_issue_notifies_the_assignee(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let manager = member(&project, Role::Manager).await?;
+    let developer = member(&project, Role::Developer).await?;
+    let notifications = notification::fake();
+
+    app.post("/projects/CRAB/issues")
+        .acting_as(&manager)
+        .form([
+            ("title", "Search ignores accents".to_string()),
+            ("category", "bug".into()),
+            ("priority", "normal".into()),
+            ("severity", "minor".into()),
+            ("assignee_id", developer.id.to_string()),
+        ])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&developer, kind_is(NotificationKind::Assigned));
+    notifications.assert_not_sent_to::<IssueUpdate>(&manager);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn moving_an_issue_notifies_everyone_but_the_mover(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reporter = member(&project, Role::Reporter).await?;
+    let developer = member(&project, Role::Developer).await?;
+    create!(Issue::factory() {
+        project: &project,
+        reporter_id: reporter.id,
+        assignee_id: Some(developer.id),
+        number: 1,
+    })
+    .await?;
+    let notifications = notification::fake();
+
+    app.post("/projects/CRAB/issues/1/status-changes")
+        .acting_as(&developer)
+        .form([("status", "in_progress")])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&reporter, |sent| {
+        sent.notification().kind == NotificationKind::Moved && sent.notification().status == Some(Status::InProgress)
+    });
+    notifications.assert_not_sent_to::<IssueUpdate>(&developer);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn comments_reach_the_conversation_but_not_former_members(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reporter = member(&project, Role::Reporter).await?;
+    let earlier = member(&project, Role::Developer).await?;
+    let author = member(&project, Role::Developer).await?;
+    let departed = User::factory().create().await?;
+    let issue = create!(Issue::factory() { project: &project, reporter_id: reporter.id, number: 1 }).await?;
+    for user in [&earlier, &departed, &author] {
+        create!(Comment::factory() { issue: &issue, user_id: Some(user.id) }).await?;
+    }
+    let notifications = notification::fake();
+
+    app.post("/projects/CRAB/issues/1/comments")
+        .acting_as(&author)
+        .form([("body", "Fixed by clearing the cache.")])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&reporter, kind_is(NotificationKind::Commented));
+    notifications.assert_sent_to::<IssueUpdate>(&earlier);
+    notifications.assert_not_sent_to::<IssueUpdate>(&departed);
+    notifications.assert_not_sent_to::<IssueUpdate>(&author);
+    notifications.assert_sent_times::<IssueUpdate>(2);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_inbox_channel_stores_each_update(app: Application) -> laravel::Result<()> {
+    let actor = User::factory().create().await?;
+    let reader = User::factory().create().await?;
+    let issue = Issue::factory().create().await?;
+
+    notification::to(&reader)
+        .send(IssueUpdate::new(&issue, &actor, NotificationKind::Commented))
+        .await?;
+
+    app.assert_database_has(
+        "notifications",
+        json!({ "user_id": reader.id, "issue_id": issue.id, "actor_id": actor.id, "kind": "commented" }),
+    )
+    .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn opening_a_notification_marks_it_read(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reader = member(&project, Role::Reporter).await?;
+    let issue = create!(Issue::factory() { project: &project, number: 4 }).await?;
+    let mine = create!(Notification::factory() { user: &reader, issue: &issue }).await?;
+    create!(Notification::factory() { user: &reader, issue: &issue }).await?;
+    let theirs = create!(Notification::factory() { issue: &issue }).await?;
+
+    app.get("/notifications")
+        .acting_as(&reader)
+        .await
+        .assert_inertia()
+        .component("Notifications/Index")
+        .has_count("notifications.data", 2)
+        .equals("notifications.data.0.reference", "CRAB-4")
+        .equals("auth.unread", 2);
+
+    app.put(format!("/notifications/{}", mine.id))
+        .acting_as(&reader)
+        .await
+        .assert_redirect_to("/projects/CRAB/issues/4");
+    app.put(format!("/notifications/{}", theirs.id))
+        .acting_as(&reader)
+        .await
+        .assert_status(403);
+
+    app.get("/notifications")
+        .acting_as(&reader)
+        .await
+        .assert_inertia()
+        .equals("auth.unread", 1);
+
+    app.post("/notifications/read")
+        .acting_as(&reader)
+        .from("/notifications")
+        .await
+        .assert_redirect_to("/notifications");
+
+    app.get("/notifications")
+        .acting_as(&reader)
+        .await
+        .assert_inertia()
+        .equals("auth.unread", 0);
+    app.assert_database_has("notifications", json!({ "id": theirs.id, "read_at": null }))
+        .await;
+
+    Ok(())
+}
