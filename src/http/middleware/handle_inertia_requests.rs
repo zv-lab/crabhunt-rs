@@ -29,7 +29,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             locale => Locale::of(request, user.as_ref().and_then(|user| user.locale), site.map(|site| site.locale)),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             auth => json!({
-                "user": user.map(|user| json!({ "id": user.id, "name": user.name, "email": user.email })),
+                "user": user.map(|user| json!({ "id": user.id, "name": user.name, "email": user.email, "is_admin": user.is_admin })),
                 "unread": unread,
             }),
             sso => oidc.enabled().then(|| json!({ "name": oidc.name })),

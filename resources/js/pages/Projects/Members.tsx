@@ -1,11 +1,12 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { Eye, Flag, Lock, Search, ShieldCheck, UserMinus, UserPlus, Users, Wrench } from 'lucide-react';
+import { Eye, Flag, Lock, ShieldCheck, UserMinus, UserPlus, Users, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import Avatar from '../../components/Avatar';
 import ConfirmAction from '../../components/ConfirmAction';
 import FilterTabs from '../../components/FilterTabs';
 import KeyBadge from '../../components/KeyBadge';
 import PageHeader from '../../components/PageHeader';
+import SearchField from '../../components/SearchField';
 import Select from '../../components/Select';
 import AppLayout from '../../layouts/AppLayout';
 import { useDates } from '../../lib/dates';
@@ -131,17 +132,13 @@ export default function Members({ project, members, can }: Props) {
                             value={shown}
                             onChange={setShown}
                         />
-                        <label className="flex h-9 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 sm:w-64">
-                            <Search className="size-4 shrink-0 text-neutral-400" aria-hidden />
-                            <input
-                                type="search"
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
-                                placeholder={t('Search name or email')}
-                                aria-label={t('Search members')}
-                                className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400"
-                            />
-                        </label>
+                        <SearchField
+                            value={search}
+                            onChange={setSearch}
+                            placeholder={t('Search name or email')}
+                            label={t('Search members')}
+                            className="sm:w-64"
+                        />
                     </div>
 
                     {memberError && (

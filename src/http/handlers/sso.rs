@@ -20,6 +20,12 @@ pub async fn callback(Params(provider): Params<Provider>, auth: Auth<User>) -> l
     let Some(user) = find_or_create_user(&profile).await? else {
         return Ok(redirect!(sessions::create).with("status", "Your account's email address hasn't been verified."));
     };
+    if user.is_disabled() {
+        return Ok(redirect!(sessions::create).with(
+            "status",
+            "This account has been turned off. Ask an administrator to turn it back on.",
+        ));
+    }
 
     auth.login(&user).remember(true).await?;
 

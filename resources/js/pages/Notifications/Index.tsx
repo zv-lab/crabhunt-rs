@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import { ArrowRightLeft, Bell, CheckCheck, Mail, MessageSquare, UserCheck } from 'lucide-react';
 import Avatar from '../../components/Avatar';
+import EmailNotificationsSwitch from '../../components/EmailNotificationsSwitch';
 import FilterTabs from '../../components/FilterTabs';
 import { StatusBadge } from '../../components/IssueBadges';
 import PageHeader from '../../components/PageHeader';
@@ -253,28 +254,7 @@ export default function Index({ notifications, total, filters, email_notificatio
                                     })}
                                 </p>
                             </div>
-                            <button
-                                type="button"
-                                role="switch"
-                                aria-checked={emailOn}
-                                aria-labelledby="email-label"
-                                onClick={() =>
-                                    router.put(
-                                        '/notification-settings',
-                                        { email_notifications: !emailOn },
-                                        { preserveScroll: true, preserveState: true },
-                                    )
-                                }
-                                className={`relative mt-0.5 inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition ${
-                                    emailOn ? 'bg-brand-600' : 'bg-neutral-300'
-                                }`}
-                            >
-                                <span
-                                    className={`inline-block size-5 rounded-full bg-white shadow-sm transition ${
-                                        emailOn ? 'translate-x-5.5' : 'translate-x-0.5'
-                                    }`}
-                                />
-                            </button>
+                            <EmailNotificationsSwitch enabled={emailOn} labelledBy="email-label" />
                         </div>
                     </section>
 

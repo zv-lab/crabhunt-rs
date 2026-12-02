@@ -18,4 +18,4 @@ pub use project::{Project, ProjectFactory, ProjectPolicy, Visibility};
 pub use project_member::{ProjectMember, Role};
 pub use site::Site;
 pub use status_change::StatusChange;
-pub use user::{User, UserFactory};
+pub use user::{User, UserFactory, UserPolicy};

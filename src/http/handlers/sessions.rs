@@ -5,7 +5,7 @@ use laravel::prelude::*;
 
 use crate::http::toast::Toast;
 use laravel::rate_limit::{self, Limit};
-use laravel::validation::ValidRequest;
+use laravel::validation::{ValidRequest, invalid};
 
 use crate::http::handlers::dashboard;
 use crate::models::User;
@@ -44,6 +44,11 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
 
     rate_limit::clear(&key).await?;
     if let Some(user) = auth.user().await? {
+        if user.is_disabled() {
+            auth.logout().await?;
+            invalid!(email => "This account has been turned off. Ask an administrator to turn it back on.");
+        }
+
         Toast::success("Welcome back, :name").with("name", user.name).flash()?;
     }
 

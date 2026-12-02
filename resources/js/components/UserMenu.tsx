@@ -1,5 +1,5 @@
-import { router, usePage } from '@inertiajs/react';
-import { Check, ChevronDown, LogOut } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Check, ChevronDown, LogOut, UserRound } from 'lucide-react';
 import { type Locale, localeNames, locales, switchLocale, useTrans } from '../lib/i18n';
 import { usePopover } from '../lib/popover';
 import Avatar from './Avatar';
@@ -60,6 +60,19 @@ export default function UserMenu() {
                             <p className="truncate text-sm font-semibold text-neutral-950">{auth.user.name}</p>
                             <p className="truncate text-[13px] text-neutral-500">{auth.user.email}</p>
                         </div>
+                    </div>
+
+                    <div className="border-t border-neutral-100 py-1.5">
+                        <Link
+                            href="/profile"
+                            role="menuitem"
+                            tabIndex={-1}
+                            onClick={() => close(false)}
+                            className={item}
+                        >
+                            <UserRound className="size-4" strokeWidth={1.75} aria-hidden />
+                            {t('Profile')}
+                        </Link>
                     </div>
 
                     <div role="group" aria-label={t('Language')} className="border-t border-neutral-100 pt-1.5 pb-1">

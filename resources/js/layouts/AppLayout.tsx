@@ -1,5 +1,5 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
-import { Bell, FolderKanban, LayoutDashboard, Menu, X } from 'lucide-react';
+import { Bell, FolderKanban, LayoutDashboard, Menu, Settings, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import Breadcrumbs, { type Crumb } from '../components/Breadcrumbs';
 import Logo from '../components/Logo';
@@ -36,6 +36,9 @@ export default function AppLayout({ title, breadcrumbs = [], children }: Props) 
     const navigation = [
         { label: t('Dashboard'), href: '/', icon: LayoutDashboard, active: url === '/' },
         { label: t('Projects'), href: '/projects', icon: FolderKanban, active: url.startsWith('/projects') },
+        ...(auth.user?.is_admin
+            ? [{ label: t('Manage'), href: '/manage/users', icon: Settings, active: url.startsWith('/manage') }]
+            : []),
     ];
 
     return (

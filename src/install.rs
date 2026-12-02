@@ -286,6 +286,7 @@ impl Step for FirstAccount {
             password: &account.password,
             email_verified_at: laravel::now(),
             locale: Locale::parse(context.locale()),
+            is_admin: true,
         })
         .await?;
 
