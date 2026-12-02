@@ -154,6 +154,14 @@ async fn opening_a_notification_marks_it_read(app: Application) -> laravel::Resu
         .assert_inertia()
         .equals("auth.unread", 1);
 
+    app.get("/notifications?unread=true")
+        .acting_as(&reader)
+        .await
+        .assert_inertia()
+        .has_count("notifications.data", 1)
+        .equals("total", 2)
+        .equals("filters.unread", true);
+
     app.post("/notifications/read")
         .acting_as(&reader)
         .from("/notifications")

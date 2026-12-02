@@ -3,6 +3,7 @@ import { Search, UserMinus, UserPlus, Users } from 'lucide-react';
 import { useState } from 'react';
 import Avatar from '../../components/Avatar';
 import ConfirmAction from '../../components/ConfirmAction';
+import FilterTabs from '../../components/FilterTabs';
 import PageHeader from '../../components/PageHeader';
 import Select from '../../components/Select';
 import AppLayout from '../../layouts/AppLayout';
@@ -110,27 +111,12 @@ export default function Members({ project, members, can }: Props) {
 
                 <section className={`${ui.card} overflow-hidden`}>
                     <div className="flex flex-col gap-3 border-b border-neutral-100 p-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div
-                            role="tablist"
-                            aria-label={t('Filter by role')}
-                            className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none]"
-                        >
-                            {filters.map(({ value, label }) => (
-                                <button
-                                    key={value}
-                                    type="button"
-                                    role="tab"
-                                    aria-selected={shown === value}
-                                    onClick={() => setShown(value)}
-                                    className="flex h-9 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm whitespace-nowrap text-neutral-600 transition hover:bg-neutral-100 hover:text-neutral-950 aria-selected:bg-neutral-100 aria-selected:font-medium aria-selected:text-neutral-950"
-                                >
-                                    {label}
-                                    <span className="rounded-full bg-white px-1.5 text-xs text-neutral-500 tabular-nums ring-1 ring-neutral-200">
-                                        {count(value)}
-                                    </span>
-                                </button>
-                            ))}
-                        </div>
+                        <FilterTabs
+                            label={t('Filter by role')}
+                            tabs={filters.map(({ value, label }) => ({ value, label, count: count(value) }))}
+                            value={shown}
+                            onChange={setShown}
+                        />
                         <label className="flex h-9 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 sm:w-64">
                             <Search className="size-4 shrink-0 text-neutral-400" aria-hidden />
                             <input

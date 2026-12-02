@@ -285,5 +285,17 @@
     "Show password": "Tampilkan kata sandi",
     "Hide password": "Sembunyikan kata sandi",
     "Open source": "Open source",
-    "Built with Laravel for Rust.": "Dibangun dengan Laravel for Rust."
+    "Built with Laravel for Rust.": "Dibangun dengan Laravel for Rust.",
+    "Filter notifications": "Saring notifikasi",
+    "All": "Semua",
+    "Today": "Hari ini",
+    "Yesterday": "Kemarin",
+    "Earlier": "Sebelumnya",
+    "You've read everything.": "Semua sudah dibaca.",
+    "Show all notifications": "Tampilkan semua notifikasi",
+    "You're notified when": "Anda diberi tahu saat",
+    "An issue is assigned to you": "Issue ditugaskan kepada Anda",
+    "An issue you take part in changes status": "Status issue yang Anda ikuti berubah",
+    "Someone comments on an issue you take part in": "Ada komentar baru di issue yang Anda ikuti",
+    ":name moved this issue": ":name memindahkan issue ini"
 }

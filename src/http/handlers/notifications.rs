@@ -1,6 +1,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
+use serde::Serialize;
 
 use crate::http::handlers::issues;
 use crate::http::resources::InboxEntry;
@@ -8,19 +9,37 @@ use crate::models::{Issue, Notification, NotificationPolicy, Project, User};
 
 const PER_PAGE: u64 = 20;
 
-pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
+#[laravel::query]
+#[derive(Serialize)]
+pub struct InboxFilters {
+    /// Only what the user hasn't opened yet.
+    #[default]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    unread: bool,
+}
+
+pub async fn index(
+    Authenticated(user): Authenticated<User>,
+    Query(filters): Query<InboxFilters>,
+) -> laravel::Result<Page> {
+    let total = Notification::query()
+        .filter(Notification::user_id.eq(user.id))
+        .count()
+        .await?;
     let notifications = Notification::query()
         .filter(Notification::user_id.eq(user.id))
+        .filter(filters.unread.then(|| Notification::read_at.is_null()))
         .with((Notification::actor, Notification::issue.with(Issue::project)))
         .order_by(Notification::id.desc())
         .paginate(PER_PAGE)
         .await?
         .map(InboxEntry::new)
+        .appends(&filters)
         .on_each_side(1);
 
     Ok(inertia::render(
         "Notifications/Index",
-        props! { notifications, email_notifications => user.email_notifications },
+        props! { notifications, total, filters, email_notifications => user.email_notifications },
     ))
 }
 

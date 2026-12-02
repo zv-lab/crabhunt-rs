@@ -4,6 +4,7 @@ import { type ReactNode, useState } from 'react';
 import { useDates } from '../lib/dates';
 import { useTrans } from '../lib/i18n';
 import { useLabels } from '../lib/labels';
+import { useSentence } from '../lib/sentence';
 import { ui } from '../lib/ui';
 import type { Activity, Category, Priority, Severity } from '../types/issue';
 import AttachmentInput from './AttachmentInput';
@@ -59,18 +60,7 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
         }
     };
 
-    /** A translated sentence with the person's name in bold, wherever the language puts it. */
-    const sentence = (key: string, name: string, replace: Record<string, string> = {}) => {
-        const [before, after = ''] = t(key, { ...replace, name: '\u0000' }).split('\u0000');
-
-        return (
-            <>
-                {before}
-                <strong className="font-medium text-neutral-950">{name}</strong>
-                {after}
-            </>
-        );
-    };
+    const sentence = useSentence();
 
     const describe = (entry: Exclude<Activity, { type: 'comment' }>, name: string) => {
         if (entry.type === 'status') {
