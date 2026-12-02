@@ -7,6 +7,7 @@ import Avatar from '../../components/Avatar';
 import { CategoryIcon, PriorityIcon, SeverityDot, StatusBadge } from '../../components/IssueBadges';
 import IssueActivity from '../../components/IssueActivity';
 import IssueWorkflow from '../../components/IssueWorkflow';
+import KeyBadge from '../../components/KeyBadge';
 import LinkedText, { LinkChip, linksIn } from '../../components/LinkedText';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -97,9 +98,7 @@ export default function Show({ project, manages, issue, moves, activity, attachm
                 title={issue.title}
                 eyebrow={
                     <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-neutral-500">
-                        <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[13px] font-medium text-neutral-700 ring-1 ring-neutral-200">
-                            {issue.reference}
-                        </span>
+                        <KeyBadge>{issue.reference}</KeyBadge>
                         <span>
                             {sentence(':name reported this issue', issue.reporter)} · {when(issue.created_at)}
                         </span>

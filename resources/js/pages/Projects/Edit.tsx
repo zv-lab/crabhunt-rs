@@ -1,6 +1,7 @@
 import { Form } from '@inertiajs/react';
 import { Trash2 } from 'lucide-react';
 import ConfirmAction from '../../components/ConfirmAction';
+import KeyBadge from '../../components/KeyBadge';
 import PageHeader from '../../components/PageHeader';
 import ProjectFields from '../../components/ProjectFields';
 import SettingsSection from '../../components/SettingsSection';
@@ -27,7 +28,7 @@ export default function Edit({ project }: Props) {
                 { label: t('Settings') },
             ]}
         >
-            <PageHeader tabs={tabs} title={t('Settings')} />
+            <PageHeader tabs={tabs} title={t('Settings')} eyebrow={<KeyBadge>{project.key}</KeyBadge>} />
 
             <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
                 <Form action={`/projects/${project.key}`} method="put" options={{ preserveScroll: true }}>

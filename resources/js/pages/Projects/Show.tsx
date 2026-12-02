@@ -5,6 +5,7 @@ import { AvatarStack } from '../../components/Avatar';
 import FilterTabs from '../../components/FilterTabs';
 import { statusDots } from '../../components/IssueBadges';
 import IssueRow from '../../components/IssueRow';
+import KeyBadge from '../../components/KeyBadge';
 import LinkedText, { LinkChip, linksIn, toLink } from '../../components/LinkedText';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
@@ -90,11 +91,7 @@ export default function Show({ project, members, issues, stats, filters, role, c
             <PageHeader
                 tabs={tabs}
                 title={project.name}
-                eyebrow={
-                    <span className="w-fit rounded-md bg-white px-2 py-0.5 font-mono text-[13px] font-medium text-neutral-700 ring-1 ring-neutral-200">
-                        {project.key}
-                    </span>
-                }
+                eyebrow={<KeyBadge>{project.key}</KeyBadge>}
                 actions={
                     <>
                         {can.report && (

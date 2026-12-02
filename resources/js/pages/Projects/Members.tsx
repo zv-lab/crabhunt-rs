@@ -1,9 +1,10 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { Search, UserMinus, UserPlus, Users } from 'lucide-react';
+import { Eye, Flag, Search, ShieldCheck, UserMinus, UserPlus, Users, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import Avatar from '../../components/Avatar';
 import ConfirmAction from '../../components/ConfirmAction';
 import FilterTabs from '../../components/FilterTabs';
+import KeyBadge from '../../components/KeyBadge';
 import PageHeader from '../../components/PageHeader';
 import Select from '../../components/Select';
 import AppLayout from '../../layouts/AppLayout';
@@ -38,6 +39,13 @@ export default function Members({ project, members, can }: Props) {
         ...roleOptions.filter(({ value }) => count(value) > 0),
     ];
 
+    const abilities: { role: Role; icon: typeof Eye; text: string }[] = [
+        { role: 'viewer', icon: Eye, text: t('Sees issues and their activity.') },
+        { role: 'reporter', icon: Flag, text: t('Reports issues, comments and confirms fixes to what they reported.') },
+        { role: 'developer', icon: Wrench, text: t('Edits any issue and moves it through the workflow.') },
+        { role: 'manager', icon: ShieldCheck, text: t('Does everything, and manages members and settings.') },
+    ];
+
     const term = search.trim().toLowerCase();
     const visible = members.filter(
         (member) =>
@@ -53,20 +61,20 @@ export default function Members({ project, members, can }: Props) {
                 { label: t('Members') },
             ]}
         >
-            <PageHeader tabs={tabs} title={t('Members')}>
+            <PageHeader tabs={tabs} title={t('Members')} eyebrow={<KeyBadge>{project.key}</KeyBadge>}>
                 <p className="text-[15px] text-neutral-600">
                     {t(':count people can open :project.', { count: String(members.length), project: project.name })}
                 </p>
             </PageHeader>
 
-            <div className="flex flex-col gap-6 px-4 py-8 sm:px-6 lg:px-10">
+            <div className="grid items-start gap-6 px-4 py-8 sm:px-6 lg:px-10 xl:grid-cols-[minmax(0,1fr)_360px] xl:grid-rows-[auto_1fr] xl:gap-8">
                 {can.manageMembers && (
                     <Form
                         action={membersUrl}
                         method="post"
                         resetOnSuccess
                         options={{ preserveScroll: true }}
-                        className={`${ui.card} flex flex-col gap-4 p-5 sm:p-6`}
+                        className={`${ui.card} flex flex-col gap-4 p-5 sm:p-6 xl:col-start-2 xl:row-start-1`}
                     >
                         {({ errors, processing }) => (
                             <>
@@ -81,7 +89,7 @@ export default function Members({ project, members, can }: Props) {
                                         </p>
                                     </div>
                                 </div>
-                                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+                                <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] xl:grid-cols-1">
                                     <div className="flex flex-col gap-1">
                                         <input
                                             type="email"
@@ -100,7 +108,11 @@ export default function Members({ project, members, can }: Props) {
                                         defaultValue="reporter"
                                         options={roleOptions}
                                     />
-                                    <button type="submit" disabled={processing} className={`${ui.primaryButton} h-11`}>
+                                    <button
+                                        type="submit"
+                                        disabled={processing}
+                                        className={`${ui.primaryButton} h-11 sm:col-span-2 xl:col-span-1`}
+                                    >
                                         {t('Add member')}
                                     </button>
                                 </div>
@@ -109,7 +121,7 @@ export default function Members({ project, members, can }: Props) {
                     </Form>
                 )}
 
-                <section className={`${ui.card} overflow-hidden`}>
+                <section className={`${ui.card} min-w-0 overflow-hidden xl:col-start-1 xl:row-span-2 xl:row-start-1`}>
                     <div className="flex flex-col gap-3 border-b border-neutral-100 p-3 sm:flex-row sm:items-center sm:justify-between">
                         <FilterTabs
                             label={t('Filter by role')}
@@ -149,9 +161,9 @@ export default function Members({ project, members, can }: Props) {
                                 return (
                                     <li
                                         key={member.id}
-                                        className="flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-3.5 transition hover:bg-neutral-50/70 sm:flex-nowrap"
+                                        className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-neutral-50/70 sm:gap-4 sm:px-5"
                                     >
-                                        <Avatar name={member.name} />
+                                        <Avatar name={member.name} className="max-sm:size-9" />
                                         <div className="min-w-0 flex-1">
                                             <p className="flex items-center gap-2 truncate font-medium text-neutral-900">
                                                 <span className="truncate">{member.name}</span>
@@ -164,7 +176,7 @@ export default function Members({ project, members, can }: Props) {
                                             <p className="truncate text-sm text-neutral-500">{member.email}</p>
                                         </div>
                                         {can.manageMembers ? (
-                                            <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+                                            <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                                                 <Select
                                                     size="small"
                                                     align="end"
@@ -178,7 +190,7 @@ export default function Members({ project, members, can }: Props) {
                                                         )
                                                     }
                                                     options={roleOptions}
-                                                    className="w-32"
+                                                    className="w-28 sm:w-32"
                                                 />
                                                 <ConfirmAction
                                                     href={`${membersUrl}/${member.id}`}
@@ -204,6 +216,30 @@ export default function Members({ project, members, can }: Props) {
                             })}
                         </ul>
                     )}
+                </section>
+
+                <section className={`${ui.card} xl:col-start-2 xl:row-start-2`}>
+                    <h2 className="border-b border-neutral-100 px-5 py-4 font-semibold text-neutral-950">
+                        {t('What each role can do')}
+                    </h2>
+                    <ul className="flex flex-col gap-4 p-5">
+                        {abilities.map(({ role, icon: Icon, text }) => (
+                            <li key={role} className="flex gap-3">
+                                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                                    <Icon className="size-4" aria-hidden />
+                                </span>
+                                <span className="text-sm">
+                                    <span className="flex items-center gap-2 font-medium text-neutral-950">
+                                        {labels.role(role)}
+                                        <span className="rounded-full bg-neutral-100 px-1.5 text-xs font-normal text-neutral-500 tabular-nums">
+                                            {count(role)}
+                                        </span>
+                                    </span>
+                                    <span className="mt-0.5 block leading-relaxed text-neutral-500">{text}</span>
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
                 </section>
             </div>
         </AppLayout>

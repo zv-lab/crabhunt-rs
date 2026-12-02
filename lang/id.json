@@ -308,5 +308,10 @@
     "Filter projects": "Saring proyek",
     ":done of :total done": ":done dari :total selesai",
     "Filter issues": "Saring issue",
-    "Progress": "Progres"
+    "Progress": "Progres",
+    "What each role can do": "Hak tiap role",
+    "Sees issues and their activity.": "Melihat issue dan aktivitasnya.",
+    "Reports issues, comments and confirms fixes to what they reported.": "Melaporkan issue, berkomentar, dan mengonfirmasi perbaikan atas laporannya.",
+    "Edits any issue and moves it through the workflow.": "Mengedit issue apa pun dan memindahkannya di alur kerja.",
+    "Does everything, and manages members and settings.": "Bisa melakukan semuanya, termasuk mengelola anggota dan pengaturan."
 }
