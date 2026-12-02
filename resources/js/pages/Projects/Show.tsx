@@ -126,7 +126,7 @@ export default function Show({ project, members, issues, stats, filters, role, c
             <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
                 <section className="flex flex-col gap-5">
                     <h2 className="text-xl font-semibold tracking-tight text-neutral-950">{t('Issue summary')}</h2>
-                    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
                         <StatCard icon={Inbox} value={stats.total} label={t('Total issues')} />
                         <StatCard icon={CircleDot} value={stats.new} label={t('New')} />
                         <StatCard icon={Loader} value={stats.inProgress} label={t('In progress')} />

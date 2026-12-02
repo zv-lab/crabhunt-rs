@@ -52,7 +52,7 @@ export default function Index({ projects }: Props) {
             />
 
             <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
-                <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+                <section className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
                     <StatCard icon={FolderKanban} value={projects.length} label={t('All projects')} />
                     <StatCard icon={Users} value={projects.filter(scopes.mine).length} label={t('Joined')} />
                     <StatCard icon={Globe} value={projects.filter(scopes.public).length} label={t('Public')} />
