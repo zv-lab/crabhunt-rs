@@ -297,5 +297,9 @@
     "An issue is assigned to you": "Issue ditugaskan kepada Anda",
     "An issue you take part in changes status": "Status issue yang Anda ikuti berubah",
     "Someone comments on an issue you take part in": "Ada komentar baru di issue yang Anda ikuti",
-    ":name moved this issue": ":name memindahkan issue ini"
+    ":name moved this issue": ":name memindahkan issue ini",
+    "Waiting for someone to pick it up.": "Menunggu ada yang mengerjakannya.",
+    "Someone is working on a fix.": "Sedang ada yang memperbaikinya.",
+    "Fixed. The reporter confirms the fix to close it.": "Sudah diperbaiki. Pelapor mengonfirmasi perbaikannya untuk menutupnya.",
+    "Done. Reopen it if the problem comes back.": "Selesai. Buka kembali jika masalahnya muncul lagi."
 }

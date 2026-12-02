@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import AttachmentList from '../../components/AttachmentList';
 import ConfirmAction from '../../components/ConfirmAction';
 import Avatar from '../../components/Avatar';
-import { CategoryIcon, PriorityLabel, SeverityDot, StatusBadge } from '../../components/IssueBadges';
+import { CategoryIcon, PriorityIcon, SeverityDot, StatusBadge } from '../../components/IssueBadges';
 import IssueActivity from '../../components/IssueActivity';
 import IssueWorkflow from '../../components/IssueWorkflow';
 import LinkedText, { LinkChip, linksIn } from '../../components/LinkedText';
@@ -14,6 +14,7 @@ import { useDates } from '../../lib/dates';
 import { useTrans } from '../../lib/i18n';
 import { useProjectTabs } from '../../lib/projects';
 import { useLabels } from '../../lib/labels';
+import { useSentence } from '../../lib/sentence';
 import { ui } from '../../lib/ui';
 import type { AttachmentFile } from '../../types/attachment';
 import type { Activity, IssueDetail, Status } from '../../types/issue';
@@ -35,7 +36,14 @@ export default function Show({ project, manages, issue, moves, activity, attachm
     const labels = useLabels();
     const url = `/projects/${project.key}/issues/${issue.number}`;
 
-    const { full: date } = useDates();
+    const { full, ago } = useDates();
+    const sentence = useSentence();
+
+    const when = (value: string) => (
+        <time dateTime={value} title={full(value)}>
+            {ago(value)}
+        </time>
+    );
 
     const person = (name: string | null) =>
         name ? (
@@ -48,7 +56,13 @@ export default function Show({ project, manages, issue, moves, activity, attachm
         );
 
     const details: [string, ReactNode][] = [
-        [t('Priority'), <PriorityLabel priority={issue.priority} />],
+        [
+            t('Priority'),
+            <span className="inline-flex items-center gap-1.5">
+                <PriorityIcon priority={issue.priority} />
+                {labels.priority(issue.priority)}
+            </span>,
+        ],
         [
             t('Severity'),
             <span className="inline-flex items-center gap-1">
@@ -65,8 +79,8 @@ export default function Show({ project, manages, issue, moves, activity, attachm
         ],
         [t('Assignee'), person(issue.assignee)],
         [t('Reporter'), person(issue.reporter)],
-        [t('Created'), date(issue.created_at)],
-        [t('Updated'), date(issue.updated_at)],
+        [t('Created'), when(issue.created_at)],
+        [t('Updated'), when(issue.updated_at)],
     ];
 
     return (
@@ -81,6 +95,16 @@ export default function Show({ project, manages, issue, moves, activity, attachm
             <PageHeader
                 tabs={tabs}
                 title={issue.title}
+                eyebrow={
+                    <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-neutral-500">
+                        <span className="rounded-md bg-white px-2 py-0.5 font-mono text-[13px] font-medium text-neutral-700 ring-1 ring-neutral-200">
+                            {issue.reference}
+                        </span>
+                        <span>
+                            {sentence(':name reported this issue', issue.reporter)} · {when(issue.created_at)}
+                        </span>
+                    </p>
+                }
                 actions={
                     <>
                         {can.delete && (
@@ -111,27 +135,59 @@ export default function Show({ project, manages, issue, moves, activity, attachm
                 </div>
             </PageHeader>
 
-            <div className="grid gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-10">
-                <div className="flex min-w-0 flex-col gap-8">
-                    <section className={`${ui.card} p-6 lg:p-8`}>
-                        <h2 className="text-lg font-semibold tracking-tight text-neutral-950">{t('Description')}</h2>
+            {/* On small screens the status sits right under the description, ahead of the conversation. */}
+            <div className="grid items-start gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:px-10">
+                <section className={`${ui.card} min-w-0 overflow-hidden`}>
+                    <h2 className="border-b border-neutral-100 px-6 py-4 font-semibold text-neutral-950 lg:px-8">
+                        {t('Description')}
+                    </h2>
+                    <div className="px-6 py-5 lg:px-8 lg:py-6">
                         {issue.description ? (
-                            <p className="mt-3 leading-relaxed break-words whitespace-pre-line text-neutral-800">
+                            <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-neutral-800">
                                 <LinkedText text={issue.description} />
                             </p>
                         ) : (
-                            <p className="mt-4 text-neutral-400">{t('No description.')}</p>
+                            <p className="text-neutral-400 italic">{t('No description.')}</p>
                         )}
-                        {attachments.length > 0 && (
-                            <div className="mt-6 border-t border-neutral-100 pt-6">
-                                <h3 className="mb-3 text-sm font-semibold text-neutral-950">
-                                    {t('Attachments')} · {attachments.length}
-                                </h3>
-                                <AttachmentList files={attachments} />
-                            </div>
-                        )}
-                    </section>
+                    </div>
+                    {attachments.length > 0 && (
+                        <div className="border-t border-neutral-100 bg-neutral-50/60 px-6 py-5 lg:px-8">
+                            <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-neutral-950">
+                                {t('Attachments')}
+                                <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-neutral-600 tabular-nums ring-1 ring-neutral-200">
+                                    {attachments.length}
+                                </span>
+                            </h3>
+                            <AttachmentList files={attachments} />
+                        </div>
+                    )}
+                </section>
 
+                <aside className="flex flex-col gap-6 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+                    <div className={ui.card}>
+                        <IssueWorkflow url={url} status={issue.status} moves={moves} />
+                    </div>
+                    <section className={ui.card}>
+                        <h2 className="border-b border-neutral-100 px-5 py-4 font-semibold text-neutral-950">
+                            {t('Details')}
+                        </h2>
+                        <dl className="flex flex-col gap-1 p-2">
+                            {details.map(([term, value]) => (
+                                <div
+                                    key={term}
+                                    className="flex min-h-11 items-center justify-between gap-4 rounded-lg px-3 py-2"
+                                >
+                                    <dt className="text-sm text-neutral-500">{term}</dt>
+                                    <dd className="flex justify-end text-right text-sm font-medium text-neutral-900">
+                                        {value}
+                                    </dd>
+                                </div>
+                            ))}
+                        </dl>
+                    </section>
+                </aside>
+
+                <div className="min-w-0 lg:col-start-1 lg:row-start-2">
                     <IssueActivity
                         url={url}
                         reporter={issue.reporter}
@@ -140,18 +196,6 @@ export default function Show({ project, manages, issue, moves, activity, attachm
                         canComment={can.comment}
                     />
                 </div>
-
-                <aside className={`${ui.card} h-fit divide-y divide-neutral-100`}>
-                    <IssueWorkflow url={url} status={issue.status} moves={moves} />
-                    <dl className="divide-y divide-neutral-100 p-2">
-                        {details.map(([term, value]) => (
-                            <div key={term} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5">
-                                <dt className="text-sm text-neutral-500">{term}</dt>
-                                <dd className="text-right text-sm font-medium text-neutral-900">{value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                </aside>
             </div>
         </AppLayout>
     );

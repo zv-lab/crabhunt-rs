@@ -9,13 +9,15 @@ export interface Tab {
 
 interface Props {
     title: string;
+    /** A line above the title, such as an issue's reference and who opened it. */
+    eyebrow?: ReactNode;
     actions?: ReactNode;
     /** Sections of the same thing, such as a project's issues, members and settings. */
     tabs?: Tab[];
     children?: ReactNode;
 }
 
-export default function PageHeader({ title, actions, tabs = [], children }: Props) {
+export default function PageHeader({ title, eyebrow, actions, tabs = [], children }: Props) {
     return (
         <div
             className={`border-b border-neutral-200/80 bg-[radial-gradient(ellipse_70%_120%_at_0%_0%,var(--color-brand-50),transparent_70%)] px-4 pt-9 sm:px-6 lg:px-10 ${
@@ -24,6 +26,7 @@ export default function PageHeader({ title, actions, tabs = [], children }: Prop
         >
             <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
                 <div className="flex min-w-0 flex-col gap-2.5">
+                    {eyebrow}
                     <h1 className="text-[28px] break-words text-balance leading-tight font-semibold tracking-tight text-neutral-950 sm:text-[32px]">
                         {title}
                     </h1>

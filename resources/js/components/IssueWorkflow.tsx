@@ -1,10 +1,10 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { CircleCheckBig, CirclePause, CirclePlay, CircleX, RotateCcw, ShieldCheck } from 'lucide-react';
+import { Check, CircleCheckBig, CirclePause, CirclePlay, CircleX, RotateCcw, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useTrans } from '../lib/i18n';
 import { ui } from '../lib/ui';
-import type { Status } from '../types/issue';
-import { StatusBadge } from './IssueBadges';
+import { useLabels } from '../lib/labels';
+import { type Status, statuses } from '../types/issue';
 
 interface Props {
     url: string;
@@ -18,7 +18,16 @@ const reopens = (from: Status, to: Status) =>
 
 export default function IssueWorkflow({ url, status, moves }: Props) {
     const t = useTrans();
+    const labels = useLabels();
     const { errors } = usePage().props;
+    const current = statuses.indexOf(status);
+
+    const hints: Record<Status, string> = {
+        new: t('Waiting for someone to pick it up.'),
+        in_progress: t('Someone is working on a fix.'),
+        resolved: t('Fixed. The reporter confirms the fix to close it.'),
+        closed: t('Done. Reopen it if the problem comes back.'),
+    };
     const [reopening, setReopening] = useState<Status | null>(null);
     const [processing, setProcessing] = useState(false);
 
@@ -44,11 +53,52 @@ export default function IssueWorkflow({ url, status, moves }: Props) {
         );
 
     return (
-        <section className="flex flex-col gap-4 p-4">
-            <div className="flex items-center justify-between">
-                <h2 className="font-semibold text-neutral-950">{t('Status')}</h2>
-                <StatusBadge status={status} />
-            </div>
+        <section className="flex flex-col gap-5 p-5">
+            <h2 className="font-semibold text-neutral-950">{t('Status')}</h2>
+
+            <ol className="grid grid-cols-4">
+                {statuses.map((step, index) => {
+                    const done = index < current;
+                    const here = index === current;
+
+                    return (
+                        <li key={step} className="relative flex flex-col items-center gap-2 text-center">
+                            {index > 0 && (
+                                <span
+                                    aria-hidden
+                                    className={`absolute top-3 right-1/2 left-[-50%] h-0.5 -translate-y-1/2 ${
+                                        index <= current ? 'bg-brand-600' : 'bg-neutral-200'
+                                    }`}
+                                />
+                            )}
+                            <span
+                                className={`relative z-10 grid size-6 place-items-center rounded-full ring-4 ring-white ${
+                                    done
+                                        ? 'bg-brand-600 text-white'
+                                        : here
+                                          ? 'bg-white text-brand-600 shadow-[inset_0_0_0_2px_var(--color-brand-600)]'
+                                          : 'bg-white shadow-[inset_0_0_0_2px_var(--color-neutral-200)]'
+                                }`}
+                            >
+                                {done && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
+                                {here && <span className="size-2 rounded-full bg-brand-600" />}
+                            </span>
+                            <span
+                                aria-current={here ? 'step' : undefined}
+                                className={`text-xs leading-tight ${
+                                    here ? 'font-semibold text-neutral-950' : 'text-neutral-500'
+                                }`}
+                            >
+                                {labels.status(step)}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ol>
+
+            <p className="rounded-lg bg-neutral-50 px-3.5 py-2.5 text-sm leading-relaxed text-neutral-600">
+                {hints[status]}
+            </p>
 
             {moves.length > 0 && !reopening && (
                 <div className="flex flex-col gap-2">
