@@ -47,7 +47,6 @@ export default function Index({ notifications, email_notifications: emailOn }: P
         <AppLayout title={t('Notifications')}>
             <PageHeader
                 title={t('Notifications')}
-                breadcrumbs={[{ label: t('Notifications') }]}
                 actions={
                     auth.unread > 0 && (
                         <Link

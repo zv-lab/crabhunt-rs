@@ -29,15 +29,15 @@ export default function Members({ project, members, role, can }: Props) {
     const withRole = (...wanted: Role[]) => members.filter((member) => wanted.includes(member.role)).length;
 
     return (
-        <AppLayout title={`${project.key} · ${project.name}`} tabs={tabs}>
-            <PageHeader
-                title={t('Members')}
-                breadcrumbs={[
-                    { label: t('Projects'), href: '/projects' },
-                    { label: project.key, href: `/projects/${project.key}` },
-                    { label: t('Members') },
-                ]}
-            >
+        <AppLayout
+            title={`${project.key} · ${project.name}`}
+            breadcrumbs={[
+                { label: t('Projects'), href: '/projects' },
+                { label: project.key, href: `/projects/${project.key}` },
+                { label: t('Members') },
+            ]}
+        >
+            <PageHeader tabs={tabs} title={t('Members')}>
                 {role && (
                     <p className="text-sm text-neutral-600">{t('Your role: :role', { role: labels.role(role) })}</p>
                 )}

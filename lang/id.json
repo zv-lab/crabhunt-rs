@@ -248,5 +248,9 @@
     "Welcome, :name": "Selamat datang, :name",
     "New password": "Kata sandi baru",
     "Leave both empty to keep the password you chose.": "Kosongkan keduanya untuk tetap memakai kata sandi yang sudah Anda pilih.",
-    "That email address is already taken.": "Alamat email itu sudah dipakai."
+    "That email address is already taken.": "Alamat email itu sudah dipakai.",
+    "Account menu for :name": "Menu akun :name",
+    "Account": "Akun",
+    "Language": "Bahasa",
+    "Main": "Utama"
 }

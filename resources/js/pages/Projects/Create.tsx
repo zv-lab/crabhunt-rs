@@ -9,11 +9,11 @@ export default function Create() {
     const t = useTrans();
 
     return (
-        <AppLayout title={t('New project')}>
-            <PageHeader
-                title={t('New project')}
-                breadcrumbs={[{ label: t('Projects'), href: '/projects' }, { label: t('New project') }]}
-            />
+        <AppLayout
+            title={t('New project')}
+            breadcrumbs={[{ label: t('Projects'), href: '/projects' }, { label: t('New project') }]}
+        >
+            <PageHeader title={t('New project')} />
             <div className="px-4 py-8 sm:px-6 lg:px-10">
                 <Form
                     action="/projects"

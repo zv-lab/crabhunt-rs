@@ -57,14 +57,17 @@ export default function Show({ project, manages, issue, moves, activity, attachm
     ];
 
     return (
-        <AppLayout title={`${issue.reference} · ${issue.title}`} tabs={tabs}>
+        <AppLayout
+            title={`${issue.reference} · ${issue.title}`}
+            breadcrumbs={[
+                { label: t('Projects'), href: '/projects' },
+                { label: project.key, href: `/projects/${project.key}` },
+                { label: issue.reference },
+            ]}
+        >
             <PageHeader
+                tabs={tabs}
                 title={issue.title}
-                breadcrumbs={[
-                    { label: t('Projects'), href: '/projects' },
-                    { label: project.key, href: `/projects/${project.key}` },
-                    { label: issue.reference },
-                ]}
                 actions={
                     <>
                         {can.delete && (
@@ -90,7 +93,6 @@ export default function Show({ project, manages, issue, moves, activity, attachm
                 }
             >
                 <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-600">
-                    <span className="font-mono text-[13px] font-medium text-neutral-500">{issue.reference}</span>
                     <StatusBadge status={issue.status} />
                 </div>
             </PageHeader>

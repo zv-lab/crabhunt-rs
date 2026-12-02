@@ -20,15 +20,15 @@ export default function Create({ project, manages, assignees }: Props) {
     const tabs = useProjectTabs(project, manages, 'issues');
 
     return (
-        <AppLayout title={t('New issue')} tabs={tabs}>
-            <PageHeader
-                title={t('New issue')}
-                breadcrumbs={[
-                    { label: t('Projects'), href: '/projects' },
-                    { label: project.key, href: `/projects/${project.key}` },
-                    { label: t('New issue') },
-                ]}
-            />
+        <AppLayout
+            title={t('New issue')}
+            breadcrumbs={[
+                { label: t('Projects'), href: '/projects' },
+                { label: project.key, href: `/projects/${project.key}` },
+                { label: t('New issue') },
+            ]}
+        >
+            <PageHeader tabs={tabs} title={t('New issue')} />
             <div className="px-4 py-8 sm:px-6 lg:px-10">
                 <Form
                     action={`/projects/${project.key}/issues`}

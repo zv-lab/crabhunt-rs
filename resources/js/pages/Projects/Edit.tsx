@@ -17,15 +17,15 @@ export default function Edit({ project }: Props) {
     const tabs = useProjectTabs(project, true, 'settings');
 
     return (
-        <AppLayout title={t('Edit :project', { project: project.key })} tabs={tabs}>
-            <PageHeader
-                title={t('Settings')}
-                breadcrumbs={[
-                    { label: t('Projects'), href: '/projects' },
-                    { label: project.name, href: `/projects/${project.key}` },
-                    { label: t('Settings') },
-                ]}
-            />
+        <AppLayout
+            title={t('Edit :project', { project: project.key })}
+            breadcrumbs={[
+                { label: t('Projects'), href: '/projects' },
+                { label: project.name, href: `/projects/${project.key}` },
+                { label: t('Settings') },
+            ]}
+        >
+            <PageHeader tabs={tabs} title={t('Settings')} />
 
             <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
                 <Form

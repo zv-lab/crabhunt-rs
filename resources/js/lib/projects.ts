@@ -1,8 +1,8 @@
-import type { Tab } from '../layouts/AppLayout';
+import type { Tab } from '../components/PageHeader';
 import type { Project } from '../types/project';
 import { useTrans } from './i18n';
 
-/** The tabs every project page shows in the top bar. */
+/** The tabs every project page shows under its title. */
 export function useProjectTabs(
     project: Project,
     canManage: boolean,

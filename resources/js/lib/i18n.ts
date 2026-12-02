@@ -1,4 +1,4 @@
-import { usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import id from '../../../lang/id.json';
 
 // Keyed by their English text, so English needs no file of its own.
@@ -22,4 +22,12 @@ export function useTrans() {
     const { locale } = usePage().props;
 
     return (text: string, replacements: Record<string, string> = {}) => translate(locale, text, replacements);
+}
+
+/** Each language in its own name, so people find theirs whatever the page is in. */
+export const localeNames: Record<Locale, string> = { en: 'English', id: 'Bahasa Indonesia' };
+
+/** Saves the visitor's language and reloads the page in it. */
+export function switchLocale(locale: Locale) {
+    router.put('/locale', { locale }, { preserveScroll: true });
 }

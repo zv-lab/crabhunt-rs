@@ -25,7 +25,6 @@ export default function Dashboard({ stats, assigned, reported, projects }: Props
         <AppLayout title={t('Dashboard')}>
             <PageHeader
                 title={t('Hello, :name', { name: auth.user?.name ?? '' })}
-                breadcrumbs={[{ label: t('Dashboard') }]}
                 actions={
                     <Link href="/projects/create" className={ui.primaryButton}>
                         <Plus className="size-4" aria-hidden />

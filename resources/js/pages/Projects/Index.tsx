@@ -36,7 +36,6 @@ export default function Index({ projects }: Props) {
         <AppLayout title={t('Projects')}>
             <PageHeader
                 title={t('Projects')}
-                breadcrumbs={[{ label: t('Dashboard'), href: '/' }, { label: t('Projects') }]}
                 actions={
                     <Link href="/projects/create" className={ui.primaryButton}>
                         <Plus className="size-4" aria-hidden />

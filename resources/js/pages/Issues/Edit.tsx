@@ -23,16 +23,16 @@ export default function Edit({ project, manages, issue, assignees }: Props) {
     const url = `/projects/${project.key}/issues/${issue.number}`;
 
     return (
-        <AppLayout title={t('Edit :issue', { issue: reference })} tabs={tabs}>
-            <PageHeader
-                title={t('Edit :issue', { issue: reference })}
-                breadcrumbs={[
-                    { label: t('Projects'), href: '/projects' },
-                    { label: project.key, href: `/projects/${project.key}` },
-                    { label: reference, href: url },
-                    { label: t('Edit') },
-                ]}
-            />
+        <AppLayout
+            title={t('Edit :issue', { issue: reference })}
+            breadcrumbs={[
+                { label: t('Projects'), href: '/projects' },
+                { label: project.key, href: `/projects/${project.key}` },
+                { label: reference, href: url },
+                { label: t('Edit') },
+            ]}
+        >
+            <PageHeader tabs={tabs} title={t('Edit :issue', { issue: reference })} />
             <div className="px-4 py-8 sm:px-6 lg:px-10">
                 <Form action={url} method="put" className={`${ui.card} flex max-w-3xl flex-col gap-6 p-6 lg:p-8`}>
                     {({ errors, processing }) => (

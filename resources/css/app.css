@@ -23,6 +23,16 @@
     --color-brand-800: #0c318a;
     --color-brand-900: #0b2160;
     --color-brand-950: #07153d;
+
+    /* Menus grow from where they were opened. */
+    --animate-menu-in: menu-in 140ms ease-out;
+
+    @keyframes menu-in {
+        from {
+            opacity: 0;
+            transform: translateY(-4px) scale(0.98);
+        }
+    }
 }
 
 @layer base {

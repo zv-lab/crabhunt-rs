@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react';
-import { CircleCheckBig, CircleDot, Inbox, Loader, Plus, Search, Settings } from 'lucide-react';
+import { CircleCheckBig, CircleDot, Inbox, Loader, Plus, Search } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { AvatarStack } from '../../components/Avatar';
 import IssueRow from '../../components/IssueRow';
@@ -66,22 +66,15 @@ export default function Show({ project, members, issues, stats, filters, role, c
     const filtered = filters.status !== null || Boolean(filters.mine) || Boolean(filters.q);
 
     return (
-        <AppLayout title={`${project.key} · ${project.name}`} tabs={tabs}>
+        <AppLayout
+            title={`${project.key} · ${project.name}`}
+            breadcrumbs={[{ label: t('Projects'), href: '/projects' }, { label: project.key }]}
+        >
             <PageHeader
+                tabs={tabs}
                 title={project.name}
-                breadcrumbs={[{ label: t('Projects'), href: '/projects' }, { label: project.key }]}
                 actions={
                     <>
-                        {can.update && (
-                            <Link
-                                href={`/projects/${project.key}/edit`}
-                                aria-label={t('Settings')}
-                                title={t('Settings')}
-                                className={ui.iconButton}
-                            >
-                                <Settings className="size-5" strokeWidth={1.75} />
-                            </Link>
-                        )}
                         {can.report && (
                             <Link href={`/projects/${project.key}/issues/create`} className={ui.primaryButton}>
                                 <Plus className="size-4" aria-hidden />
@@ -93,15 +86,6 @@ export default function Show({ project, members, issues, stats, filters, role, c
             >
                 <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-600">
                     <AvatarStack names={members} />
-                    <Link
-                        href={`/projects/${project.key}/members`}
-                        className="text-neutral-800 underline underline-offset-2 transition hover:text-brand-600"
-                    >
-                        {can.update ? t('Manage') : t('Members')}
-                    </Link>
-                    <span aria-hidden className="text-neutral-300">
-                        ·
-                    </span>
                     <span>{labels.visibility(project.visibility)}</span>
                     {role && (
                         <>
