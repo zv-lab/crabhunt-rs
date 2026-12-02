@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use app::models::{Site, User};
 use laravel::testing::prelude::*;
-use web_installer::Installer;
+use lavacrab_setupkit::SetupKit;
 
 /// An application that isn't installed yet, with the wizard's files in a directory of its own.
 fn uninstalled() -> Application {
@@ -18,19 +18,19 @@ fn uninstalled() -> Application {
     std::fs::write(directory.join(".env"), "APP_NAME=CrabHunt\n").unwrap();
 
     let path = |name: &str| directory.join(name).to_string_lossy().into_owned();
-    let (storage, env_file): (PathBuf, PathBuf) = (path("installer").into(), path(".env").into());
+    let (storage, env_file): (PathBuf, PathBuf) = (path("setupkit").into(), path(".env").into());
 
     app::testing::configure()
         .with_envs([
-            ("INSTALLER_ENABLED", "true"),
-            ("INSTALLER_STORAGE", storage.to_str().unwrap()),
-            ("INSTALLER_ENV_FILE", env_file.to_str().unwrap()),
+            ("SETUPKIT_ENABLED", "true"),
+            ("SETUPKIT_STORAGE", storage.to_str().unwrap()),
+            ("SETUPKIT_ENV_FILE", env_file.to_str().unwrap()),
         ])
         .create()
 }
 
 async fn token() -> laravel::Result<String> {
-    Ok(laravel::resolve::<Installer>().await?.setup_token()?)
+    Ok(laravel::resolve::<SetupKit>().await?.setup_token()?)
 }
 
 #[laravel::test(app = uninstalled)]
@@ -40,7 +40,7 @@ async fn every_page_leads_to_the_wizard_until_setup_finishes(app: Application) {
         .await
         .assert_ok()
         .assert_see("Set up CrabHunt")
-        .assert_see("Setup token");
+        .assert_see("Verify token");
     app.get("/up").await.assert_ok();
 }
 
@@ -57,7 +57,7 @@ async fn the_wizard_needs_the_setup_token(app: Application) -> laravel::Result<(
     app.post("/install")
         .form([("token", token().await?.to_lowercase().as_str())])
         .await
-        .assert_redirect_to("/install/site");
+        .assert_redirect_to("/install");
 
     Ok(())
 }
@@ -65,7 +65,7 @@ async fn the_wizard_needs_the_setup_token(app: Application) -> laravel::Result<(
 #[laravel::test(app = uninstalled)]
 async fn steps_open_in_order(app: Application) -> laravel::Result<()> {
     app.get("/install/account")
-        .cookie("installer_token", &token().await?)
+        .cookie("setupkit_token", &token().await?)
         .await
         .assert_redirect_to("/install/site");
 
@@ -77,14 +77,14 @@ async fn setup_names_the_site_creates_the_first_account_and_closes_for_good(app:
     let token = token().await?;
 
     app.get("/install/site")
-        .cookie("installer_token", &token)
+        .cookie("setupkit_token", &token)
         .await
         .assert_ok()
-        .assert_see("Step 4 of 5")
+        .assert_see("Step 5 of 6")
         .assert_see("Site name");
 
     app.post("/install/site")
-        .cookie("installer_token", &token)
+        .cookie("setupkit_token", &token)
         .form([("name", "Acme Bugs"), ("locale", "id")])
         .await
         .assert_redirect_to("/install/account");
@@ -93,7 +93,7 @@ async fn setup_names_the_site_creates_the_first_account_and_closes_for_good(app:
     assert_eq!(site.name, "Acme Bugs");
 
     app.post("/install/account")
-        .cookie("installer_token", &token)
+        .cookie("setupkit_token", &token)
         .form([
             ("name", "Ada"),
             ("email", "ada@example.test"),
@@ -105,7 +105,7 @@ async fn setup_names_the_site_creates_the_first_account_and_closes_for_good(app:
     assert!(!User::query().exists().await?);
 
     app.post("/install/account")
-        .cookie("installer_token", &token)
+        .cookie("setupkit_token", &token)
         .header("accept-language", "id")
         .form([
             ("name", "Ada"),
@@ -120,7 +120,7 @@ async fn setup_names_the_site_creates_the_first_account_and_closes_for_good(app:
     assert_eq!(user.email, "ada@example.test");
 
     app.get("/install/finish")
-        .cookie("installer_token", &token)
+        .cookie("setupkit_token", &token)
         .await
         .assert_ok()
         .assert_see("CrabHunt is ready");

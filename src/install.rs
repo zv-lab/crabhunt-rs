@@ -1,17 +1,17 @@
-//! CrabHunt's setup wizard: the web installer's built-in steps, then naming the site and creating
+//! CrabHunt's setup wizard: LavaCrab SetupKit's built-in steps, then naming the site and creating
 //! the first account.
 
 use laravel::model::create;
 use laravel::validation::{Validate, ValidationError};
-use web_installer::{Context, Driver, Field, Input, Installer, Rejection, Step, async_trait};
+use lavacrab_setupkit::{Context, Driver, Field, Input, Rejection, SetupKit, Step, Width, async_trait};
 
 use crate::i18n::Locale;
 use crate::models::{Site, User};
 
 const LOGO: &str = r#"<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-9"/><path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z"/><path d="M14.12 3.88 16 2"/><path d="M21 21a4 4 0 0 0-3.81-4"/><path d="M21 5a4 4 0 0 1-3.55 3.97"/><path d="M22 13h-4"/><path d="M3 21a4 4 0 0 1 3.81-4"/><path d="M3 5a4 4 0 0 0 3.55 3.97"/><path d="M6 13H2"/><path d="m8 2 1.88 1.88"/><path d="M9 7.13V6a3 3 0 1 1 6 0v1.13"/></svg>"#;
 
-pub fn installer() -> Installer {
-    Installer::new("CrabHunt")
+pub fn installer() -> SetupKit {
+    SetupKit::new("CrabHunt")
         .logo(LOGO)
         .database([Driver::Postgres])
         .step(SiteSettings)
@@ -119,8 +119,10 @@ impl Step for FirstAccount {
         Ok(vec![
             Field::text("name", "Name").autocomplete("name"),
             Field::email("email", "Email"),
-            Field::password("password", "Password").help("At least 8 characters."),
-            Field::password("password_confirmation", "Confirm password"),
+            Field::password("password", "Password")
+                .help("At least 8 characters.")
+                .width(Width::Half),
+            Field::password("password_confirmation", "Confirm password").width(Width::Half),
         ])
     }
 
