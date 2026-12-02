@@ -330,5 +330,13 @@
     "bold text": "teks tebal",
     "italic text": "teks miring",
     "link text": "teks tautan",
-    "Nothing to preview.": "Belum ada yang bisa dipratinjau."
+    "Nothing to preview.": "Belum ada yang bisa dipratinjau.",
+    "General": "Umum",
+    "Starts every issue reference, such as :key-12. It cannot be changed.": "Mengawali setiap referensi issue, misalnya :key-12. Tidak bisa diubah.",
+    "The name and description people see on the project and its issues.": "Nama dan deskripsi yang terlihat di proyek dan issue-nya.",
+    "Members always see the project. Public lets everyone else in too.": "Anggota selalu bisa melihat proyek. Publik membuka akses untuk semua orang lainnya juga.",
+    "You have unsaved changes.": "Ada perubahan yang belum disimpan.",
+    "Changes saved.": "Perubahan disimpan.",
+    "No unsaved changes.": "Tidak ada perubahan yang belum disimpan.",
+    "Optional. Where the code lives, so people can go from an issue to the code.": "Opsional. Lokasi kodenya, supaya orang bisa langsung ke kode dari sebuah issue."
 }

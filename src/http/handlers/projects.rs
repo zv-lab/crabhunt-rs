@@ -190,7 +190,7 @@ pub async fn update(mut project: Project, Valid(form): Valid<UpdateProject>) -> 
 
     Toast::success("Project settings saved").flash()?;
 
-    Ok(redirect!(show, &project))
+    Ok(redirect!(edit, &project))
 }
 
 pub async fn destroy(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Redirect> {

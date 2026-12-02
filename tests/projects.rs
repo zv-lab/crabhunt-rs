@@ -90,7 +90,7 @@ async fn a_project_links_to_its_repository(app: Application) -> laravel::Result<
         .acting_as(&manager)
         .form(form("https://gitlab.com/crabs/crabhunt"))
         .await
-        .assert_redirect_to("/projects/CRAB");
+        .assert_redirect_to("/projects/CRAB/edit");
     app.get("/projects/CRAB")
         .acting_as(&manager)
         .await
@@ -108,7 +108,7 @@ async fn a_project_links_to_its_repository(app: Application) -> laravel::Result<
         .acting_as(&manager)
         .form(form(""))
         .await
-        .assert_redirect_to("/projects/CRAB");
+        .assert_redirect_to("/projects/CRAB/edit");
     app.assert_database_has("projects", json!({ "id": project.id, "repository_url": null }))
         .await;
 
@@ -167,7 +167,7 @@ async fn only_managers_can_edit_a_project(app: Application) -> laravel::Result<(
         .acting_as(&manager)
         .form(form)
         .await
-        .assert_redirect_to("/projects/CRAB");
+        .assert_redirect_to("/projects/CRAB/edit");
 
     app.assert_database_has(
         "projects",
