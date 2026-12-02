@@ -18,7 +18,7 @@ pub async fn callback(Params(provider): Params<Provider>, auth: Auth<User>) -> l
     };
 
     let Some(user) = find_or_create_user(&profile).await? else {
-        return Ok(redirect!(sessions::create).with("status", "auth.unverified_email"));
+        return Ok(redirect!(sessions::create).with("status", "Your account's email address hasn't been verified."));
     };
 
     auth.login(&user).remember(true).await?;

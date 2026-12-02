@@ -8,7 +8,7 @@ export default function Login() {
     const t = useTrans();
 
     return (
-        <AuthLayout title={t('auth.login.title')}>
+        <AuthLayout title={t('Log in')}>
             {sso && (
                 <>
                     {/* A full page visit: the provider's login page is on another origin. */}
@@ -16,11 +16,11 @@ export default function Login() {
                         href="/auth/oidc/redirect"
                         className="rounded-lg bg-stone-900 px-4 py-2.5 text-center text-sm font-medium text-white hover:bg-stone-700"
                     >
-                        {t('auth.login.sso', { provider: sso.name })}
+                        {t('Log in with :provider', { provider: sso.name })}
                     </a>
                     <div className="flex items-center gap-3 text-xs text-stone-400">
                         <span className="h-px flex-1 bg-stone-200" />
-                        {t('auth.login.or_email')}
+                        {t('or with email')}
                         <span className="h-px flex-1 bg-stone-200" />
                     </div>
                 </>
@@ -30,7 +30,7 @@ export default function Login() {
                 {({ errors, processing }) => (
                     <>
                         <TextField
-                            label={t('fields.email')}
+                            label={t('Email')}
                             name="email"
                             type="email"
                             autoComplete="username"
@@ -39,7 +39,7 @@ export default function Login() {
                             error={errors.email}
                         />
                         <TextField
-                            label={t('fields.password')}
+                            label={t('Password')}
                             name="password"
                             type="password"
                             autoComplete="current-password"
@@ -48,23 +48,23 @@ export default function Login() {
                         />
                         <label className="flex items-center gap-2 text-sm text-stone-600">
                             <input type="checkbox" name="remember" value="true" className="accent-orange-600" />
-                            {t('auth.login.remember')}
+                            {t('Remember me')}
                         </label>
                         <button
                             type="submit"
                             disabled={processing}
                             className="cursor-pointer rounded-lg bg-orange-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-orange-500 disabled:opacity-60"
                         >
-                            {t('auth.login.submit')}
+                            {t('Log in')}
                         </button>
                     </>
                 )}
             </Form>
 
             <p className="text-center text-sm text-stone-600">
-                {t('auth.login.no_account')}{' '}
+                {t("Don't have an account?")}{' '}
                 <Link href="/register" className="font-medium text-orange-600 hover:underline">
-                    {t('auth.register.submit')}
+                    {t('Register')}
                 </Link>
             </p>
         </AuthLayout>

@@ -30,7 +30,7 @@ export default function AppLayout({ title, children }: Props) {
                             as="button"
                             className="cursor-pointer font-medium text-stone-700 hover:text-orange-600"
                         >
-                            {t('nav.logout')}
+                            {t('Log out')}
                         </Link>
                     </div>
                 </div>

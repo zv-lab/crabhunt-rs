@@ -1,23 +1,19 @@
 import { usePage } from '@inertiajs/react';
-import en from '../lang/en.json';
-import id from '../lang/id.json';
+import id from '../../../lang/id.json';
 
-export type TranslationKey = keyof typeof en;
-
-export const locales = { en, id } satisfies Record<string, Record<TranslationKey, string>>;
+// Keyed by their English text, so English needs no file of its own.
+export const locales = { en: {}, id } satisfies Record<string, Record<string, string>>;
 
 export type Locale = keyof typeof locales;
 
-const fallback: Record<string, string> = en;
-
-/** Translates a key into the visitor's locale, filling `:placeholders` and falling back to English, then the key. */
+/** Translates English text into the visitor's locale, filling `:placeholders` and falling back to the text itself. */
 export function useTrans() {
     const { locale } = usePage().props;
-    const messages: Record<string, string> = locales[locale] ?? en;
+    const messages: Record<string, string> = locales[locale] ?? {};
 
-    return (key: TranslationKey | (string & {}), replacements: Record<string, string> = {}) =>
+    return (text: string, replacements: Record<string, string> = {}) =>
         Object.entries(replacements).reduce(
             (message, [name, value]) => message.replaceAll(`:${name}`, value),
-            messages[key] ?? fallback[key] ?? key,
+            messages[text] ?? text,
         );
 }

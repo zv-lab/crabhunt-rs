@@ -7,11 +7,11 @@ export default function Dashboard() {
     const t = useTrans();
 
     return (
-        <AppLayout title={t('dashboard.title')}>
+        <AppLayout title={t('Dashboard')}>
             <h1 className="text-2xl font-semibold text-stone-900">
-                {t('dashboard.greeting', { name: auth.user?.name ?? '' })}
+                {t('Hello, :name 👋', { name: auth.user?.name ?? '' })}
             </h1>
-            <p className="mt-2 text-stone-600">{t('dashboard.empty')}</p>
+            <p className="mt-2 text-stone-600">{t('No projects yet. Projects and issues are coming next.')}</p>
         </AppLayout>
     );
 }
