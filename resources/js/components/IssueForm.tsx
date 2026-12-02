@@ -12,6 +12,28 @@ import MarkdownEditor from './MarkdownEditor';
 import { CategoryIcon, PriorityIcon, SeverityDot, StatusBadge } from './IssueBadges';
 import Select, { type Option } from './Select';
 
+/** Who an issue can go to, as select options: nobody first, then each developer and manager. */
+export function useAssigneeOptions(assignees: Assignee[]): Option<string>[] {
+    const t = useTrans();
+
+    return [
+        {
+            value: '',
+            label: t('Unassigned'),
+            icon: (
+                <span className="grid size-5 place-items-center rounded-full border border-dashed border-neutral-300 text-neutral-400">
+                    <UserRound className="size-3" aria-hidden />
+                </span>
+            ),
+        },
+        ...assignees.map((assignee) => ({
+            value: String(assignee.id),
+            label: assignee.name,
+            icon: <Avatar name={assignee.name} size="xs" />,
+        })),
+    ];
+}
+
 interface Props {
     action: string;
     method: 'post' | 'put';
@@ -38,6 +60,7 @@ export default function IssueForm({
     cancelHref,
 }: Props) {
     const t = useTrans();
+    const assigneeOptions = useAssigneeOptions(assignees);
     const labels = useLabels();
 
     const submitKey = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘' : 'Ctrl';
@@ -79,22 +102,7 @@ export default function IssueForm({
             name: 'assignee_id',
             label: t('Assignee'),
             value: String(issue?.assignee_id ?? ''),
-            options: [
-                {
-                    value: '',
-                    label: t('Unassigned'),
-                    icon: (
-                        <span className="grid size-5 place-items-center rounded-full border border-dashed border-neutral-300 text-neutral-400">
-                            <UserRound className="size-3" aria-hidden />
-                        </span>
-                    ),
-                },
-                ...assignees.map((assignee) => ({
-                    value: String(assignee.id),
-                    label: assignee.name,
-                    icon: <Avatar name={assignee.name} size="xs" />,
-                })),
-            ],
+            options: assigneeOptions,
         },
     ];
 

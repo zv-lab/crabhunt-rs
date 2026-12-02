@@ -2,9 +2,9 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    attachments, comments, dashboard, issues, locale, manage_users, notification_reads, notification_settings,
-    notifications, passwords, profile, project_members, projects, registrations, sessions, setup_sign_ins, sso,
-    status_changes,
+    attachments, comments, dashboard, issue_assignees, issues, locale, manage_users, notification_reads,
+    notification_settings, notifications, passwords, profile, project_members, projects, registrations, sessions,
+    setup_sign_ins, sso, status_changes,
 };
 use crate::http::middleware::ensure_account_is_active;
 
@@ -66,6 +66,10 @@ pub fn routes(route: &mut Router) {
             route.post(
                 "/projects/{project}/issues/{issue:number}/status-changes",
                 status_changes::store,
+            );
+            route.put(
+                "/projects/{project}/issues/{issue:number}/assignee",
+                issue_assignees::update,
             );
 
             route.scope_bindings().group(|route| {

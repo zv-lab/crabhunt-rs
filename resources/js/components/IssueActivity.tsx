@@ -100,10 +100,18 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
     );
 
     const icon = 'size-4';
+    const comments = activity.filter((entry) => entry.type === 'comment').length;
 
     return (
         <section className="flex flex-col gap-5">
-            <h2 className="text-lg font-semibold tracking-tight text-neutral-950">{t('Activity')}</h2>
+            <h2 className="flex items-baseline gap-2.5 text-lg font-semibold tracking-tight text-neutral-950">
+                {t('Activity')}
+                {comments > 0 && (
+                    <span className="text-sm font-normal tracking-normal text-neutral-500">
+                        {t(comments === 1 ? '1 comment' : ':count comments', { count: String(comments) })}
+                    </span>
+                )}
+            </h2>
 
             <ol className="relative flex flex-col gap-5">
                 <span aria-hidden className="absolute top-4 bottom-4 left-4 w-px bg-neutral-200" />

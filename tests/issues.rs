@@ -314,3 +314,84 @@ async fn long_issue_lists_are_paged_and_keep_their_filters(app: Application) -> 
 
     Ok(())
 }
+
+#[laravel::test]
+async fn the_assignee_can_change_from_the_issue_page(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let developer = member(&project, Role::Developer).await?;
+    let viewer = member(&project, Role::Viewer).await?;
+    create!(Issue::factory() { project_id: project.id, number: 1 }).await?;
+
+    app.put("/projects/CRAB/issues/1/assignee")
+        .acting_as(&viewer)
+        .form([("assignee_id", developer.id.to_string())])
+        .await
+        .assert_status(403);
+
+    app.put("/projects/CRAB/issues/1/assignee")
+        .acting_as(&developer)
+        .from("/projects/CRAB/issues/1")
+        .form([("assignee_id", viewer.id.to_string())])
+        .await
+        .assert_redirect_back_with_errors(&["assignee_id"]);
+
+    app.put("/projects/CRAB/issues/1/assignee")
+        .acting_as(&developer)
+        .form([("assignee_id", developer.id.to_string())])
+        .await
+        .assert_redirect_to("/projects/CRAB/issues/1");
+    app.assert_database_has("issues", json!({ "number": 1, "assignee_id": developer.id }))
+        .await;
+
+    app.put("/projects/CRAB/issues/1/assignee")
+        .acting_as(&developer)
+        .form([("assignee_id", "")])
+        .await
+        .assert_redirect_to("/projects/CRAB/issues/1");
+
+    app.get("/projects/CRAB/issues/1")
+        .acting_as(&developer)
+        .await
+        .assert_inertia()
+        .equals("issue.assignee_id", json!(null))
+        .has_count("assignees", 1)
+        .has_count("activity", 2)
+        .equals("activity.0.new", developer.name.as_str())
+        .equals("activity.1.new", json!(null));
+
+    app.get("/projects/CRAB/issues/1")
+        .acting_as(&viewer)
+        .await
+        .assert_inertia()
+        .has_count("assignees", 0);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn an_issue_links_to_its_neighbours_in_the_project(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let other = Project::factory().create().await?;
+    let developer = member(&project, Role::Developer).await?;
+    for number in [1, 2, 5] {
+        create!(Issue::factory() { project_id: project.id, number, title: format!("Issue {number}") }).await?;
+    }
+    create!(Issue::factory() { project_id: other.id, number: 3 }).await?;
+
+    app.get("/projects/CRAB/issues/2")
+        .acting_as(&developer)
+        .await
+        .assert_inertia()
+        .equals("neighbours.previous.number", 1)
+        .equals("neighbours.next.number", 5)
+        .equals("neighbours.next.title", "Issue 5");
+
+    app.get("/projects/CRAB/issues/5")
+        .acting_as(&developer)
+        .await
+        .assert_inertia()
+        .equals("neighbours.previous.number", 2)
+        .equals("neighbours.next", json!(null));
+
+    Ok(())
+}

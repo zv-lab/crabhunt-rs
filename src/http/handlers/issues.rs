@@ -120,8 +120,9 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
 
     let (attachments, mut comment_files) = AttachmentFile::for_issue(&project, &issue, &user).await?;
 
+    let can_update = user.can(IssuePolicy::update, &issue).await?;
     let can = json!({
-        "update": user.can(IssuePolicy::update, &issue).await?,
+        "update": can_update,
         "delete": user.can(IssuePolicy::delete, &issue).await?,
         "comment": user.can(CommentPolicy::create, &issue).await?,
     });
@@ -140,10 +141,17 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
                 "status": issue.status,
                 "reporter": issue.reporter.name,
                 "assignee": issue.assignee.as_ref().map(|assignee| &assignee.name),
+                "assignee_id": issue.assignee_id,
                 "created_at": issue.created_at,
                 "updated_at": issue.updated_at,
             }),
             moves => issue.moves_for(&user).await?,
+            // Only people who may reassign the issue pick from the list.
+            assignees => if can_update { assignees(&project).await? } else { Vec::new() },
+            neighbours => json!({
+                "previous": neighbour(&issue, Issue::number.lt(issue.number), Issue::number.desc()).await?,
+                "next": neighbour(&issue, Issue::number.gt(issue.number), Issue::number.asc()).await?,
+            }),
             manages => user.can(ProjectPolicy::update, &project).await?,
             activity => Activity::for_issue(&issue, &user, &mut comment_files).await?,
             attachments,
@@ -190,11 +198,7 @@ pub async fn update(
         .with("issue", format!("{}-{}", project.key, issue.number))
         .flash()?;
 
-    if issue.assignee_id != before.assignee_id {
-        IssueUpdate::new(&project, &issue, &user, NotificationKind::Assigned)?
-            .queue_for([issue.assignee_id])
-            .await?;
-    }
+    tell_new_assignee(&project, &before, &issue, &user).await?;
 
     Ok(redirect!(show, &project, &issue))
 }
@@ -218,8 +222,39 @@ pub async fn destroy(
     Ok(redirect!(projects::show, &project))
 }
 
+/// Lets the person the issue now belongs to know, when it changed hands.
+pub(crate) async fn tell_new_assignee(
+    project: &Project,
+    before: &Issue,
+    after: &Issue,
+    user: &User,
+) -> laravel::Result<()> {
+    if after.assignee_id != before.assignee_id {
+        IssueUpdate::new(project, after, user, NotificationKind::Assigned)?
+            .queue_for([after.assignee_id])
+            .await?;
+    }
+
+    Ok(())
+}
+
+/// The issue just before or after this one in its project, for stepping through them.
+async fn neighbour(
+    issue: &Issue,
+    side: laravel::db::Condition,
+    order: laravel::db::Order,
+) -> laravel::Result<Option<serde_json::Value>> {
+    let found = Issue::query()
+        .filter(Issue::project_id.eq(issue.project_id) & side)
+        .order_by(order)
+        .first()
+        .await?;
+
+    Ok(found.map(|issue| json!({ "number": issue.number, "title": issue.title })))
+}
+
 /// Writes one history entry for each field the edit changed.
-async fn record_changes(before: &Issue, after: &Issue, user: &User) -> laravel::Result<()> {
+pub(crate) async fn record_changes(before: &Issue, after: &Issue, user: &User) -> laravel::Result<()> {
     let mut changes: Vec<(&str, Option<String>, Option<String>)> = Vec::new();
 
     if before.title != after.title {
@@ -290,7 +325,7 @@ async fn assignees(project: &Project) -> laravel::Result<Vec<Assignee>> {
     Ok(assignees)
 }
 
-async fn ensure_assignable(project: &Project, assignee: Option<i64>) -> laravel::Result<()> {
+pub(crate) async fn ensure_assignable(project: &Project, assignee: Option<i64>) -> laravel::Result<()> {
     let Some(assignee) = assignee else {
         return Ok(());
     };

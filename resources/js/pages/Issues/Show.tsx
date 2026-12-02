@@ -1,16 +1,19 @@
-import { Link } from '@inertiajs/react';
-import { Pencil, Trash2 } from 'lucide-react';
+import { Link, router } from '@inertiajs/react';
+import { ChevronLeft, ChevronRight, Pencil, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import AttachmentList from '../../components/AttachmentList';
 import ConfirmAction from '../../components/ConfirmAction';
+import CopyButton from '../../components/CopyButton';
 import Avatar from '../../components/Avatar';
 import { CategoryIcon, PriorityIcon, SeverityDot, StatusBadge } from '../../components/IssueBadges';
 import IssueActivity from '../../components/IssueActivity';
+import { useAssigneeOptions } from '../../components/IssueForm';
 import IssueWorkflow from '../../components/IssueWorkflow';
 import KeyBadge from '../../components/KeyBadge';
 import { LinkChip, linksIn } from '../../components/LinkedText';
 import Markdown from '../../components/Markdown';
 import PageHeader from '../../components/PageHeader';
+import Select from '../../components/Select';
 import AppLayout from '../../layouts/AppLayout';
 import { useDates } from '../../lib/dates';
 import { useTrans } from '../../lib/i18n';
@@ -19,7 +22,7 @@ import { useLabels } from '../../lib/labels';
 import { useSentence } from '../../lib/sentence';
 import { ui } from '../../lib/ui';
 import type { AttachmentFile } from '../../types/attachment';
-import type { Activity, IssueDetail, Status } from '../../types/issue';
+import type { Activity, Assignee, IssueDetail, Neighbour, Status } from '../../types/issue';
 import type { Project } from '../../types/project';
 
 interface Props {
@@ -27,16 +30,30 @@ interface Props {
     manages: boolean;
     issue: IssueDetail;
     moves: Status[];
+    /** Who the issue can go to; empty when the viewer may not reassign it. */
+    assignees: Assignee[];
+    neighbours: { previous: Neighbour | null; next: Neighbour | null };
     activity: Activity[];
     attachments: AttachmentFile[];
     can: { update: boolean; delete: boolean; comment: boolean };
 }
 
-export default function Show({ project, manages, issue, moves, activity, attachments, can }: Props) {
+export default function Show({
+    project,
+    manages,
+    issue,
+    moves,
+    assignees,
+    neighbours,
+    activity,
+    attachments,
+    can,
+}: Props) {
     const t = useTrans();
     const tabs = useProjectTabs(project, manages, 'issues');
     const labels = useLabels();
     const url = `/projects/${project.key}/issues/${issue.number}`;
+    const assigneeOptions = useAssigneeOptions(assignees);
 
     const { full, ago } = useDates();
     const sentence = useSentence();
@@ -79,7 +96,28 @@ export default function Show({ project, manages, issue, moves, activity, attachm
                 {labels.category(issue.category)}
             </span>,
         ],
-        [t('Assignee'), person(issue.assignee)],
+        [
+            t('Assignee'),
+            can.update ? (
+                <Select
+                    label={t('Assignee')}
+                    size="small"
+                    align="end"
+                    value={String(issue.assignee_id ?? '')}
+                    onChange={(value) =>
+                        router.put(
+                            `${url}/assignee`,
+                            { assignee_id: value === '' ? null : Number(value) },
+                            { preserveScroll: true },
+                        )
+                    }
+                    options={assigneeOptions}
+                    className="w-48"
+                />
+            ) : (
+                person(issue.assignee)
+            ),
+        ],
         [t('Reporter'), person(issue.reporter)],
         [t('Created'), when(issue.created_at)],
         [t('Updated'), when(issue.updated_at)],
@@ -99,7 +137,10 @@ export default function Show({ project, manages, issue, moves, activity, attachm
                 title={issue.title}
                 eyebrow={
                     <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-neutral-500">
-                        <KeyBadge>{issue.reference}</KeyBadge>
+                        <span className="inline-flex items-center gap-1">
+                            <KeyBadge>{issue.reference}</KeyBadge>
+                            <CopyButton text={`${window.location.origin}${url}`} label={t('Copy link')} />
+                        </span>
                         <span>
                             {sentence(':name reported this issue', issue.reporter)} · {when(issue.created_at)}
                         </span>
@@ -107,6 +148,33 @@ export default function Show({ project, manages, issue, moves, activity, attachm
                 }
                 actions={
                     <>
+                        <nav aria-label={t('Other issues')} className="flex">
+                            {[
+                                { neighbour: neighbours.previous, label: t('Previous issue'), Icon: ChevronLeft },
+                                { neighbour: neighbours.next, label: t('Next issue'), Icon: ChevronRight },
+                            ].map(({ neighbour, label, Icon }, index) => {
+                                const edge = index === 0 ? 'rounded-r-none' : '-ml-px rounded-l-none';
+                                return neighbour ? (
+                                    <Link
+                                        key={label}
+                                        href={`/projects/${project.key}/issues/${neighbour.number}`}
+                                        title={`${label}: ${project.key}-${neighbour.number} · ${neighbour.title}`}
+                                        aria-label={label}
+                                        className={`${ui.iconButton} ${edge}`}
+                                    >
+                                        <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                                    </Link>
+                                ) : (
+                                    <span
+                                        key={label}
+                                        aria-hidden
+                                        className={`${ui.iconButton} ${edge} cursor-default text-neutral-300 hover:border-neutral-200 hover:text-neutral-300`}
+                                    >
+                                        <Icon className="size-[18px]" strokeWidth={1.75} />
+                                    </span>
+                                );
+                            })}
+                        </nav>
                         {can.delete && (
                             <ConfirmAction
                                 href={url}

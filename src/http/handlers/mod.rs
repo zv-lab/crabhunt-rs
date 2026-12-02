@@ -1,6 +1,7 @@
 pub mod attachments;
 pub mod comments;
 pub mod dashboard;
+pub mod issue_assignees;
 pub mod issues;
 pub mod locale;
 pub mod manage_users;

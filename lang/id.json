@@ -422,5 +422,14 @@
     "Most open issues": "Issue terbuka terbanyak",
     "No issues yet": "Belum ada issue",
     "Recently active": "Terakhir aktif",
-    "Sort projects": "Urutkan proyek"
+    "Sort projects": "Urutkan proyek",
+    "Copied": "Tersalin",
+    "Copy link": "Salin tautan",
+    "Next issue": "Issue berikutnya",
+    "Other issues": "Issue lain",
+    "Previous issue": "Issue sebelumnya",
+    "1 comment": "1 komentar",
+    ":count comments": ":count komentar",
+    "Assignee changed": "Penanggung jawab diganti",
+    "Assignee removed": "Penanggung jawab dilepas"
 }

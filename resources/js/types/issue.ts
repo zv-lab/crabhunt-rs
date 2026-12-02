@@ -39,7 +39,14 @@ export interface IssueDetail extends Omit<IssueSummary, 'assignee'> {
     description: string | null;
     reporter: string;
     assignee: string | null;
+    assignee_id: number | null;
     created_at: string;
+}
+
+/** The issue before or after another one in the same project. */
+export interface Neighbour {
+    number: number;
+    title: string;
 }
 
 interface Entry {
