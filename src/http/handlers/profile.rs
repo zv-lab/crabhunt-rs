@@ -1,6 +1,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::update;
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use serde_json::json;
 
 use crate::http::toast::Toast;
@@ -37,7 +38,16 @@ pub async fn update(
     Authenticated(mut user): Authenticated<User>,
     Valid(form): Valid<ProfileDetails>,
 ) -> laravel::Result<Redirect> {
+    let email_changed = form.email != user.email;
     update!(user { ..form }).await?;
+    // Nobody has shown they own the new address yet, so single sign-on must not trust it: an
+    // unverified account loses its password before an identity provider may link to it.
+    if email_changed {
+        update!(user {
+            email_verified_at: None::<Timestamp>
+        })
+        .await?;
+    }
     Toast::success("Profile saved").flash()?;
 
     Ok(redirect!(edit))

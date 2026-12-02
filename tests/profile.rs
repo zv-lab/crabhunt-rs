@@ -40,6 +40,14 @@ async fn users_can_change_their_name_and_email(app: Application) -> laravel::Res
     let user = User::find_or_fail(user.id).await?;
     assert_eq!(user.name, "Ani Lestari");
     assert_eq!(user.email, "ani@example.com");
+    assert!(user.email_verified_at.is_none(), "a new address is not verified yet");
+
+    app.put("/profile")
+        .acting_as(&user)
+        .form([("name", "Ani"), ("email", "ani@example.com")])
+        .await
+        .assert_redirect_to("/profile");
+    assert_eq!(User::find_or_fail(user.id).await?.name, "Ani");
 
     Ok(())
 }
