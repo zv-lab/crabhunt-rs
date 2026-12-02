@@ -357,5 +357,6 @@
     "Leave": "Keluar",
     "A project needs at least one manager.": "Proyek harus punya setidaknya satu manajer.",
     "You left the project": "Anda keluar dari proyek",
-    ":project is no longer in your projects.": ":project tidak lagi ada di daftar proyek Anda."
+    ":project is no longer in your projects.": ":project tidak lagi ada di daftar proyek Anda.",
+    "You're all caught up.": "Semua sudah terbaca."
 }

@@ -205,7 +205,10 @@ async fn the_project_page_counts_and_filters_issues(app: Application) -> laravel
         .await
         .assert_inertia()
         .component("Projects/Show")
-        .equals("stats", json!({ "total": 4, "new": 1, "inProgress": 1, "done": 2 }))
+        .equals(
+            "stats",
+            json!({ "total": 4, "mine": 1, "new": 1, "inProgress": 1, "resolved": 1, "closed": 1 }),
+        )
         .has_count("issues.data", 4)
         .equals("issues.data.0.reference", "CRAB-4")
         .equals("issues.data.0.assignee", developer.name.as_str());
