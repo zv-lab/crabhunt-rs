@@ -2,16 +2,30 @@ use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::validation::InvalidInput;
 use lavacrab_pluginkit::{PluginKit, Problem};
+use lavacrab_pluginkit_wasm::{WIT_PACKAGE, WasmHost};
+use serde_json::json;
 
 use crate::http::toast::Toast;
 use crate::models::{User, UserPolicy};
 
-pub async fn index(Authenticated(admin): Authenticated<User>, kit: Inject<PluginKit>) -> laravel::Result<Page> {
+pub async fn index(
+    Authenticated(admin): Authenticated<User>,
+    kit: Inject<PluginKit>,
+    wasm: Inject<WasmHost>,
+) -> laravel::Result<Page> {
     admin.authorize(UserPolicy::manage, ()).await?;
 
     Ok(inertia::render(
         "Manage/Plugins",
-        props! { plugins => kit.list().await? },
+        props! {
+            plugins => kit.list().await?,
+            engine => json!({
+                "version": lavacrab_pluginkit::VERSION,
+                "wasm_version": lavacrab_pluginkit_wasm::VERSION,
+                "contract": WIT_PACKAGE,
+                "sandbox": wasm.sandbox(),
+            }),
+        },
     ))
 }
 

@@ -5,7 +5,7 @@ export interface PluginSetting {
     key: string;
     label: string;
     help: string | null;
-    kind: 'text' | 'textarea' | 'url' | 'toggle' | 'select';
+    kind: 'text' | 'textarea' | 'url' | 'toggle' | 'select' | 'datetime';
     options?: { value: string; label: string }[];
     required: boolean;
     max: number | null;
@@ -37,8 +37,20 @@ export interface Plugin {
 /** The banner the Announcements plugin shares while it is on. */
 export interface Announcement {
     id: string;
+    headline: string | null;
     message: string;
     tone: 'info' | 'success' | 'warning' | 'danger';
     link: { text: string; url: string } | null;
     dismissible: boolean;
+    /** When a scheduled announcement comes down, as an RFC 3339 timestamp. */
+    ends_at: string | null;
+}
+
+/** The plugin engine CrabHunt runs on: LavaCrab PluginKit and its WebAssembly sandbox. */
+export interface PluginEngine {
+    version: string;
+    wasm_version: string;
+    /** The WIT package uploaded plugins are built against, such as `lavacrab:plugin@0.1.0`. */
+    contract: string;
+    sandbox: { memory: number; timeout_ms: number; upload: number; share_for_ms: number };
 }

@@ -64,7 +64,8 @@ pub async fn store(
             .moved_to(form.status)
             .queue_for([Some(issue.reporter_id), issue.assignee_id])
             .await?;
-        IssueEvent::new(&project, &issue, &user)?
+        IssueEvent::new(&project, &issue, &user)
+            .await?
             .moved_from(from)
             .announce("issue.moved")
             .await?;

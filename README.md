@@ -24,6 +24,15 @@ npm run dev                   # server, queue worker, and Vite: http://localhost
 
 The setup wizard's last step offers two demo projects built from public issues and pull requests on [laravel/rust-framework](https://github.com/laravel/rust-framework) and [laravel/rust](https://github.com/laravel/rust), each linking back to GitHub. The people who opened them appear under the names they use on GitHub, with `example.com` addresses and no password, so nobody can sign in as them and no email reaches them. Add the same projects later with `cargo run -- db:seed demo`; `just fresh --seed` includes them, managed by the test user. The snapshot lives in [`database/seeders/demo.json`](database/seeders/demo.json).
 
+## Plugins
+
+Administrators install, configure and turn plugins on and off in **Manage → Plugins**. The plugin engine is [LavaCrab PluginKit](../lavacrab-pluginkit/README.md), which runs two kinds:
+
+- **Built in**: Rust types compiled into CrabHunt, in [`src/plugins`](src/plugins). [Announcements](src/plugins/announcements.rs) puts a scheduled banner on every page.
+- **Uploaded**: WebAssembly components added from the page without a deploy. Each call runs in a sandbox that reaches only the permissions the administrator approved when installing it. CrabHunt offers them the `issue.created`, `issue.moved` and `issue.commented` events and the `issues.comment` action, declared in [`src/plugins/wasm.rs`](src/plugins/wasm.rs); events reach them through the queue.
+
+[`plugins/welcome`](plugins/welcome) is a complete uploaded plugin, written with the Rust SDK: it thanks people when they report an issue and again when it's resolved.
+
 ## Development
 
 Run `just` to list every recipe. The common ones:

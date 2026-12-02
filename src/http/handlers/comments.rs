@@ -69,7 +69,8 @@ pub async fn store(
                 .filter(|id| id.is_none_or(|id| !mentioned.contains(&id))),
         )
         .await?;
-    IssueEvent::new(&project, &issue, &user)?
+    IssueEvent::new(&project, &issue, &user)
+        .await?
         .with_comment(&comment)
         .announce("issue.commented")
         .await?;

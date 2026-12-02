@@ -4,7 +4,10 @@ import {
     Blocks,
     Download,
     FileUp,
+    HandHeart,
     Megaphone,
+    Package,
+    Puzzle,
     Settings2,
     ShieldCheck,
     Trash2,
@@ -12,7 +15,8 @@ import {
     Upload,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { useState } from 'react';
+import { type DragEvent, type ReactNode, useRef, useState } from 'react';
+import { AnnouncementBar } from '../../components/AnnouncementBanner';
 import ConfirmAction from '../../components/ConfirmAction';
 import FilterTabs from '../../components/FilterTabs';
 import ManageHeader from '../../components/ManageHeader';
@@ -21,7 +25,7 @@ import Switch from '../../components/Switch';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { ui } from '../../lib/ui';
-import type { Plugin, PluginStatus } from '../../types/plugin';
+import type { Announcement, Plugin, PluginEngine, PluginStatus } from '../../types/plugin';
 
 type Filter = 'all' | 'installed' | 'available';
 
@@ -31,10 +35,32 @@ const matches: Record<Filter, (plugin: Plugin) => boolean> = {
     available: (plugin) => plugin.status === 'available',
 };
 
-/** Icons for the plugins CrabHunt ships; any other plugin gets the generic one. */
+/** Icons for the plugins CrabHunt ships with or as examples; any other plugin gets the generic one. */
 const icons: Record<string, LucideIcon> = {
     announcements: Megaphone,
+    welcome: HandHeart,
 };
+
+/** Plugins whose settings form shows what the settings will look like. */
+const previews: Record<string, (values: Plugin['values'], t: ReturnType<typeof useTrans>) => ReactNode> = {
+    announcements: (values, t) => (
+        <AnnouncementBar
+            announcement={{
+                id: 'preview',
+                headline: String(values.headline ?? '') || null,
+                message: String(values.message ?? '') || t('Your message shows here.'),
+                tone: (String(values.tone ?? '') || 'info') as Announcement['tone'],
+                link: values.link_url ? { text: String(values.link_text ?? ''), url: String(values.link_url) } : null,
+                dismissible: false,
+                ends_at: String(values.ends_at ?? '') || null,
+            }}
+        />
+    ),
+};
+
+function megabytes(bytes: number) {
+    return `${Math.round((bytes / 1024 / 1024) * 10) / 10} MiB`;
+}
 
 function StatusPill({ status }: { status: PluginStatus }) {
     const t = useTrans();
@@ -55,6 +81,26 @@ function StatusPill({ status }: { status: PluginStatus }) {
     );
 }
 
+/** Whether a plugin is compiled into CrabHunt or was uploaded to run in the sandbox. */
+function SourceBadge({ source }: { source: string }) {
+    const t = useTrans();
+    const uploaded = source === 'wasm';
+    const Icon = uploaded ? FileUp : Package;
+
+    return (
+        <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ${
+                uploaded
+                    ? 'bg-brand-50 text-brand-700 ring-brand-100'
+                    : 'bg-neutral-50 text-neutral-600 ring-neutral-200'
+            }`}
+        >
+            <Icon className="size-3" aria-hidden />
+            {uploaded ? t('Uploaded') : t('Built in')}
+        </span>
+    );
+}
+
 /** What a plugin may do, as CrabHunt describes each permission. */
 function Permissions({ plugin }: { plugin: Plugin }) {
     const t = useTrans();
@@ -71,9 +117,22 @@ function Permissions({ plugin }: { plugin: Plugin }) {
     );
 }
 
-function UploadPlugin() {
+function UploadPlugin({ limit }: { limit: number }) {
     const t = useTrans();
-    const [chosen, setChosen] = useState<string | null>(null);
+    const input = useRef<HTMLInputElement>(null);
+    const [chosen, setChosen] = useState<File | null>(null);
+    const [dragging, setDragging] = useState(false);
+
+    const drop = (event: DragEvent) => {
+        event.preventDefault();
+        setDragging(false);
+        const file = event.dataTransfer.files[0];
+        if (!file || !input.current) return;
+        const files = new DataTransfer();
+        files.items.add(file);
+        input.current.files = files.files;
+        setChosen(file);
+    };
 
     return (
         <Form
@@ -82,19 +141,38 @@ function UploadPlugin() {
             options={{ preserveScroll: true }}
             resetOnSuccess
             onSuccess={() => setChosen(null)}
-            className={`${ui.card} flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6`}
         >
             {({ errors, processing }) => (
-                <>
-                    <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-neutral-50 text-neutral-500 ring-1 ring-neutral-200">
+                <div
+                    onDragOver={(event) => {
+                        event.preventDefault();
+                        setDragging(true);
+                    }}
+                    onDragLeave={() => setDragging(false)}
+                    onDrop={drop}
+                    className={`flex flex-col gap-4 rounded-2xl border-2 border-dashed p-5 transition sm:flex-row sm:items-center sm:p-6 ${
+                        dragging ? 'border-brand-400 bg-brand-50/60' : 'border-neutral-300 bg-white'
+                    }`}
+                >
+                    <span
+                        className={`grid size-12 shrink-0 place-items-center rounded-xl ring-1 transition ${
+                            dragging || chosen
+                                ? 'bg-brand-50 text-brand-600 ring-brand-100'
+                                : 'bg-neutral-50 text-neutral-500 ring-neutral-200'
+                        }`}
+                    >
                         <FileUp className="size-6" strokeWidth={1.75} aria-hidden />
                     </span>
                     <div className="min-w-0 flex-1">
-                        <h2 className="font-semibold text-neutral-950">{t('Upload a plugin')}</h2>
+                        <h2 className="font-semibold text-neutral-950">
+                            {chosen ? chosen.name : t('Upload a plugin')}
+                        </h2>
                         <p className="mt-1 max-w-2xl text-sm leading-relaxed text-neutral-600">
-                            {t(
-                                'Plugins built as WebAssembly run in a sandbox and reach only what you allow when installing them.',
-                            )}
+                            {chosen
+                                ? t(':size, ready to upload. You review what it may do before installing it.', {
+                                      size: megabytes(chosen.size),
+                                  })
+                                : t('Drop a .wasm file here, or choose one. Up to :size.', { size: megabytes(limit) })}
                         </p>
                         {errors.module && <p className={`mt-2 ${ui.error}`}>{errors.module}</p>}
                     </div>
@@ -103,23 +181,99 @@ function UploadPlugin() {
                             className={`${ui.smallButton} cursor-pointer focus-within:ring-2 focus-within:ring-brand-500`}
                         >
                             <input
+                                ref={input}
                                 type="file"
                                 name="module"
                                 accept=".wasm,application/wasm"
                                 required
-                                onChange={(event) => setChosen(event.target.files?.[0]?.name ?? null)}
+                                onChange={(event) => setChosen(event.target.files?.[0] ?? null)}
                                 className="sr-only"
                             />
-                            <span className="max-w-48 truncate">{chosen ?? t('Choose a .wasm file')}</span>
+                            {chosen ? t('Choose another') : t('Choose a file')}
                         </label>
                         <button type="submit" disabled={processing || !chosen} className={`${ui.primaryButton} h-9`}>
                             <Upload className="size-4" aria-hidden />
                             {t('Upload')}
                         </button>
                     </div>
-                </>
+                </div>
             )}
         </Form>
+    );
+}
+
+/** What runs CrabHunt's plugins, and the limits uploaded ones live within. */
+function EngineCard({ engine }: { engine: PluginEngine }) {
+    const t = useTrans();
+    const facts: [string, ReactNode][] = [
+        [t('PluginKit'), `v${engine.version}`],
+        [t('WebAssembly host'), `v${engine.wasm_version}`],
+        [
+            t('Plugin contract'),
+            <code key="contract" className="text-xs">
+                {engine.contract}
+            </code>,
+        ],
+        [t('Memory per call'), megabytes(engine.sandbox.memory)],
+        [t('Time per call'), t(':seconds s', { seconds: String(engine.sandbox.timeout_ms / 1000) })],
+        [t('Largest upload'), megabytes(engine.sandbox.upload)],
+    ];
+
+    return (
+        <aside className={`${ui.card} overflow-hidden xl:sticky xl:top-6`} aria-labelledby="plugin-engine">
+            <div className="border-b border-neutral-100 bg-gradient-to-br from-brand-50 to-white p-5">
+                <div className="flex items-center gap-3">
+                    <span className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white shadow-sm">
+                        <Puzzle className="size-5" strokeWidth={1.75} aria-hidden />
+                    </span>
+                    <div>
+                        <p className="text-xs font-medium text-brand-700">{t('Plugin engine')}</p>
+                        <h2 id="plugin-engine" className="font-semibold text-neutral-950">
+                            LavaCrab PluginKit
+                        </h2>
+                    </div>
+                </div>
+                <p className="mt-3 text-sm leading-relaxed text-neutral-600">
+                    {t(
+                        'CrabHunt runs its plugins on LavaCrab PluginKit, a plugin system for Laravel for Rust apps that keeps track of what is installed, on and configured.',
+                    )}
+                </p>
+            </div>
+
+            <div className="flex flex-col gap-4 p-5">
+                <div className="flex gap-3">
+                    <Package className="mt-0.5 size-4 shrink-0 text-neutral-500" aria-hidden />
+                    <p className="text-sm leading-relaxed text-neutral-600">
+                        <strong className="block font-medium text-neutral-900">{t('Built in')}</strong>
+                        {t('Compiled into CrabHunt, so they arrive with each new release.')}
+                    </p>
+                </div>
+                <div className="flex gap-3">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand-600" aria-hidden />
+                    <p className="text-sm leading-relaxed text-neutral-600">
+                        <strong className="block font-medium text-neutral-900">{t('Uploaded')}</strong>
+                        {t(
+                            'WebAssembly you upload here. Every call runs in a fresh sandbox that reaches only what you approved.',
+                        )}
+                    </p>
+                </div>
+
+                <dl className="flex flex-col divide-y divide-neutral-100 rounded-xl bg-neutral-50 px-4 text-sm ring-1 ring-neutral-100">
+                    {facts.map(([label, value]) => (
+                        <div key={label} className="flex items-baseline justify-between gap-4 py-2">
+                            <dt className="whitespace-nowrap text-neutral-500">{label}</dt>
+                            <dd className="truncate font-medium text-neutral-900 tabular-nums">{value}</dd>
+                        </div>
+                    ))}
+                </dl>
+
+                <p className="text-[13px] leading-relaxed text-neutral-500">
+                    {t(
+                        'Write your own in Rust with lavacrab-plugin-sdk, or in any language that builds WebAssembly components. The Welcome plugin in plugins/welcome is a complete example.',
+                    )}
+                </p>
+            </div>
+        </aside>
     );
 }
 
@@ -131,6 +285,7 @@ function PluginCard({ plugin, names }: { plugin: Plugin; names: Record<string, s
     const Icon = icons[plugin.key] ?? Blocks;
     const installed = plugin.status !== 'available';
     const uploaded = plugin.source === 'wasm';
+    const preview = previews[plugin.key];
     const nameOf = (key: string) => names[key] ?? key;
     const act = (method: 'post' | 'delete', path: string) => {
         setActed(true);
@@ -155,11 +310,7 @@ function PluginCard({ plugin, names }: { plugin: Plugin; names: Record<string, s
                         <h2 className="font-semibold text-neutral-950">{t(plugin.name)}</h2>
                         <span className="font-mono text-xs text-neutral-500">v{plugin.version}</span>
                         <StatusPill status={plugin.status} />
-                        {uploaded && (
-                            <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 ring-1 ring-brand-100">
-                                {t('Uploaded')}
-                            </span>
-                        )}
+                        <SourceBadge source={plugin.source} />
                     </div>
                     <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-neutral-600">
                         {t(plugin.description)}
@@ -288,14 +439,18 @@ function PluginCard({ plugin, names }: { plugin: Plugin; names: Record<string, s
 
             {installed && configuring && (
                 <div className="border-t border-neutral-100 bg-neutral-50/60 p-5 sm:p-6">
-                    <PluginSettingsForm plugin={plugin} onDone={() => setConfiguring(false)} />
+                    <PluginSettingsForm
+                        plugin={plugin}
+                        onDone={() => setConfiguring(false)}
+                        preview={preview && ((values) => preview(values, t))}
+                    />
                 </div>
             )}
         </li>
     );
 }
 
-export default function Plugins({ plugins }: { plugins: Plugin[] }) {
+export default function Plugins({ plugins, engine }: { plugins: Plugin[]; engine: PluginEngine }) {
     const t = useTrans();
     const [shown, setShown] = useState<Filter>('all');
     const names = Object.fromEntries(plugins.map((plugin) => [plugin.key, t(plugin.name)]));
@@ -313,38 +468,42 @@ export default function Plugins({ plugins }: { plugins: Plugin[] }) {
                 </p>
             </ManageHeader>
 
-            <div className="flex flex-col gap-6 px-4 py-8 sm:px-6 lg:px-10">
-                <UploadPlugin />
+            <div className="grid items-start gap-6 px-4 py-8 sm:px-6 lg:px-10 xl:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="flex min-w-0 flex-col gap-6">
+                    <UploadPlugin limit={engine.sandbox.upload} />
 
-                <FilterTabs
-                    label={t('Filter plugins')}
-                    tabs={(
-                        [
-                            ['all', t('All')],
-                            ['installed', t('Installed')],
-                            ['available', t('Available')],
-                        ] as const
-                    ).map(([value, label]) => ({ value, label, count: plugins.filter(matches[value]).length }))}
-                    value={shown}
-                    onChange={setShown}
-                />
+                    <FilterTabs
+                        label={t('Filter plugins')}
+                        tabs={(
+                            [
+                                ['all', t('All')],
+                                ['installed', t('Installed')],
+                                ['available', t('Available')],
+                            ] as const
+                        ).map(([value, label]) => ({ value, label, count: plugins.filter(matches[value]).length }))}
+                        value={shown}
+                        onChange={setShown}
+                    />
 
-                {visible.length === 0 ? (
-                    <div className={`${ui.card} flex flex-col items-center gap-3 px-6 py-14 text-center`}>
-                        <Blocks className="size-9 text-neutral-300" aria-hidden />
-                        <p className="text-neutral-600">
-                            {shown === 'installed'
-                                ? t('No plugins are installed yet.')
-                                : t('Every plugin is installed.')}
-                        </p>
-                    </div>
-                ) : (
-                    <ul className="flex flex-col gap-4">
-                        {visible.map((plugin) => (
-                            <PluginCard key={plugin.key} plugin={plugin} names={names} />
-                        ))}
-                    </ul>
-                )}
+                    {visible.length === 0 ? (
+                        <div className={`${ui.card} flex flex-col items-center gap-3 px-6 py-14 text-center`}>
+                            <Blocks className="size-9 text-neutral-300" aria-hidden />
+                            <p className="text-neutral-600">
+                                {shown === 'installed'
+                                    ? t('No plugins are installed yet.')
+                                    : t('Every plugin is installed.')}
+                            </p>
+                        </div>
+                    ) : (
+                        <ul className="flex flex-col gap-4">
+                            {visible.map((plugin) => (
+                                <PluginCard key={plugin.key} plugin={plugin} names={names} />
+                            ))}
+                        </ul>
+                    )}
+                </div>
+
+                <EngineCard engine={engine} />
             </div>
         </AppLayout>
     );

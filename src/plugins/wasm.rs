@@ -37,14 +37,29 @@ pub fn host() -> WasmHost {
 pub struct IssueEvent {
     project: ProjectSummary,
     issue: IssueSummary,
-    /// The name of the person who acted.
-    actor: String,
+    /// The person who acted.
+    actor: Person,
     /// The status the issue left, for `issue.moved`.
     #[serde(skip_serializing_if = "Option::is_none")]
     from: Option<Status>,
     /// The new comment, for `issue.commented`.
     #[serde(skip_serializing_if = "Option::is_none")]
     comment: Option<CommentSummary>,
+}
+
+#[derive(Debug, Serialize)]
+struct Person {
+    id: i64,
+    name: String,
+}
+
+impl From<&User> for Person {
+    fn from(user: &User) -> Self {
+        Self {
+            id: user.id,
+            name: user.name.clone(),
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -65,6 +80,8 @@ struct IssueSummary {
     priority: Priority,
     severity: Severity,
     status: Status,
+    /// Who reported it, unless their account was deleted.
+    reporter: Option<Person>,
     url: String,
 }
 
@@ -75,7 +92,13 @@ struct CommentSummary {
 }
 
 impl IssueEvent {
-    pub fn new(project: &Project, issue: &Issue, actor: &User) -> laravel::Result<Self> {
+    pub async fn new(project: &Project, issue: &Issue, actor: &User) -> laravel::Result<Self> {
+        let reporter = if issue.reporter_id == actor.id {
+            Some(Person::from(actor))
+        } else {
+            User::find(issue.reporter_id).await?.as_ref().map(Person::from)
+        };
+
         Ok(Self {
             project: ProjectSummary {
                 key: project.key.clone(),
@@ -91,9 +114,10 @@ impl IssueEvent {
                 priority: issue.priority,
                 severity: issue.severity,
                 status: issue.status,
+                reporter,
                 url: route!(issues::show, project, issue)?,
             },
-            actor: actor.name.clone(),
+            actor: Person::from(actor),
             from: None,
             comment: None,
         })

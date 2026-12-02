@@ -116,7 +116,8 @@ pub async fn store(
         issue.description.as_deref().unwrap_or_default(),
     )
     .await?;
-    IssueEvent::new(&project, &issue, &user)?
+    IssueEvent::new(&project, &issue, &user)
+        .await?
         .announce("issue.created")
         .await?;
 

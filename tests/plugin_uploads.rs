@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::process::Command;
 use std::sync::OnceLock;
 
-use app::models::{Comment, Issue, Project, ProjectMember, Role, User};
-use app::plugins::wasm::DeliverPluginEvent;
+use app::models::{Comment, Issue, Project, ProjectMember, Role, Status, User};
+use app::plugins::wasm::{DeliverPluginEvent, IssueEvent};
 use laravel::http::client::Attachment as Upload;
 use laravel::model::create;
 use laravel::queue;
@@ -92,7 +92,9 @@ async fn uploaded_plugins_list_what_they_may_do(app: Application) -> laravel::Re
         .equals("plugins.1.source", "wasm")
         .equals("plugins.1.status", "available")
         .equals("plugins.1.permissions.0.key", "issues.comment")
-        .equals("plugins.1.permissions.1.key", "event:issue.created");
+        .equals("plugins.1.permissions.1.key", "storage")
+        .equals("plugins.1.permissions.2.key", "event:issue.created")
+        .equals("plugins.1.permissions.3.key", "event:issue.moved");
 
     app.delete("/manage/plugins/welcome/upload")
         .acting_as(&admin)
@@ -165,42 +167,86 @@ async fn events_are_queued_only_when_a_plugin_listens(app: Application) -> larav
 
     queue.assert_pushed_times::<DeliverPluginEvent>(1);
     queue.assert_pushed_where::<DeliverPluginEvent>(|job| {
-        job.event == "issue.created" && job.payload["issue"]["reference"] == "CRAB-2" && job.payload["actor"] == "Ada"
+        job.event == "issue.created"
+            && job.payload["issue"]["reference"] == "CRAB-2"
+            && job.payload["actor"]["name"] == "Ada"
+            && job.payload["issue"]["reporter"]["name"] == "Ada"
     });
 
     Ok(())
 }
 
-#[laravel::test]
-async fn the_welcome_plugin_comments_on_new_issues(app: Application) -> laravel::Result<()> {
+/// Installs the Welcome plugin with `settings`.
+async fn install_welcome(app: &Application, settings: &[(&str, &str)]) -> laravel::Result<()> {
     let admin = User::factory().admin().create().await?;
-    upload(&app, &admin).await;
+    upload(app, &admin).await;
     app.post("/manage/plugins/welcome/installation")
         .acting_as(&admin)
         .await
         .assert_redirect();
     app.put("/manage/plugins/welcome/settings")
         .acting_as(&admin)
-        .form([("message", "Thanks :name, we're on :issue.")])
+        .form(settings.to_vec())
         .await
         .assert_redirect();
 
-    let project = create!(Project::factory() { key: "CRAB" }).await?;
-    let reporter = reporter_in(&project).await?;
-    let issue = create!(Issue::factory() { project_id: project.id, reporter_id: reporter.id, number: 7 }).await?;
-    let event = app::plugins::wasm::IssueEvent::new(&project, &issue, &reporter)?;
+    Ok(())
+}
+
+/// Hands `event` about `issue` to the plugins, as the queue worker would.
+async fn deliver(
+    event: &str,
+    project: &Project,
+    issue: &Issue,
+    actor: &User,
+    from: Option<Status>,
+) -> laravel::Result<()> {
+    let mut payload = IssueEvent::new(project, issue, actor).await?;
+    if let Some(status) = from {
+        payload = payload.moved_from(status);
+    }
 
     DeliverPluginEvent {
-        event: "issue.created".into(),
-        payload: serde_json::to_value(event)?,
+        event: event.into(),
+        payload: serde_json::to_value(payload)?,
     }
     .dispatch_sync()
+    .await
+}
+
+async fn plugin_comments(issue: &Issue) -> laravel::Result<Vec<String>> {
+    Comment::query()
+        .filter(Comment::issue_id.eq(issue.id) & Comment::plugin.eq("welcome"))
+        .pluck(Comment::body)
+        .await
+}
+
+#[laravel::test]
+async fn the_welcome_plugin_comments_on_new_issues(app: Application) -> laravel::Result<()> {
+    install_welcome(
+        &app,
+        &[
+            ("greeting", "Thanks :name, :issue is filed in :project: :title."),
+            ("thanks", "Done, :name."),
+        ],
+    )
     .await?;
+    let project = create!(Project::factory() { key: "CRAB", name: "Crab" }).await?;
+    let reporter = reporter_in(&project).await?;
+    let issue = create!(Issue::factory() {
+        project_id: project.id,
+        reporter_id: reporter.id,
+        number: 7,
+        title: "Checkout fails",
+    })
+    .await?;
+
+    deliver("issue.created", &project, &issue, &reporter, None).await?;
 
     let comment = Comment::first_where(Comment::issue_id.eq(issue.id))
         .await?
         .expect("the plugin commented");
-    assert_eq!(comment.body, "Thanks Ada, we're on CRAB-7.");
+    assert_eq!(comment.body, "Thanks Ada, CRAB-7 is filed in Crab: Checkout fails.");
     assert_eq!(comment.plugin.as_deref(), Some("welcome"));
     assert_eq!(comment.user_id, None);
 
@@ -210,6 +256,50 @@ async fn the_welcome_plugin_comments_on_new_issues(app: Application) -> laravel:
         .assert_inertia()
         .equals("activity.0.plugin", "Welcome")
         .equals("activity.0.user", serde_json::Value::Null);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_welcome_plugin_can_greet_only_first_reports(app: Application) -> laravel::Result<()> {
+    install_welcome(&app, &[("greeting", "Welcome, :name!"), ("first_reports_only", "true")]).await?;
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reporter = reporter_in(&project).await?;
+    let first = create!(Issue::factory() { project_id: project.id, reporter_id: reporter.id, number: 1 }).await?;
+    let second = create!(Issue::factory() { project_id: project.id, reporter_id: reporter.id, number: 2 }).await?;
+
+    deliver("issue.created", &project, &first, &reporter, None).await?;
+    deliver("issue.created", &project, &second, &reporter, None).await?;
+
+    assert_eq!(plugin_comments(&first).await?, ["Welcome, Ada!"]);
+    assert!(plugin_comments(&second).await?.is_empty());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_welcome_plugin_thanks_reporters_when_their_issue_is_resolved(app: Application) -> laravel::Result<()> {
+    install_welcome(
+        &app,
+        &[
+            ("greeting", "Hi"),
+            ("thank_when_resolved", "true"),
+            ("thanks", "Fixed, :name."),
+        ],
+    )
+    .await?;
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reporter = reporter_in(&project).await?;
+    let developer = User::factory().create().await?;
+    let mut issue = create!(Issue::factory() { project_id: project.id, reporter_id: reporter.id, number: 1 }).await?;
+
+    issue.status = Status::InProgress;
+    deliver("issue.moved", &project, &issue, &developer, Some(Status::New)).await?;
+    assert!(plugin_comments(&issue).await?.is_empty());
+
+    issue.status = Status::Resolved;
+    deliver("issue.moved", &project, &issue, &developer, Some(Status::InProgress)).await?;
+    assert_eq!(plugin_comments(&issue).await?, ["Fixed, Ada."]);
 
     Ok(())
 }
