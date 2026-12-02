@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 import { Pencil, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
+import AttachmentList from '../../components/AttachmentList';
 import Avatar from '../../components/Avatar';
 import { PriorityLabel, StatusBadge } from '../../components/IssueBadges';
 import IssueActivity from '../../components/IssueActivity';
@@ -11,6 +12,7 @@ import { useTrans } from '../../lib/i18n';
 import { useProjectTabs } from '../../lib/projects';
 import { useLabels } from '../../lib/labels';
 import { ui } from '../../lib/ui';
+import type { AttachmentFile } from '../../types/attachment';
 import type { Activity, IssueDetail, Status } from '../../types/issue';
 import type { Project } from '../../types/project';
 
@@ -20,10 +22,11 @@ interface Props {
     issue: IssueDetail;
     moves: Status[];
     activity: Activity[];
+    attachments: AttachmentFile[];
     can: { update: boolean; delete: boolean; comment: boolean };
 }
 
-export default function Show({ project, manages, issue, moves, activity, can }: Props) {
+export default function Show({ project, manages, issue, moves, activity, attachments, can }: Props) {
     const t = useTrans();
     const tabs = useProjectTabs(project, manages, 'issues');
     const labels = useLabels();
@@ -104,6 +107,14 @@ export default function Show({ project, manages, issue, moves, activity, can }: 
                             </p>
                         ) : (
                             <p className="mt-4 text-neutral-400">{t('No description.')}</p>
+                        )}
+                        {attachments.length > 0 && (
+                            <div className="mt-6 border-t border-neutral-100 pt-6">
+                                <h3 className="mb-3 text-[13px] font-semibold tracking-wider text-neutral-500 uppercase">
+                                    {t('Attachments')} · {attachments.length}
+                                </h3>
+                                <AttachmentList files={attachments} />
+                            </div>
                         )}
                     </section>
 

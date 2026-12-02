@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import AttachmentInput from '../../components/AttachmentInput';
 import IssueFields from '../../components/IssueFields';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -37,6 +38,10 @@ export default function Create({ project, manages, assignees }: Props) {
                     {({ errors, processing }) => (
                         <>
                             <IssueFields assignees={assignees} errors={errors} />
+                            <div className="flex flex-col gap-2">
+                                <span className={ui.label}>{t('Attachments')}</span>
+                                <AttachmentInput errors={errors} />
+                            </div>
                             <button type="submit" disabled={processing} className={`${ui.primaryButton} self-start`}>
                                 {t('Report issue')}
                             </button>

@@ -5,6 +5,8 @@ import { useTrans } from '../lib/i18n';
 import { useLabels } from '../lib/labels';
 import { ui } from '../lib/ui';
 import type { Activity, Category, Priority, Severity } from '../types/issue';
+import AttachmentInput from './AttachmentInput';
+import AttachmentList from './AttachmentList';
 import Avatar from './Avatar';
 
 interface Props {
@@ -20,6 +22,8 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
     const labels = useLabels();
     const { locale } = usePage().props;
     const [editing, setEditing] = useState<number | null>(null);
+    // Remounting the comment form after a post clears the files it holds.
+    const [posted, setPosted] = useState(0);
 
     const date = (value: string) =>
         new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -194,6 +198,11 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
                                         {entry.body}
                                     </p>
                                 )}
+                                {entry.attachments.length > 0 && (
+                                    <div className="px-4 pb-4">
+                                        <AttachmentList files={entry.attachments} />
+                                    </div>
+                                )}
                             </div>
                         </li>
                     );
@@ -202,9 +211,11 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
 
             {canComment && (
                 <Form
+                    key={posted}
                     action={`${url}/comments`}
                     method="post"
                     resetOnSuccess
+                    onSuccess={() => setPosted((count) => count + 1)}
                     options={{ preserveScroll: true }}
                     className="flex flex-col gap-3"
                 >
@@ -219,9 +230,18 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
                                 className={ui.textarea}
                             />
                             {errors.body && <span className={ui.error}>{errors.body}</span>}
-                            <button type="submit" disabled={processing} className={`${ui.primaryButton} self-end`}>
-                                {t('Comment')}
-                            </button>
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+                                <div className="min-w-0 flex-1">
+                                    <AttachmentInput errors={errors} compact />
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={processing}
+                                    className={`${ui.primaryButton} self-end sm:self-start`}
+                                >
+                                    {t('Comment')}
+                                </button>
+                            </div>
                         </>
                     )}
                 </Form>

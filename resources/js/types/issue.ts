@@ -1,3 +1,5 @@
+import type { AttachmentFile } from './attachment';
+
 export type Category = 'bug' | 'feature' | 'improvement' | 'task';
 export type Priority = 'low' | 'normal' | 'high' | 'urgent';
 export type Severity = 'trivial' | 'minor' | 'major' | 'critical';
@@ -48,7 +50,14 @@ interface Entry {
 
 /** One entry in an issue's timeline. */
 export type Activity =
-    | (Entry & { type: 'comment'; body: string; edited: boolean; can_update: boolean; can_delete: boolean })
+    | (Entry & {
+          type: 'comment';
+          body: string;
+          attachments: AttachmentFile[];
+          edited: boolean;
+          can_update: boolean;
+          can_delete: boolean;
+      })
     | (Entry & { type: 'status'; from: Status; to: Status; note: string | null })
     | (Entry & { type: 'change'; field: string; old: string | null; new: string | null });
 

@@ -1,8 +1,10 @@
+use laravel::http::UploadedFile;
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::storage;
 
 use crate::http::handlers::issues;
-use crate::models::{Comment, CommentPolicy, Issue, NotificationKind, Project, User};
+use crate::models::{Attachment, Comment, CommentPolicy, Issue, NotificationKind, Project, User};
 use crate::notifications::IssueUpdate;
 
 #[laravel::input(fills = Comment)]
@@ -10,6 +12,10 @@ use crate::notifications::IssueUpdate;
 pub struct StoreComment {
     #[validate(required, max_length(5000))]
     body: String,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(max_items(5), max_kilobytes(10240))]
+    attachments: Vec<UploadedFile>,
 }
 
 #[laravel::input(fills = Comment)]
@@ -25,19 +31,22 @@ pub async fn store(
     issue: Issue,
     Valid(form): Valid<StoreComment>,
 ) -> laravel::Result<Redirect> {
-    create!(Comment {
+    let uploads = Attachment::check(form.attachments.clone()).await?;
+
+    let comment = create!(Comment {
         issue_id: issue.id,
         user_id: Some(user.id),
-        ..form
+        ..&form
     })
     .await?;
+    Attachment::store_all(uploads, &issue, Some(comment.id), &user).await?;
 
     // Everyone already in the conversation hears about the reply, along with the reporter and assignee.
     let commenters = Comment::query()
         .filter(Comment::issue_id.eq(issue.id))
         .pluck(Comment::user_id)
         .await?;
-    IssueUpdate::new(&issue, &user, NotificationKind::Commented)
+    IssueUpdate::new(&project, &issue, &user, NotificationKind::Commented)?
         .queue_for(
             [Some(issue.reporter_id), issue.assignee_id]
                 .into_iter()
@@ -67,7 +76,14 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     user.authorize(CommentPolicy::delete, &comment).await?;
 
+    let paths = Attachment::query()
+        .filter(Attachment::comment_id.eq(comment.id))
+        .pluck(Attachment::path)
+        .await?;
     comment.delete().await?;
+    for path in paths {
+        storage::delete(&path).await?;
+    }
 
     Ok(redirect!(issues::show, &project, &issue))
 }

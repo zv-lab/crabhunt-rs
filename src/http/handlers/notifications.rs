@@ -18,7 +18,10 @@ pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<
         .map(InboxEntry::new)
         .on_each_side(1);
 
-    Ok(inertia::render("Notifications/Index", props! { notifications }))
+    Ok(inertia::render(
+        "Notifications/Index",
+        props! { notifications, email_notifications => user.email_notifications },
+    ))
 }
 
 /// Opening a notification marks it read and takes the reader to its issue.

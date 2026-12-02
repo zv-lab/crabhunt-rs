@@ -1,8 +1,10 @@
+pub mod attachments;
 pub mod comments;
 pub mod dashboard;
 pub mod issues;
 pub mod locale;
 pub mod notification_reads;
+pub mod notification_settings;
 pub mod notifications;
 pub mod project_members;
 pub mod projects;

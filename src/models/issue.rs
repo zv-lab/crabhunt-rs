@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Comment, Project, ProjectMember, Role, User};
+use crate::models::{Attachment, Comment, Project, ProjectMember, Role, User};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -48,6 +48,16 @@ pub enum Status {
 }
 
 impl Status {
+    /// The status as English text, for emails.
+    pub fn label(self) -> &'static str {
+        match self {
+            Status::New => "New",
+            Status::InProgress => "In progress",
+            Status::Resolved => "Resolved",
+            Status::Closed => "Closed",
+        }
+    }
+
     pub fn is_done(self) -> bool {
         matches!(self, Status::Resolved | Status::Closed)
     }
@@ -96,6 +106,8 @@ pub struct Issue {
     pub assignee: BelongsTo<Option<User>>,
     #[has_many]
     pub comments: HasMany<Comment>,
+    #[has_many]
+    pub attachments: HasMany<Attachment>,
 }
 
 impl Issue {

@@ -1,4 +1,5 @@
 import { Form, Link } from '@inertiajs/react';
+import AttachmentInput from '../../components/AttachmentInput';
 import IssueFields from '../../components/IssueFields';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
@@ -37,6 +38,10 @@ export default function Edit({ project, manages, issue, assignees }: Props) {
                     {({ errors, processing }) => (
                         <>
                             <IssueFields issue={issue} assignees={assignees} errors={errors} />
+                            <div className="flex flex-col gap-2">
+                                <span className={ui.label}>{t('Attachments')}</span>
+                                <AttachmentInput errors={errors} />
+                            </div>
                             <div className="flex items-center gap-3">
                                 <button type="submit" disabled={processing} className={ui.primaryButton}>
                                     {t('Save')}

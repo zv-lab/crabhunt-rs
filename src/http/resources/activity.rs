@@ -1,6 +1,9 @@
+use std::collections::HashMap;
+
 use laravel::time::Timestamp;
 use serde::Serialize;
 
+use crate::http::resources::AttachmentFile;
 use crate::models::{Comment, FieldChange, Issue, ProjectMember, Role, Status, StatusChange, User};
 
 /// One entry in an issue's timeline: a comment, a status move, or an edited field.
@@ -11,6 +14,7 @@ pub enum Activity {
         id: i64,
         user: Option<String>,
         body: String,
+        attachments: Vec<AttachmentFile>,
         edited: bool,
         can_update: bool,
         can_delete: bool,
@@ -36,7 +40,11 @@ pub enum Activity {
 
 impl Activity {
     /// Everything that happened to the issue, oldest first, with what the viewer may do to each comment.
-    pub async fn for_issue(issue: &Issue, viewer: &User) -> laravel::Result<Vec<Self>> {
+    pub async fn for_issue(
+        issue: &Issue,
+        viewer: &User,
+        files: &mut HashMap<i64, Vec<AttachmentFile>>,
+    ) -> laravel::Result<Vec<Self>> {
         let manages = ProjectMember::role_in(issue.project_id, viewer.id).await? == Some(Role::Manager);
         let name = |user: &Option<User>| user.as_ref().map(|user| user.name.clone());
 
@@ -52,6 +60,7 @@ impl Activity {
                 edited: comment.edited(),
                 can_update: comment.is_by(viewer),
                 can_delete: comment.is_by(viewer) || manages,
+                attachments: files.remove(&comment.id).unwrap_or_default(),
                 body: comment.body,
                 created_at: comment.created_at,
             });

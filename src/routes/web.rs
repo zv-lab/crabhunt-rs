@@ -2,8 +2,8 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    comments, dashboard, issues, locale, notification_reads, notifications, project_members, projects, registrations,
-    sessions, sso, status_changes,
+    attachments, comments, dashboard, issues, locale, notification_reads, notification_settings, notifications,
+    project_members, projects, registrations, sessions, sso, status_changes,
 };
 
 pub fn routes(route: &mut Router) {
@@ -25,6 +25,7 @@ pub fn routes(route: &mut Router) {
         route.get("/notifications", notifications::index);
         route.put("/notifications/{notification}", notifications::update);
         route.post("/notifications/read", notification_reads::store);
+        route.put("/notification-settings", notification_settings::update);
 
         route.get("/projects", projects::index);
         route.get("/projects/create", projects::create);
@@ -51,6 +52,14 @@ pub fn routes(route: &mut Router) {
         );
 
         route.scope_bindings().group(|route| {
+            route.get(
+                "/projects/{project}/issues/{issue:number}/attachments/{attachment}",
+                attachments::show,
+            );
+            route.delete(
+                "/projects/{project}/issues/{issue:number}/attachments/{attachment}",
+                attachments::destroy,
+            );
             route.post("/projects/{project}/issues/{issue:number}/comments", comments::store);
             route.put(
                 "/projects/{project}/issues/{issue:number}/comments/{comment}",

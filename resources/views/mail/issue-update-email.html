@@ -1,0 +1,20 @@
+{% extends "laravel::mail.message" %}
+{% import "laravel::mail.components" as mail %}
+
+{% block content %}
+    <p>Hi {{ name }},</p>
+    <p>{{ summary }}</p>
+
+    {% call mail.panel() %}
+        <strong>{{ reference }}</strong> · {{ title }}
+    {% endcall %}
+
+    {{ mail.button("Open " ~ reference, url) }}
+{% endblock %}
+
+{% block subcopy %}
+    {% call mail.subcopy() %}
+        You get these emails because you reported, were assigned to, or commented on this issue.
+        You can turn them off on your notifications page.
+    {% endcall %}
+{% endblock %}

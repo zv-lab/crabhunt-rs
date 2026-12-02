@@ -17,6 +17,9 @@ pub struct User {
     pub remember_token: Option<RememberToken>,
     pub provider: Option<Provider>,
     pub provider_id: Option<String>,
+    /// Whether issue updates also arrive by email, on top of the in-app inbox.
+    #[default]
+    pub email_notifications: bool,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

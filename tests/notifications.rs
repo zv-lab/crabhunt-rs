@@ -1,5 +1,5 @@
 use app::models::{Comment, Issue, Notification, NotificationKind, Project, ProjectMember, Role, Status, User};
-use app::notifications::IssueUpdate;
+use app::notifications::{Inbox, IssueUpdate, IssueUpdateEmail};
 use laravel::model::create;
 use laravel::notification;
 use laravel::testing::prelude::*;
@@ -105,10 +105,11 @@ async fn comments_reach_the_conversation_but_not_former_members(app: Application
 async fn the_inbox_channel_stores_each_update(app: Application) -> laravel::Result<()> {
     let actor = User::factory().create().await?;
     let reader = User::factory().create().await?;
-    let issue = Issue::factory().create().await?;
+    let project = Project::factory().create().await?;
+    let issue = create!(Issue::factory() { project: &project }).await?;
 
     notification::to(&reader)
-        .send(IssueUpdate::new(&issue, &actor, NotificationKind::Commented))
+        .send(IssueUpdate::new(&project, &issue, &actor, NotificationKind::Commented)?)
         .await?;
 
     app.assert_database_has(
@@ -166,6 +167,65 @@ async fn opening_a_notification_marks_it_read(app: Application) -> laravel::Resu
         .equals("auth.unread", 0);
     app.assert_database_has("notifications", json!({ "id": theirs.id, "read_at": null }))
         .await;
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn updates_also_arrive_by_email_until_turned_off(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reporter = member(&project, Role::Reporter).await?;
+    let developer = create!(User::factory() { name: "Rina" }).await?;
+    create!(ProjectMember {
+        project_id: project.id,
+        user_id: developer.id,
+        role: Role::Developer,
+    })
+    .await?;
+    create!(Issue::factory() {
+        project: &project,
+        reporter_id: reporter.id,
+        number: 3,
+        title: "Avatars overlap",
+    })
+    .await?;
+    let notifications = notification::fake();
+
+    app.post("/projects/CRAB/issues/3/status-changes")
+        .acting_as(&developer)
+        .form([("status", "in_progress")])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&reporter, |sent| {
+        sent.message::<Inbox>().is_some()
+            && sent
+                .mail()
+                .is_some_and(|email| email.subject() == "[CRAB-3] Rina moved this issue to In progress.")
+            && sent
+                .mailable::<IssueUpdateEmail>()
+                .is_some_and(|mail| mail.url.ends_with("/projects/CRAB/issues/3"))
+    });
+
+    app.put("/notification-settings")
+        .acting_as(&reporter)
+        .from("/notifications")
+        .form([("email_notifications", "false")])
+        .await
+        .assert_redirect_to("/notifications");
+    app.assert_database_has("users", json!({ "id": reporter.id, "email_notifications": false }))
+        .await;
+
+    let notifications = notification::fake();
+    app.post("/projects/CRAB/issues/3/status-changes")
+        .acting_as(&developer)
+        .form([("status", "resolved")])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&reporter, |sent| {
+        sent.message::<Inbox>().is_some() && sent.mail().is_none()
+    });
 
     Ok(())
 }

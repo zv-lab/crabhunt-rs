@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { Bell, CheckCheck, CircleDot, MessageSquare, UserCheck } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Bell, CheckCheck, CircleDot, Mail, MessageSquare, UserCheck } from 'lucide-react';
 import Avatar from '../../components/Avatar';
 import PageHeader from '../../components/PageHeader';
 import Pagination from '../../components/Pagination';
@@ -16,7 +16,12 @@ const icons: Record<NotificationKind, typeof Bell> = {
     commented: MessageSquare,
 };
 
-export default function Index({ notifications }: { notifications: Paginated<InboxEntry> }) {
+interface Props {
+    notifications: Paginated<InboxEntry>;
+    email_notifications: boolean;
+}
+
+export default function Index({ notifications, email_notifications: emailOn }: Props) {
     const { auth, locale } = usePage().props;
     const t = useTrans();
     const labels = useLabels();
@@ -60,6 +65,42 @@ export default function Index({ notifications }: { notifications: Paginated<Inbo
             />
 
             <div className="flex max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-10">
+                <div className={`${ui.card} flex items-center gap-4 px-5 py-4 sm:px-6`}>
+                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-600">
+                        <Mail className="size-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                        <p id="email-label" className="text-sm font-medium text-neutral-950">
+                            {t('Email me as well')}
+                        </p>
+                        <p className="text-sm text-neutral-500">
+                            {t('Get a copy of each notification at :email.', { email: auth.user?.email ?? '' })}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={emailOn}
+                        aria-labelledby="email-label"
+                        onClick={() =>
+                            router.put(
+                                '/notification-settings',
+                                { email_notifications: !emailOn },
+                                { preserveScroll: true },
+                            )
+                        }
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition ${
+                            emailOn ? 'bg-brand-600' : 'bg-neutral-300'
+                        }`}
+                    >
+                        <span
+                            className={`inline-block size-5 rounded-full bg-white shadow-sm transition ${
+                                emailOn ? 'translate-x-5.5' : 'translate-x-0.5'
+                            }`}
+                        />
+                    </button>
+                </div>
+
                 {notifications.data.length === 0 ? (
                     <div className={`${ui.card} flex flex-col items-center gap-3 px-6 py-14 text-center`}>
                         <Bell className="size-10 text-neutral-300" aria-hidden />

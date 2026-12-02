@@ -58,12 +58,10 @@ pub async fn store(
         .await?;
 
         // Queued inside the transaction, so nobody hears about a move that rolls back.
-        IssueUpdate {
-            status: Some(form.status),
-            ..IssueUpdate::new(&issue, &user, NotificationKind::Moved)
-        }
-        .queue_for([Some(issue.reporter_id), issue.assignee_id])
-        .await?;
+        IssueUpdate::new(&project, &issue, &user, NotificationKind::Moved)?
+            .moved_to(form.status)
+            .queue_for([Some(issue.reporter_id), issue.assignee_id])
+            .await?;
 
         Ok(())
     })

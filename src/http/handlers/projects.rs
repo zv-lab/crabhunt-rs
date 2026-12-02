@@ -2,6 +2,7 @@ use laravel::db;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::storage;
 use serde::Serialize;
 use serde_json::json;
 
@@ -177,7 +178,14 @@ pub async fn update(mut project: Project, Valid(form): Valid<UpdateProject>) -> 
 pub async fn destroy(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Redirect> {
     user.authorize(ProjectPolicy::delete, &project).await?;
 
+    let issues = Issue::query()
+        .filter(Issue::project_id.eq(project.id))
+        .pluck(Issue::id)
+        .await?;
     project.delete().await?;
+    for issue in issues {
+        storage::delete_directory(&format!("attachments/{issue}")).await?;
+    }
 
     Ok(redirect!(index))
 }

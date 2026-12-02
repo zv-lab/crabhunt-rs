@@ -1,16 +1,18 @@
 use laravel::db;
+use laravel::http::UploadedFile;
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::storage;
 use laravel::validation::invalid;
 use serde::Serialize;
 use serde_json::json;
 
 use crate::http::handlers::projects;
-use crate::http::resources::Activity;
+use crate::http::resources::{Activity, AttachmentFile};
 use crate::models::{
-    Category, CommentPolicy, FieldChange, Issue, IssuePolicy, NotificationKind, Priority, Project, ProjectMember,
-    ProjectPolicy, Role, Severity, User,
+    Attachment, Category, CommentPolicy, FieldChange, Issue, IssuePolicy, NotificationKind, Priority, Project,
+    ProjectMember, ProjectPolicy, Role, Severity, User,
 };
 use crate::notifications::IssueUpdate;
 
@@ -24,6 +26,10 @@ pub struct StoreIssue {
     priority: Priority,
     severity: Severity,
     assignee_id: Option<i64>,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(max_items(5), max_kilobytes(10240))]
+    attachments: Vec<UploadedFile>,
 }
 
 #[laravel::input(fills = Issue)]
@@ -36,6 +42,10 @@ pub struct UpdateIssue {
     priority: Priority,
     severity: Severity,
     assignee_id: Option<i64>,
+    #[fill(skip)]
+    #[serde(default)]
+    #[validate(max_items(5), max_kilobytes(10240))]
+    attachments: Vec<UploadedFile>,
 }
 
 /// Someone an issue can be assigned to.
@@ -64,6 +74,7 @@ pub async fn store(
     Valid(form): Valid<StoreIssue>,
 ) -> laravel::Result<Redirect> {
     ensure_assignable(&project, form.assignee_id).await?;
+    let uploads = Attachment::check(form.attachments.clone()).await?;
 
     let issue = db::transaction(async |_| {
         // Locking the project hands out each number once, even when two issues are reported at the same moment.
@@ -78,13 +89,14 @@ pub async fn store(
             project_id: project.id,
             number: locked.last_issue_number,
             reporter_id: user.id,
-            ..form
+            ..&form
         })
         .await
     })
     .await?;
+    Attachment::store_all(uploads, &issue, None, &user).await?;
 
-    IssueUpdate::new(&issue, &user, NotificationKind::Assigned)
+    IssueUpdate::new(&project, &issue, &user, NotificationKind::Assigned)?
         .queue_for([issue.assignee_id])
         .await?;
 
@@ -99,6 +111,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
         .with((Issue::reporter, Issue::assignee))
         .first_or_fail()
         .await?;
+
+    let (attachments, mut comment_files) = AttachmentFile::for_issue(&project, &issue, &user).await?;
 
     let can = json!({
         "update": user.can(IssuePolicy::update, &issue).await?,
@@ -125,7 +139,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
             }),
             moves => issue.moves_for(&user).await?,
             manages => user.can(ProjectPolicy::update, &project).await?,
-            activity => Activity::for_issue(&issue, &user).await?,
+            activity => Activity::for_issue(&issue, &user, &mut comment_files).await?,
+            attachments,
             project,
             can,
         },
@@ -153,16 +168,18 @@ pub async fn update(
     Valid(form): Valid<UpdateIssue>,
 ) -> laravel::Result<Redirect> {
     ensure_assignable(&project, form.assignee_id).await?;
+    let uploads = Attachment::check(form.attachments.clone()).await?;
 
     let before = issue.clone();
     db::transaction(async |_| {
-        update!(issue { ..form }).await?;
+        update!(issue { ..&form }).await?;
         record_changes(&before, &issue, &user).await
     })
     .await?;
+    Attachment::store_all(uploads, &issue, None, &user).await?;
 
     if issue.assignee_id != before.assignee_id {
-        IssueUpdate::new(&issue, &user, NotificationKind::Assigned)
+        IssueUpdate::new(&project, &issue, &user, NotificationKind::Assigned)?
             .queue_for([issue.assignee_id])
             .await?;
     }
@@ -177,7 +194,9 @@ pub async fn destroy(
 ) -> laravel::Result<Redirect> {
     user.authorize(IssuePolicy::delete, &issue).await?;
 
+    let files = format!("attachments/{}", issue.id);
     issue.delete().await?;
+    storage::delete_directory(&files).await?;
 
     Ok(redirect!(projects::show, &project))
 }

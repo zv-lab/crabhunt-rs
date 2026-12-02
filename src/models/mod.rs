@@ -1,3 +1,4 @@
+mod attachment;
 mod comment;
 mod field_change;
 mod issue;
@@ -7,6 +8,7 @@ mod project_member;
 mod status_change;
 mod user;
 
+pub use attachment::{Attachment, AttachmentFactory, AttachmentPolicy, Upload};
 pub use comment::{Comment, CommentFactory, CommentPolicy};
 pub use field_change::FieldChange;
 pub use issue::{Category, Issue, IssueFactory, IssuePolicy, Priority, Severity, Status};
