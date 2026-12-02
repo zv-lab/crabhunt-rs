@@ -234,3 +234,48 @@ async fn the_project_page_counts_and_filters_issues(app: Application) -> laravel
 
     Ok(())
 }
+
+#[laravel::test]
+async fn edits_are_recorded_field_by_field(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let developer = member(&project, Role::Developer).await?;
+    create!(Issue::factory() {
+        project_id: project.id,
+        number: 1,
+        title: "Crash on save",
+        description: None::<String>,
+    })
+    .await?;
+
+    let mut form = report("Crash on save", &developer.id.to_string()).to_vec();
+    form.retain(|(field, _)| *field != "priority");
+    form.push(("priority", "urgent".into()));
+
+    app.put("/projects/CRAB/issues/1")
+        .acting_as(&developer)
+        .form(form.clone())
+        .await
+        .assert_redirect_to("/projects/CRAB/issues/1");
+
+    // Saving the same values again records nothing new.
+    app.put("/projects/CRAB/issues/1")
+        .acting_as(&developer)
+        .form(form)
+        .await
+        .assert_redirect_to("/projects/CRAB/issues/1");
+
+    app.get("/projects/CRAB/issues/1")
+        .acting_as(&developer)
+        .await
+        .assert_inertia()
+        .has_count("activity", 3)
+        .equals("activity.0.field", "priority")
+        .equals("activity.0.old", "normal")
+        .equals("activity.0.new", "urgent")
+        .equals("activity.1.field", "severity")
+        .equals("activity.2.field", "assignee")
+        .equals("activity.2.old", json!(null))
+        .equals("activity.2.new", developer.name.as_str());
+
+    Ok(())
+}

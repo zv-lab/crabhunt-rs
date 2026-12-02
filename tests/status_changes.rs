@@ -71,11 +71,12 @@ async fn an_issue_moves_through_the_workflow_and_keeps_its_history(app: Applicat
         .acting_as(&team.reporter)
         .await
         .assert_inertia()
-        .has_count("history", 3)
-        .equals("history.0.from", "new")
-        .equals("history.0.to", "in_progress")
-        .equals("history.0.user", team.developer.name.as_str())
-        .equals("history.2.to", "closed")
+        .has_count("activity", 3)
+        .equals("activity.0.type", "status")
+        .equals("activity.0.from", "new")
+        .equals("activity.0.to", "in_progress")
+        .equals("activity.0.user", team.developer.name.as_str())
+        .equals("activity.2.to", "closed")
         .equals("moves", json!(["new"]));
 
     Ok(())

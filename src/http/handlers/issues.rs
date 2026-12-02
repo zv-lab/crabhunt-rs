@@ -7,8 +7,10 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::http::handlers::projects;
+use crate::http::resources::Activity;
 use crate::models::{
-    Category, Issue, IssuePolicy, Priority, Project, ProjectMember, ProjectPolicy, Role, Severity, StatusChange, User,
+    Category, CommentPolicy, FieldChange, Issue, IssuePolicy, Priority, Project, ProjectMember, ProjectPolicy, Role,
+    Severity, User,
 };
 
 #[laravel::input(fills = Issue)]
@@ -92,26 +94,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
     let can = json!({
         "update": user.can(IssuePolicy::update, &issue).await?,
         "delete": user.can(IssuePolicy::delete, &issue).await?,
+        "comment": user.can(CommentPolicy::create, &issue).await?,
     });
-
-    let history: Vec<_> = StatusChange::query()
-        .filter(StatusChange::issue_id.eq(issue.id))
-        .with(StatusChange::user)
-        .order_by(StatusChange::id)
-        .get()
-        .await?
-        .into_iter()
-        .map(|change| {
-            json!({
-                "id": change.id,
-                "user": change.user.as_ref().map(|user| &user.name),
-                "from": change.from_status,
-                "to": change.to_status,
-                "note": change.note,
-                "created_at": change.created_at,
-            })
-        })
-        .collect();
 
     Ok(inertia::render(
         "Issues/Show",
@@ -131,7 +115,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
                 "updated_at": issue.updated_at,
             }),
             moves => issue.moves_for(&user).await?,
-            history,
+            activity => Activity::for_issue(&issue, &user).await?,
             project,
             can,
         },
@@ -147,10 +131,20 @@ pub async fn edit(Authenticated(user): Authenticated<User>, project: Project, is
     ))
 }
 
-pub async fn update(project: Project, mut issue: Issue, Valid(form): Valid<UpdateIssue>) -> laravel::Result<Redirect> {
+pub async fn update(
+    Authenticated(user): Authenticated<User>,
+    project: Project,
+    mut issue: Issue,
+    Valid(form): Valid<UpdateIssue>,
+) -> laravel::Result<Redirect> {
     ensure_assignable(&project, form.assignee_id).await?;
 
-    update!(issue { ..form }).await?;
+    let before = issue.clone();
+    db::transaction(async |_| {
+        update!(issue { ..form }).await?;
+        record_changes(&before, &issue, &user).await
+    })
+    .await?;
 
     Ok(redirect!(show, &project, &issue))
 }
@@ -165,6 +159,60 @@ pub async fn destroy(
     issue.delete().await?;
 
     Ok(redirect!(projects::show, &project))
+}
+
+/// Writes one history entry for each field the edit changed.
+async fn record_changes(before: &Issue, after: &Issue, user: &User) -> laravel::Result<()> {
+    let mut changes: Vec<(&str, Option<String>, Option<String>)> = Vec::new();
+
+    if before.title != after.title {
+        changes.push(("title", Some(before.title.clone()), Some(after.title.clone())));
+    }
+    if before.description != after.description {
+        changes.push(("description", None, None));
+    }
+    for (field, old, new) in [
+        ("category", wire(before.category), wire(after.category)),
+        ("priority", wire(before.priority), wire(after.priority)),
+        ("severity", wire(before.severity), wire(after.severity)),
+    ] {
+        if old != new {
+            changes.push((field, old, new));
+        }
+    }
+    if before.assignee_id != after.assignee_id {
+        changes.push((
+            "assignee",
+            name_of(before.assignee_id).await?,
+            name_of(after.assignee_id).await?,
+        ));
+    }
+
+    for (field, old_value, new_value) in changes {
+        create!(FieldChange {
+            issue_id: after.id,
+            user_id: Some(user.id),
+            field: field.to_string(),
+            old_value,
+            new_value,
+        })
+        .await?;
+    }
+
+    Ok(())
+}
+
+/// The value as the page receives it, such as `in_progress`, so the page can show it in the viewer's language.
+fn wire(value: impl Serialize) -> Option<String> {
+    serde_json::to_value(value).ok()?.as_str().map(str::to_string)
+}
+
+async fn name_of(user: Option<i64>) -> laravel::Result<Option<String>> {
+    let Some(user) = user else {
+        return Ok(None);
+    };
+
+    User::query().filter(User::id.eq(user)).value(User::name).await
 }
 
 /// The members who work on issues: developers and managers.

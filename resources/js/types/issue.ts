@@ -40,14 +40,17 @@ export interface IssueDetail extends Omit<IssueSummary, 'assignee'> {
     created_at: string;
 }
 
-export interface StatusChange {
+interface Entry {
     id: number;
     user: string | null;
-    from: Status;
-    to: Status;
-    note: string | null;
     created_at: string;
 }
+
+/** One entry in an issue's timeline. */
+export type Activity =
+    | (Entry & { type: 'comment'; body: string; edited: boolean; can_update: boolean; can_delete: boolean })
+    | (Entry & { type: 'status'; from: Status; to: Status; note: string | null })
+    | (Entry & { type: 'change'; field: string; old: string | null; new: string | null });
 
 export interface Assignee {
     id: number;

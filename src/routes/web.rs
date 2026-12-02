@@ -2,7 +2,7 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    dashboard, issues, locale, project_members, projects, registrations, sessions, sso, status_changes,
+    comments, dashboard, issues, locale, project_members, projects, registrations, sessions, sso, status_changes,
 };
 
 pub fn routes(route: &mut Router) {
@@ -44,6 +44,18 @@ pub fn routes(route: &mut Router) {
             "/projects/{project}/issues/{issue:number}/status-changes",
             status_changes::store,
         );
+
+        route.scope_bindings().group(|route| {
+            route.post("/projects/{project}/issues/{issue:number}/comments", comments::store);
+            route.put(
+                "/projects/{project}/issues/{issue:number}/comments/{comment}",
+                comments::update,
+            );
+            route.delete(
+                "/projects/{project}/issues/{issue:number}/comments/{comment}",
+                comments::destroy,
+            );
+        });
     });
 
     route.fallback(async || laravel::abort(404));

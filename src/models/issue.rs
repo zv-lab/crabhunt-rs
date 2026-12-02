@@ -1,10 +1,10 @@
 use laravel::auth::policy;
-use laravel::model::{BelongsTo, Faker, IntoCreate, create, factory, model};
+use laravel::model::{BelongsTo, Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Project, ProjectMember, Role, User};
+use crate::models::{Comment, Project, ProjectMember, Role, User};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -94,6 +94,8 @@ pub struct Issue {
     pub reporter: BelongsTo<User>,
     #[belongs_to(foreign_key = "assignee_id")]
     pub assignee: BelongsTo<Option<User>>,
+    #[has_many]
+    pub comments: HasMany<Comment>,
 }
 
 impl Issue {

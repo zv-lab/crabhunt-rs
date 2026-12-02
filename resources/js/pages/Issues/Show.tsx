@@ -3,25 +3,25 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Avatar from '../../components/Avatar';
 import { PriorityLabel, StatusBadge } from '../../components/IssueBadges';
-import IssueHistory from '../../components/IssueHistory';
+import IssueActivity from '../../components/IssueActivity';
 import IssueWorkflow from '../../components/IssueWorkflow';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { useLabels } from '../../lib/labels';
 import { ui } from '../../lib/ui';
-import type { IssueDetail, Status, StatusChange } from '../../types/issue';
+import type { Activity, IssueDetail, Status } from '../../types/issue';
 import type { Project } from '../../types/project';
 
 interface Props {
     project: Project;
     issue: IssueDetail;
     moves: Status[];
-    history: StatusChange[];
-    can: { update: boolean; delete: boolean };
+    activity: Activity[];
+    can: { update: boolean; delete: boolean; comment: boolean };
 }
 
-export default function Show({ project, issue, moves, history, can }: Props) {
+export default function Show({ project, issue, moves, activity, can }: Props) {
     const t = useTrans();
     const labels = useLabels();
     const { locale } = usePage().props;
@@ -108,7 +108,13 @@ export default function Show({ project, issue, moves, history, can }: Props) {
                         <h2 className="mb-6 text-[13px] font-semibold tracking-wider text-neutral-500 uppercase">
                             {t('Activity')}
                         </h2>
-                        <IssueHistory reporter={issue.reporter} reportedAt={issue.created_at} changes={history} />
+                        <IssueActivity
+                            url={url}
+                            reporter={issue.reporter}
+                            reportedAt={issue.created_at}
+                            activity={activity}
+                            canComment={can.comment}
+                        />
                     </section>
                 </div>
 

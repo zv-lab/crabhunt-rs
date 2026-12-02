@@ -1,0 +1,102 @@
+use laravel::time::Timestamp;
+use serde::Serialize;
+
+use crate::models::{Comment, FieldChange, Issue, ProjectMember, Role, Status, StatusChange, User};
+
+/// One entry in an issue's timeline: a comment, a status move, or an edited field.
+#[derive(Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Activity {
+    Comment {
+        id: i64,
+        user: Option<String>,
+        body: String,
+        edited: bool,
+        can_update: bool,
+        can_delete: bool,
+        created_at: Timestamp,
+    },
+    Status {
+        id: i64,
+        user: Option<String>,
+        from: Status,
+        to: Status,
+        note: Option<String>,
+        created_at: Timestamp,
+    },
+    Change {
+        id: i64,
+        user: Option<String>,
+        field: String,
+        old: Option<String>,
+        new: Option<String>,
+        created_at: Timestamp,
+    },
+}
+
+impl Activity {
+    /// Everything that happened to the issue, oldest first, with what the viewer may do to each comment.
+    pub async fn for_issue(issue: &Issue, viewer: &User) -> laravel::Result<Vec<Self>> {
+        let manages = ProjectMember::role_in(issue.project_id, viewer.id).await? == Some(Role::Manager);
+        let name = |user: &Option<User>| user.as_ref().map(|user| user.name.clone());
+
+        let comments = Comment::query()
+            .filter(Comment::issue_id.eq(issue.id))
+            .with(Comment::user)
+            .get()
+            .await?
+            .into_iter()
+            .map(|comment| Activity::Comment {
+                id: comment.id,
+                user: name(&comment.user),
+                edited: comment.edited(),
+                can_update: comment.is_by(viewer),
+                can_delete: comment.is_by(viewer) || manages,
+                body: comment.body,
+                created_at: comment.created_at,
+            });
+
+        let moves = StatusChange::query()
+            .filter(StatusChange::issue_id.eq(issue.id))
+            .with(StatusChange::user)
+            .get()
+            .await?
+            .into_iter()
+            .map(|change| Activity::Status {
+                id: change.id,
+                user: name(&change.user),
+                from: change.from_status,
+                to: change.to_status,
+                note: change.note,
+                created_at: change.created_at,
+            });
+
+        let edits = FieldChange::query()
+            .filter(FieldChange::issue_id.eq(issue.id))
+            .with(FieldChange::user)
+            .get()
+            .await?
+            .into_iter()
+            .map(|change| Activity::Change {
+                id: change.id,
+                user: name(&change.user),
+                field: change.field,
+                old: change.old_value,
+                new: change.new_value,
+                created_at: change.created_at,
+            });
+
+        let mut activity: Vec<Self> = comments.chain(moves).chain(edits).collect();
+        activity.sort_by_key(|entry| entry.created_at());
+
+        Ok(activity)
+    }
+
+    fn created_at(&self) -> Timestamp {
+        match self {
+            Activity::Comment { created_at, .. }
+            | Activity::Status { created_at, .. }
+            | Activity::Change { created_at, .. } => *created_at,
+        }
+    }
+}
