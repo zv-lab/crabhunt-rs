@@ -1,8 +1,11 @@
 import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
+import { useMemo } from 'react';
 import remarkGfm from 'remark-gfm';
+import { isMentionHref, remarkMentions, usePeople } from '../lib/mentions';
 import { ui } from '../lib/ui';
 import { serviceFor, shortName } from '../lib/vcs';
+import Checkbox from './Checkbox';
 import { toLink } from './LinkedText';
 
 /** A bare address shows the way GitHub does, `owner/repo#12`, when it points at a code host. */
@@ -15,11 +18,16 @@ function linkText(href: string, children: React.ReactNode) {
 }
 
 const components: Components = {
-    a: ({ href = '', children }) => (
-        <a href={href} target="_blank" rel="noreferrer noopener" className={ui.link}>
-            {linkText(href, children)}
-        </a>
-    ),
+    a: ({ href = '', children }) =>
+        isMentionHref(href) ? (
+            <span className="rounded-md bg-brand-50 px-1 py-px font-medium text-brand-700 ring-1 ring-brand-100">
+                {children}
+            </span>
+        ) : (
+            <a href={href} target="_blank" rel="noreferrer noopener" className={ui.link}>
+                {linkText(href, children)}
+            </a>
+        ),
     h1: ({ children }) => (
         <h1 className="mt-6 mb-3 border-b border-neutral-200 pb-2 text-2xl font-semibold">{children}</h1>
     ),
@@ -40,8 +48,9 @@ const components: Components = {
     li: ({ children, className }) => (
         <li className={`my-1 ${className?.includes('task-list-item') ? 'flex items-start gap-2' : ''}`}>{children}</li>
     ),
+    // Task boxes only show progress; ticking one happens by editing the text.
     input: ({ checked }) => (
-        <input type="checkbox" checked={checked} disabled className="mt-1.5 size-4 shrink-0 accent-brand-600" />
+        <Checkbox checked={Boolean(checked)} readOnly tabIndex={-1} className="pointer-events-none mt-1" />
     ),
     blockquote: ({ children }) => (
         <blockquote className="my-3 border-l-4 border-neutral-200 pl-4 text-neutral-600">{children}</blockquote>
@@ -78,15 +87,18 @@ const components: Components = {
 };
 
 /**
- * Markdown as GitHub writes it: headings, lists, task lists, tables, code and bare links. Raw HTML in
- * the text is shown as text, never run.
+ * Markdown as GitHub writes it: headings, lists, task lists, tables, code and bare links, plus
+ * `@Full Name` mentions of the project's members. Raw HTML in the text is shown as text, never run.
  */
 export default function Markdown({ text, className = '' }: { text: string; className?: string }) {
+    const people = usePeople();
+    const plugins = useMemo(() => [remarkGfm, remarkMentions(people)], [people]);
+
     return (
         <div
             className={`text-[15px] leading-relaxed break-words text-neutral-800 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0 ${className}`}
         >
-            <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+            <ReactMarkdown remarkPlugins={plugins} components={components}>
                 {text}
             </ReactMarkdown>
         </div>

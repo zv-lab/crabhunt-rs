@@ -12,9 +12,10 @@ pub enum NotificationKind {
     Assigned,
     Moved,
     Commented,
+    Mentioned,
 }
 
-/// An entry in a user's inbox: someone else assigned, moved or commented on an issue they take part in.
+/// An entry in a user's inbox: someone else assigned, moved or commented on an issue they take part in, or mentioned them.
 #[model]
 pub struct Notification {
     pub id: i64,

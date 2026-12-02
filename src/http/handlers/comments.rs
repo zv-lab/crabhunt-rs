@@ -52,7 +52,9 @@ pub async fn store(
         toast.flash()?;
     }
 
-    // Everyone already in the conversation hears about the reply, along with the reporter and assignee.
+    // People mentioned hear that first; everyone else already in the conversation hears about the reply,
+    // along with the reporter and assignee.
+    let mentioned = IssueUpdate::mentions(&project, &issue, &user, None, &comment.body).await?;
     let commenters = Comment::query()
         .filter(Comment::issue_id.eq(issue.id))
         .pluck(Comment::user_id)
@@ -61,7 +63,8 @@ pub async fn store(
         .queue_for(
             [Some(issue.reporter_id), issue.assignee_id]
                 .into_iter()
-                .chain(commenters),
+                .chain(commenters)
+                .filter(|id| id.is_none_or(|id| !mentioned.contains(&id))),
         )
         .await?;
 
@@ -69,12 +72,15 @@ pub async fn store(
 }
 
 pub async fn update(
+    Authenticated(user): Authenticated<User>,
     project: Project,
     issue: Issue,
     mut comment: Comment,
     Valid(form): Valid<UpdateComment>,
 ) -> laravel::Result<Redirect> {
+    let before = comment.body.clone();
     update!(comment { ..form }).await?;
+    IssueUpdate::mentions(&project, &issue, &user, Some(&before), &comment.body).await?;
 
     Toast::success("Comment updated").flash()?;
 

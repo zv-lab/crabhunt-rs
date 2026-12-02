@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { useTrans } from '../lib/i18n';
 import { ui } from '../lib/ui';
-import Avatar from './Avatar';
+import UserList from './UserList';
 
 export interface PickableUser {
     name: string;
@@ -81,34 +81,15 @@ export default function UserPicker({ name, users, placeholder, label, invalid }:
             />
 
             {showing && (
-                <ul
+                <UserList
                     id={listId}
-                    role="listbox"
-                    aria-label={t('Suggestions')}
-                    className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-72 animate-menu-in overflow-y-auto rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg shadow-neutral-950/10 motion-reduce:animate-none"
-                >
-                    {matches.map((user, index) => (
-                        <li
-                            key={user.email}
-                            id={`${listId}-${index}`}
-                            role="option"
-                            aria-selected={index === active}
-                            // Keeps focus in the field, so the blur doesn't close the list before the pick lands.
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => pick(user)}
-                            onMouseEnter={() => setActive(index)}
-                            className={`flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${
-                                index === active ? 'bg-neutral-100' : ''
-                            }`}
-                        >
-                            <Avatar name={user.name} size="xs" />
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate font-medium text-neutral-900">{user.name}</span>
-                                <span className="block truncate text-xs text-neutral-500">{user.email}</span>
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+                    label={t('Suggestions')}
+                    users={matches.map((user) => ({ key: user.email, name: user.name, detail: user.email }))}
+                    active={active}
+                    onActive={setActive}
+                    onPick={(index) => pick(matches[index])}
+                    className="absolute inset-x-0 top-full mt-1.5"
+                />
             )}
         </div>
     );

@@ -1,6 +1,7 @@
 import { Link, router, usePage } from '@inertiajs/react';
 import {
     ArrowRightLeft,
+    AtSign,
     Bell,
     Check,
     CheckCheck,
@@ -12,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import Avatar from '../../components/Avatar';
+import Checkbox from '../../components/Checkbox';
 import ConfirmAction from '../../components/ConfirmAction';
 import EmailNotificationsSwitch from '../../components/EmailNotificationsSwitch';
 import FilterTabs from '../../components/FilterTabs';
@@ -30,6 +32,7 @@ const kinds: Record<NotificationKind, { icon: typeof Bell; tone: string }> = {
     assigned: { icon: UserCheck, tone: 'bg-brand-50 text-brand-600 ring-brand-100' },
     moved: { icon: ArrowRightLeft, tone: 'bg-amber-50 text-amber-600 ring-amber-100' },
     commented: { icon: MessageSquare, tone: 'bg-emerald-50 text-emerald-600 ring-emerald-100' },
+    mentioned: { icon: AtSign, tone: 'bg-violet-50 text-violet-600 ring-violet-100' },
 };
 
 interface Props {
@@ -77,6 +80,8 @@ export default function Index({ notifications, total, filters, email_notificatio
                 return sentence(':name moved this issue', name);
             case 'commented':
                 return sentence(':name commented on this issue', name);
+            case 'mentioned':
+                return sentence(':name mentioned you on this issue', name);
         }
     };
 
@@ -113,6 +118,7 @@ export default function Index({ notifications, total, filters, email_notificatio
         { kind: 'assigned' as const, text: t('An issue is assigned to you') },
         { kind: 'moved' as const, text: t('An issue you take part in changes status') },
         { kind: 'commented' as const, text: t('Someone comments on an issue you take part in') },
+        { kind: 'mentioned' as const, text: t('Someone mentions you as @name') },
     ];
 
     return (
@@ -144,16 +150,12 @@ export default function Index({ notifications, total, filters, email_notificatio
             <div className="grid items-start gap-8 px-4 py-8 sm:px-6 lg:px-10 xl:grid-cols-[minmax(0,1fr)_340px]">
                 <section className={`${ui.card} min-w-0 overflow-hidden`}>
                     <div className="flex min-h-[61px] items-center gap-4 border-b border-neutral-100 py-3 pr-3 pl-5 sm:pl-6">
-                        <input
-                            type="checkbox"
+                        <Checkbox
                             aria-label={t('Select every notification on this page')}
                             checked={allPicked}
-                            ref={(box) => {
-                                if (box) box.indeterminate = selected.length > 0 && !allPicked;
-                            }}
+                            indeterminate={selected.length > 0 && !allPicked}
                             disabled={pageIds.length === 0}
                             onChange={() => setSelected(allPicked ? [] : pageIds)}
-                            className="size-4 shrink-0 cursor-pointer rounded accent-brand-600 disabled:cursor-default"
                         />
                         {selected.length > 0 ? (
                             <div
@@ -275,14 +277,12 @@ export default function Index({ notifications, total, filters, email_notificatio
                                                     />
                                                 )}
                                                 <label className="flex shrink-0 cursor-pointer self-stretch pt-[30px] pl-5 sm:pl-6">
-                                                    <input
-                                                        type="checkbox"
+                                                    <Checkbox
                                                         checked={isPicked}
                                                         onChange={() => toggle(entry.id)}
                                                         aria-label={t('Select :reference', {
                                                             reference: entry.reference,
                                                         })}
-                                                        className="size-4 cursor-pointer rounded accent-brand-600"
                                                     />
                                                 </label>
                                                 <Link

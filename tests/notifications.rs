@@ -334,3 +334,92 @@ async fn emails_follow_the_language_the_recipient_picked(app: Application) -> la
 
     Ok(())
 }
+
+#[laravel::test]
+async fn mentions_reach_the_members_named_and_only_once(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reporter = create!(User::factory() { name: "Rita" }).await?;
+    let dani = create!(User::factory() { name: "Dani Lee" }).await?;
+    let ann = create!(User::factory() { name: "Ann" }).await?;
+    let author = create!(User::factory() { name: "Alex" }).await?;
+    for (user, role) in [
+        (&reporter, Role::Reporter),
+        (&dani, Role::Developer),
+        (&ann, Role::Viewer),
+        (&author, Role::Developer),
+    ] {
+        create!(ProjectMember {
+            project_id: project.id,
+            user_id: user.id,
+            role,
+        })
+        .await?;
+    }
+    let outsider = create!(User::factory() { name: "Omar" }).await?;
+    create!(Issue::factory() { project: &project, reporter_id: reporter.id, number: 1 }).await?;
+
+    let notifications = notification::fake();
+    app.post("/projects/CRAB/issues/1/comments")
+        .acting_as(&author)
+        .form([(
+            "body",
+            "@Dani Lee and @ann, please look. cc @Omar @Alex, logs at x@ann.dev",
+        )])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&dani, kind_is(NotificationKind::Mentioned));
+    notifications.assert_sent_to_where::<IssueUpdate>(&ann, kind_is(NotificationKind::Mentioned));
+    notifications.assert_sent_to_where::<IssueUpdate>(&reporter, kind_is(NotificationKind::Commented));
+    notifications.assert_not_sent_to::<IssueUpdate>(&outsider);
+    notifications.assert_not_sent_to::<IssueUpdate>(&author);
+    notifications.assert_sent_times::<IssueUpdate>(3);
+
+    // Editing the comment tells only the people it newly names.
+    let comment = Comment::first_where(Comment::user_id.eq(author.id))
+        .await?
+        .expect("the comment was posted");
+    let notifications = notification::fake();
+    app.put(format!("/projects/CRAB/issues/1/comments/{}", comment.id))
+        .acting_as(&author)
+        .form([("body", "@Dani Lee and @Ann, please look. Also @Rita.")])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&reporter, kind_is(NotificationKind::Mentioned));
+    notifications.assert_sent_times::<IssueUpdate>(1);
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn mentions_in_a_new_issue_reach_the_members_named(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reporter = member(&project, Role::Reporter).await?;
+    let dani = create!(User::factory() { name: "Dani Lee" }).await?;
+    create!(ProjectMember {
+        project_id: project.id,
+        user_id: dani.id,
+        role: Role::Developer,
+    })
+    .await?;
+
+    let notifications = notification::fake();
+    app.post("/projects/CRAB/issues")
+        .acting_as(&reporter)
+        .form([
+            ("title", "Crash on save"),
+            ("description", "Seen by @Dani Lee yesterday."),
+            ("category", "bug"),
+            ("priority", "high"),
+            ("severity", "major"),
+            ("assignee_id", ""),
+        ])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&dani, kind_is(NotificationKind::Mentioned));
+    notifications.assert_sent_times::<IssueUpdate>(1);
+
+    Ok(())
+}

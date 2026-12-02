@@ -15,7 +15,7 @@ pub use field_change::FieldChange;
 pub use issue::{Category, Issue, IssueFactory, IssuePolicy, Priority, Severity, Status};
 pub use notification::{Notification, NotificationFactory, NotificationKind, NotificationPolicy};
 pub use project::{Project, ProjectFactory, ProjectPolicy, Visibility};
-pub use project_member::{ProjectMember, Role};
+pub use project_member::{Person, ProjectMember, Role};
 pub use site::Site;
 pub use status_change::StatusChange;
 pub use user::{User, UserFactory, UserPolicy};

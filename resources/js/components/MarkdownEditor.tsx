@@ -10,9 +10,11 @@ import {
     type LucideIcon,
     TextQuote,
 } from 'lucide-react';
-import { type KeyboardEvent, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
 import { useTrans } from '../lib/i18n';
+import { usePeople } from '../lib/mentions';
 import Markdown from './Markdown';
+import UserList from './UserList';
 
 interface Props {
     name: string;
@@ -29,6 +31,67 @@ interface Props {
 }
 
 type Edit = { wrap: [string, string]; fallback: string } | { prefix: (index: number) => string };
+
+/** An `@` being typed: where it starts, what follows it, and where on screen to show the people. */
+interface Mention {
+    start: number;
+    query: string;
+    top: number;
+    left: number;
+}
+
+/** How many people the `@` list shows at once. */
+const SUGGESTED = 6;
+
+/** What follows an `@` that may still become a name: a word, or two with a space between. */
+const typingMention = /(?:^|[^\p{L}\p{N}_@])@([\p{L}\p{N}._'-]*(?: [\p{L}\p{N}._'-]*)?)$/u;
+
+/** Where a character of a text box sits on screen, found by laying the text out again in a hidden copy. */
+function caretPoint(box: HTMLTextAreaElement, index: number) {
+    const style = getComputedStyle(box);
+    const copy = document.createElement('div');
+    for (const property of [
+        'boxSizing',
+        'width',
+        'paddingTop',
+        'paddingRight',
+        'paddingBottom',
+        'paddingLeft',
+        'borderTopWidth',
+        'borderRightWidth',
+        'borderBottomWidth',
+        'borderLeftWidth',
+        'fontFamily',
+        'fontSize',
+        'fontWeight',
+        'fontStyle',
+        'letterSpacing',
+        'lineHeight',
+        'wordSpacing',
+        'tabSize',
+    ] as const) {
+        copy.style[property] = style[property];
+    }
+    Object.assign(copy.style, {
+        position: 'absolute',
+        visibility: 'hidden',
+        whiteSpace: 'pre-wrap',
+        overflowWrap: 'break-word',
+    });
+    copy.textContent = box.value.slice(0, index);
+    const marker = document.createElement('span');
+    marker.textContent = '\u200b';
+    copy.append(marker);
+    document.body.append(copy);
+    const frame = box.getBoundingClientRect();
+    const point = {
+        top: frame.top + marker.offsetTop - box.scrollTop + parseFloat(style.lineHeight),
+        left: Math.min(frame.left + marker.offsetLeft - box.scrollLeft, window.innerWidth - 272),
+    };
+    copy.remove();
+
+    return point;
+}
 
 /**
  * A text box with GitHub's markdown tools: write or preview, a toolbar and its shortcuts, and lists
@@ -49,6 +112,42 @@ export default function MarkdownEditor({
     const fallbackId = useId();
     const field = useRef<HTMLTextAreaElement>(null);
     const [preview, setPreview] = useState<string | null>(null);
+    const people = usePeople();
+    const listId = useId();
+    const [mention, setMention] = useState<Mention | null>(null);
+    const [active, setActive] = useState(0);
+    const suggestions = mention
+        ? people.filter((person) => person.name.toLowerCase().includes(mention.query.toLowerCase())).slice(0, SUGGESTED)
+        : [];
+    const suggesting = suggestions.length > 0;
+
+    // The list sits on the page where the caret was, so scrolling would leave it behind.
+    useEffect(() => {
+        if (!mention) return;
+        const close = () => setMention(null);
+        window.addEventListener('scroll', close, true);
+        window.addEventListener('resize', close);
+        return () => {
+            window.removeEventListener('scroll', close, true);
+            window.removeEventListener('resize', close);
+        };
+    }, [mention]);
+
+    /** Looks for an `@` right before the caret and lines the list up under it. */
+    const findMention = () => {
+        const box = field.current;
+        const typed =
+            box && box.selectionStart === box.selectionEnd && people.length > 0
+                ? typingMention.exec(box.value.slice(0, box.selectionStart))
+                : null;
+        if (!box || !typed) {
+            setMention(null);
+            return;
+        }
+        const start = box.selectionStart - typed[1].length - 1;
+        if (mention?.start !== start || mention.query !== typed[1]) setActive(0);
+        setMention({ start, query: typed[1], ...caretPoint(box, start) });
+    };
 
     /** Replaces the selection the way typing would, so undo still works. */
     const insert = (text: string, select?: [number, number]) => {
@@ -94,7 +193,37 @@ export default function MarkdownEditor({
         { label: t('Task list'), icon: ListChecks, edit: { prefix: () => '- [ ] ' } },
     ];
 
+    const pick = (index: number) => {
+        const box = field.current;
+        const person = suggestions[index];
+        if (!box || !mention || !person) return;
+        box.setSelectionRange(mention.start, box.selectionStart);
+        insert(`@${person.name} `);
+        setMention(null);
+    };
+
     const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+        if (suggesting && !event.nativeEvent.isComposing) {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault();
+                const step = event.key === 'ArrowDown' ? 1 : -1;
+                setActive((index) => (index + step + suggestions.length) % suggestions.length);
+                return;
+            }
+            if (event.key === 'Enter' || event.key === 'Tab') {
+                event.preventDefault();
+                pick(active);
+                return;
+            }
+            if (event.key === 'Escape') {
+                // Closes the list, not the dialog or form around the editor.
+                event.preventDefault();
+                event.stopPropagation();
+                setMention(null);
+                return;
+            }
+        }
+
         if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
             if (event.key === 'Enter') {
                 event.preventDefault();
@@ -198,11 +327,30 @@ export default function MarkdownEditor({
                 autoFocus={autoFocus}
                 aria-label={label}
                 aria-invalid={invalid || undefined}
+                aria-autocomplete={people.length > 0 ? 'list' : undefined}
+                aria-controls={suggesting ? listId : undefined}
+                aria-activedescendant={suggesting ? `${listId}-${active}` : undefined}
                 onKeyDown={onKeyDown}
+                onInput={findMention}
+                onSelect={findMention}
+                onBlur={() => setMention(null)}
                 onInvalid={() => setPreview(null)}
                 hidden={preview !== null}
                 className={`block w-full resize-y bg-transparent px-4 py-3 text-[15px] leading-relaxed text-neutral-900 outline-none [field-sizing:content] placeholder:text-neutral-400 ${minHeight}`}
             />
+
+            {suggesting && mention && preview === null && (
+                <UserList
+                    id={listId}
+                    label={t('People to mention')}
+                    users={suggestions.map((person) => ({ key: person.id, name: person.name }))}
+                    active={active}
+                    onActive={setActive}
+                    onPick={pick}
+                    className="fixed w-64"
+                    style={{ top: mention.top + 4, left: mention.left }}
+                />
+            )}
 
             {preview !== null && (
                 <div className={`px-4 py-3 ${minHeight}`}>

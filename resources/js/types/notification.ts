@@ -1,6 +1,6 @@
 import type { Status } from './issue';
 
-export type NotificationKind = 'assigned' | 'moved' | 'commented';
+export type NotificationKind = 'assigned' | 'moved' | 'commented' | 'mentioned';
 
 export interface InboxEntry {
     id: number;

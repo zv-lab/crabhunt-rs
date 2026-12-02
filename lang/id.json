@@ -435,5 +435,9 @@
     "Open issues assigned to :name": "Issue terbuka yang ditugaskan ke :name",
     "Suggestions": "Saran",
     "Discard changes": "Batalkan perubahan",
-    "Type :text to confirm.": "Ketik :text untuk mengonfirmasi."
+    "Type :text to confirm.": "Ketik :text untuk mengonfirmasi.",
+    "People to mention": "Orang yang bisa di-mention",
+    "Someone mentions you as @name": "Seseorang menyebut Anda dengan @nama",
+    ":name mentioned you on this issue": ":name menyebut Anda di issue ini",
+    "You get these emails when someone mentions you. You can turn them off on your notifications page.": "Anda menerima email ini saat seseorang menyebut Anda. Anda bisa mematikannya di halaman notifikasi."
 }

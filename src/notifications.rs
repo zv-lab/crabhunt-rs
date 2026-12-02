@@ -63,7 +63,7 @@ pub struct IssueUpdateEmail {
     pub url: String,
 }
 
-/// Someone assigned, moved or commented on an issue the recipient takes part in.
+/// Someone assigned, moved or commented on an issue the recipient takes part in, or mentioned them in it.
 pub struct IssueUpdate {
     pub issue_id: i64,
     pub project_id: i64,
@@ -98,7 +98,11 @@ impl IssueUpdate {
             title: self.title.clone(),
             button: locale.trans("Open :issue", &[("issue", &self.reference)]),
             reason: locale.trans(
-                "You get these emails because you reported, were assigned to, or commented on this issue. You can turn them off on your notifications page.",
+                if self.kind == NotificationKind::Mentioned {
+                    "You get these emails when someone mentions you. You can turn them off on your notifications page."
+                } else {
+                    "You get these emails because you reported, were assigned to, or commented on this issue. You can turn them off on your notifications page."
+                },
                 &[],
             ),
             url: self.url.clone(),
@@ -146,7 +150,34 @@ impl IssueUpdate {
                 locale.trans(":name moved this issue to :status", &[name, ("status", &status)])
             }
             NotificationKind::Commented => locale.trans(":name commented on this issue", &[name]),
+            NotificationKind::Mentioned => locale.trans(":name mentioned you on this issue", &[name]),
         }
+    }
+
+    /// Tells the members a comment or description mentions, leaving out those its earlier version already did,
+    /// and gives back who was told about, so they don't hear about the same text twice.
+    pub async fn mentions(
+        project: &Project,
+        issue: &Issue,
+        actor: &User,
+        before: Option<&str>,
+        after: &str,
+    ) -> laravel::Result<Vec<i64>> {
+        let already = match before {
+            Some(before) => ProjectMember::mentioned_in(project.id, before).await?,
+            None => Vec::new(),
+        };
+        let mentioned: Vec<i64> = ProjectMember::mentioned_in(project.id, after)
+            .await?
+            .into_iter()
+            .filter(|id| !already.contains(id) && *id != actor.id)
+            .collect();
+
+        Self::new(project, issue, actor, NotificationKind::Mentioned)?
+            .queue_for(mentioned.iter().copied().map(Some))
+            .await?;
+
+        Ok(mentioned)
     }
 
     /// Queues the update for the given users who are still in the project, never for the person who acted.

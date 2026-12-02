@@ -1,4 +1,5 @@
 import { Form, Link, usePage } from '@inertiajs/react';
+import Checkbox from '../../components/Checkbox';
 import { KeyRound } from 'lucide-react';
 import TextField from '../../components/TextField';
 import AuthLayout from '../../layouts/AuthLayout';
@@ -46,15 +47,12 @@ export default function Login() {
                             required
                             error={errors.password}
                         />
-                        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-neutral-600 select-none">
-                            <input
-                                type="checkbox"
-                                name="remember"
-                                value="true"
-                                className="size-4 cursor-pointer rounded accent-brand-600"
-                            />
-                            {t('Remember me')}
-                        </label>
+                        <Checkbox
+                            name="remember"
+                            value="true"
+                            label={t('Remember me')}
+                            className="w-fit text-sm text-neutral-600"
+                        />
                         <button
                             type="submit"
                             disabled={processing}

@@ -64,6 +64,7 @@ pub async fn create(Authenticated(user): Authenticated<User>, project: Project) 
         props! {
             manages => user.can(ProjectPolicy::update, &project).await?,
             assignees => assignees(&project).await?,
+            people => ProjectMember::people(project.id).await?,
             project,
         },
     ))
@@ -105,6 +106,14 @@ pub async fn store(
     IssueUpdate::new(&project, &issue, &user, NotificationKind::Assigned)?
         .queue_for([issue.assignee_id])
         .await?;
+    IssueUpdate::mentions(
+        &project,
+        &issue,
+        &user,
+        None,
+        issue.description.as_deref().unwrap_or_default(),
+    )
+    .await?;
 
     Ok(redirect!(show, &project, &issue))
 }
@@ -146,6 +155,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
                 "updated_at": issue.updated_at,
             }),
             moves => issue.moves_for(&user).await?,
+            people => ProjectMember::people(project.id).await?,
             // Only people who may reassign the issue pick from the list.
             assignees => if can_update { assignees(&project).await? } else { Vec::new() },
             neighbours => json!({
@@ -170,6 +180,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, project: Project, is
         props! {
             manages => user.can(ProjectPolicy::update, &project).await?,
             assignees => assignees(&project).await?,
+            people => ProjectMember::people(project.id).await?,
             project,
             issue,
             attachments,
@@ -199,6 +210,14 @@ pub async fn update(
         .flash()?;
 
     tell_new_assignee(&project, &before, &issue, &user).await?;
+    IssueUpdate::mentions(
+        &project,
+        &issue,
+        &user,
+        Some(before.description.as_deref().unwrap_or_default()),
+        issue.description.as_deref().unwrap_or_default(),
+    )
+    .await?;
 
     Ok(redirect!(show, &project, &issue))
 }
