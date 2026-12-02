@@ -349,5 +349,11 @@
     "Issues are numbered :key-1, :key-2 and so on. It cannot be changed later.": "Issue diberi nomor :key-1, :key-2, dan seterusnya. Tidak bisa diubah nanti.",
     "You become its manager and can invite members once it is created.": "Anda menjadi manajernya dan bisa mengundang anggota setelah proyek dibuat.",
     "Everything except the key can be changed later.": "Semua kecuali key bisa diubah nanti.",
-    ":count open": ":count terbuka"
+    ":count open": ":count terbuka",
+    "Clear filters": "Hapus filter",
+    "Joined :when": "Bergabung :when",
+    "Leave :project?": "Keluar dari :project?",
+    "You lose access to :project.": "Anda kehilangan akses ke :project.",
+    "Leave": "Keluar",
+    "A project needs at least one manager.": "Proyek harus punya setidaknya satu manajer."
 }

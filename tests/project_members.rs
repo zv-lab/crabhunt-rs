@@ -26,6 +26,14 @@ async fn managers_can_add_registered_users(app: Application) -> laravel::Result<
 
     assert_eq!(project.role_of(&newcomer).await?, Some(Role::Developer));
 
+    app.get("/projects/CRAB/members")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .has_count("members", 2)
+        .equals("members.1.email", "ani@example.com")
+        .has("members.1.joined_at");
+
     Ok(())
 }
 

@@ -1,5 +1,5 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { Eye, Flag, Search, ShieldCheck, UserMinus, UserPlus, Users, Wrench } from 'lucide-react';
+import { Eye, Flag, Lock, Search, ShieldCheck, UserMinus, UserPlus, Users, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import Avatar from '../../components/Avatar';
 import ConfirmAction from '../../components/ConfirmAction';
@@ -8,6 +8,7 @@ import KeyBadge from '../../components/KeyBadge';
 import PageHeader from '../../components/PageHeader';
 import Select from '../../components/Select';
 import AppLayout from '../../layouts/AppLayout';
+import { useDates } from '../../lib/dates';
 import { useTrans } from '../../lib/i18n';
 import { useLabels } from '../../lib/labels';
 import { useProjectTabs } from '../../lib/projects';
@@ -24,6 +25,7 @@ interface Props {
 export default function Members({ project, members, can }: Props) {
     const t = useTrans();
     const labels = useLabels();
+    const dates = useDates();
     const tabs = useProjectTabs(project, can.update, 'members');
     // Changing a role or removing a member happens outside the add-member form, so its errors live on the page.
     const { errors, auth } = usePage().props;
@@ -152,11 +154,23 @@ export default function Members({ project, members, can }: Props) {
                         <div className="flex flex-col items-center gap-3 px-6 py-14 text-center">
                             <Users className="size-9 text-neutral-300" aria-hidden />
                             <p className="text-neutral-600">{t('No members match.')}</p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearch('');
+                                    setShown('all');
+                                }}
+                                className={ui.outlineButton}
+                            >
+                                {t('Clear filters')}
+                            </button>
                         </div>
                     ) : (
                         <ul className="divide-y divide-neutral-100">
                             {visible.map((member) => {
                                 const you = member.email === auth.user?.email;
+                                // The server refuses to demote or remove the last manager, so the controls say so up front.
+                                const lastManager = member.role === 'manager' && count('manager') === 1;
 
                                 return (
                                     <li
@@ -173,7 +187,13 @@ export default function Members({ project, members, can }: Props) {
                                                     </span>
                                                 )}
                                             </p>
-                                            <p className="truncate text-sm text-neutral-500">{member.email}</p>
+                                            <p className="truncate text-sm text-neutral-500">
+                                                {member.email}
+                                                <span className="hidden sm:inline" title={dates.full(member.joined_at)}>
+                                                    {' · '}
+                                                    {t('Joined :when', { when: dates.ago(member.joined_at) })}
+                                                </span>
+                                            </p>
                                         </div>
                                         {can.manageMembers ? (
                                             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -190,21 +210,44 @@ export default function Members({ project, members, can }: Props) {
                                                         )
                                                     }
                                                     options={roleOptions}
+                                                    disabled={lastManager}
                                                     className="w-28 sm:w-32"
                                                 />
-                                                <ConfirmAction
-                                                    href={`${membersUrl}/${member.id}`}
-                                                    preserveScroll
-                                                    label={t('Remove :name', { name: member.name })}
-                                                    title={t('Remove :name?', { name: member.name })}
-                                                    message={t('They lose access to :project.', {
-                                                        project: project.name,
-                                                    })}
-                                                    confirmLabel={t('Remove')}
-                                                    className="grid size-8 cursor-pointer place-items-center rounded-md text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
-                                                >
-                                                    <UserMinus className="size-4" aria-hidden />
-                                                </ConfirmAction>
+                                                {lastManager ? (
+                                                    <span
+                                                        title={t('A project needs at least one manager.')}
+                                                        className="grid size-8 place-items-center text-neutral-300"
+                                                    >
+                                                        <Lock className="size-4" aria-hidden />
+                                                        <span className="sr-only">
+                                                            {t('A project needs at least one manager.')}
+                                                        </span>
+                                                    </span>
+                                                ) : (
+                                                    <ConfirmAction
+                                                        href={`${membersUrl}/${member.id}`}
+                                                        preserveScroll
+                                                        label={t('Remove :name', { name: member.name })}
+                                                        title={
+                                                            you
+                                                                ? t('Leave :project?', { project: project.name })
+                                                                : t('Remove :name?', { name: member.name })
+                                                        }
+                                                        message={
+                                                            you
+                                                                ? t('You lose access to :project.', {
+                                                                      project: project.name,
+                                                                  })
+                                                                : t('They lose access to :project.', {
+                                                                      project: project.name,
+                                                                  })
+                                                        }
+                                                        confirmLabel={you ? t('Leave') : t('Remove')}
+                                                        className="grid size-8 cursor-pointer place-items-center rounded-md text-neutral-400 transition hover:bg-red-50 hover:text-red-600"
+                                                    >
+                                                        <UserMinus className="size-4" aria-hidden />
+                                                    </ConfirmAction>
+                                                )}
                                             </div>
                                         ) : (
                                             <span className="rounded-md bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700">

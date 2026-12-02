@@ -1,6 +1,7 @@
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
+use laravel::time::Timestamp;
 use laravel::validation::{InvalidInput, invalid};
 use serde::Serialize;
 
@@ -29,6 +30,7 @@ struct Member {
     role: Role,
     name: String,
     email: String,
+    joined_at: Timestamp,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Page> {
@@ -45,6 +47,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, project: Project) -
             role: member.role,
             name: member.user.name.clone(),
             email: member.user.email.clone(),
+            joined_at: member.created_at,
         })
         .collect();
     members.sort_by(|a, b| b.role.cmp(&a.role).then_with(|| a.name.cmp(&b.name)));

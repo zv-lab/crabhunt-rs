@@ -26,4 +26,5 @@ export interface Member {
     role: Role;
     name: string;
     email: string;
+    joined_at: string;
 }
