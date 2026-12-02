@@ -201,7 +201,7 @@ async fn updates_also_arrive_by_email_until_turned_off(app: Application) -> lara
         sent.message::<Inbox>().is_some()
             && sent
                 .mail()
-                .is_some_and(|email| email.subject() == "[CRAB-3] Rina moved this issue to In progress.")
+                .is_some_and(|email| email.subject() == "[CRAB-3] Rina moved this issue to In progress")
             && sent
                 .mailable::<IssueUpdateEmail>()
                 .is_some_and(|mail| mail.url.ends_with("/projects/CRAB/issues/3"))
@@ -225,6 +225,44 @@ async fn updates_also_arrive_by_email_until_turned_off(app: Application) -> lara
 
     notifications.assert_sent_to_where::<IssueUpdate>(&reporter, |sent| {
         sent.message::<Inbox>().is_some() && sent.mail().is_none()
+    });
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn emails_follow_the_language_the_recipient_picked(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reporter = member(&project, Role::Reporter).await?;
+    let developer = create!(User::factory() { name: "Rina" }).await?;
+    create!(ProjectMember {
+        project_id: project.id,
+        user_id: developer.id,
+        role: Role::Developer,
+    })
+    .await?;
+    create!(Issue::factory() { project: &project, reporter_id: reporter.id, number: 3 }).await?;
+
+    app.put("/locale")
+        .acting_as(&reporter)
+        .from("/")
+        .form([("locale", "id")])
+        .await
+        .assert_redirect_to("/");
+    app.assert_database_has("users", json!({ "id": reporter.id, "locale": "id" }))
+        .await;
+
+    let notifications = notification::fake();
+    app.post("/projects/CRAB/issues/3/status-changes")
+        .acting_as(&developer)
+        .form([("status", "in_progress")])
+        .await
+        .assert_redirect();
+
+    notifications.assert_sent_to_where::<IssueUpdate>(&reporter, |sent| {
+        sent.mailable::<IssueUpdateEmail>().is_some_and(|mail| {
+            mail.summary == "Rina memindahkan issue ini ke Dikerjakan" && mail.button == "Buka CRAB-3"
+        })
     });
 
     Ok(())

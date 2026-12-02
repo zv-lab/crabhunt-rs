@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::validation::invalid;
 
 use crate::http::handlers::issues;
+use crate::http::toast::Toast;
 use crate::models::{Issue, NotificationKind, Project, ProjectPolicy, Status, StatusChange, User};
 use crate::notifications::IssueUpdate;
 
@@ -66,6 +67,12 @@ pub async fn store(
         Ok(())
     })
     .await?;
+    Toast::success("Moved to :status")
+        .description(":issue · :title")
+        .term("status", form.status.label())
+        .with("issue", format!("{}-{}", project.key, issue.number))
+        .with("title", &issue.title)
+        .flash()?;
 
     Ok(redirect!(issues::show, &project, &issue))
 }

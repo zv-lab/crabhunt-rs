@@ -2,6 +2,7 @@ use laravel::prelude::*;
 use laravel::storage::{self, FileResponse};
 
 use crate::http::handlers::issues;
+use crate::http::toast::Toast;
 use crate::models::{Attachment, AttachmentPolicy, Issue, Project, ProjectPolicy, User};
 
 #[laravel::query]
@@ -38,7 +39,9 @@ pub async fn destroy(
     user.authorize(AttachmentPolicy::delete, &attachment).await?;
 
     storage::delete(&attachment.path).await?;
+    let name = attachment.name.clone();
     attachment.delete().await?;
+    Toast::info(":name removed").with("name", name).flash()?;
 
     Ok(redirect!(issues::show, &project, &issue))
 }

@@ -3,6 +3,8 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::storage;
+
+use crate::http::toast::Toast;
 use serde::Serialize;
 use serde_json::json;
 
@@ -89,6 +91,10 @@ pub async fn store(
         Ok(project)
     })
     .await?;
+    Toast::success("Project created")
+        .description(":name is ready. Invite your team from the Members tab.")
+        .with("name", &project.name)
+        .flash()?;
 
     Ok(redirect!(show, &project))
 }
@@ -172,6 +178,8 @@ pub async fn edit(Authenticated(user): Authenticated<User>, project: Project) ->
 pub async fn update(mut project: Project, Valid(form): Valid<UpdateProject>) -> laravel::Result<Redirect> {
     update!(project { ..form }).await?;
 
+    Toast::success("Project settings saved").flash()?;
+
     Ok(redirect!(show, &project))
 }
 
@@ -182,10 +190,16 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, project: Project)
         .filter(Issue::project_id.eq(project.id))
         .pluck(Issue::id)
         .await?;
+    let name = project.name.clone();
     project.delete().await?;
     for issue in issues {
         storage::delete_directory(&format!("attachments/{issue}")).await?;
     }
+
+    Toast::info("Project deleted")
+        .description(":name and its issues are gone.")
+        .with("name", name)
+        .flash()?;
 
     Ok(redirect!(index))
 }

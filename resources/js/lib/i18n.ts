@@ -6,12 +6,20 @@ export const locales = { en: {}, id } satisfies Record<string, Record<string, st
 
 export type Locale = keyof typeof locales;
 
-/** Translates English text into the visitor's locale, filling `:placeholders` and falling back to the text itself. */
-export function useTrans() {
-    const { locale } = usePage().props;
+/** Translates English text into a locale, filling `:placeholders` and falling back to the text itself. */
+export function translate(locale: Locale, text: string, replacements: Record<string, string> = {}) {
     const messages: Record<string, string> = locales[locale] ?? {};
 
     // Whole names only, so `:to` never eats the start of `:total`.
-    return (text: string, replacements: Record<string, string> = {}) =>
-        (messages[text] ?? text).replace(/:(\w+)/g, (placeholder, name: string) => replacements[name] ?? placeholder);
+    return (messages[text] ?? text).replace(
+        /:(\w+)/g,
+        (placeholder, name: string) => replacements[name] ?? placeholder,
+    );
+}
+
+/** Translates English text into the visitor's locale. */
+export function useTrans() {
+    const { locale } = usePage().props;
+
+    return (text: string, replacements: Record<string, string> = {}) => translate(locale, text, replacements);
 }

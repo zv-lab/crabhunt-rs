@@ -4,6 +4,8 @@ use laravel::hash::PasswordHash;
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
 
+use crate::i18n::Locale;
+
 #[model]
 #[derive(Authenticatable)]
 pub struct User {
@@ -20,6 +22,8 @@ pub struct User {
     /// Whether issue updates also arrive by email, on top of the in-app inbox.
     #[default]
     pub email_notifications: bool,
+    /// The language the user picked; emails use it, and it wins over the browser's on any device.
+    pub locale: Option<Locale>,
     pub created_at: Timestamp,
     pub updated_at: Timestamp,
 }

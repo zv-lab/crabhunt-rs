@@ -4,6 +4,9 @@ use laravel::inertia::{self, Page, props};
 use laravel::model::create;
 use laravel::prelude::*;
 
+use crate::http::toast::Toast;
+use crate::i18n::Locale;
+
 use crate::http::handlers::dashboard;
 use crate::models::User;
 
@@ -23,15 +26,19 @@ pub async fn create() -> Page {
     inertia::render("auth/Register", props! {})
 }
 
-pub async fn store(auth: Auth<User>, Valid(form): Valid<Registration>) -> laravel::Result<Redirect> {
+pub async fn store(auth: Auth<User>, session: Session, Valid(form): Valid<Registration>) -> laravel::Result<Redirect> {
     let user = create!(User {
         name: &form.name,
         email: &form.email,
         password: &form.password,
+        locale: session.get::<Locale>("locale"),
     })
     .await?;
 
     auth.login(&user).await?;
+    Toast::success("Welcome to CrabHunt")
+        .description("Create a project, then invite your team to start tracking issues.")
+        .flash()?;
 
     Ok(redirect!(dashboard::show))
 }

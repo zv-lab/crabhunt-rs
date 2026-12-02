@@ -4,6 +4,8 @@ use laravel::prelude::*;
 use laravel::validation::{InvalidInput, invalid};
 use serde::Serialize;
 
+use crate::http::toast::Toast;
+
 use crate::models::{Project, ProjectMember, ProjectPolicy, Role, User};
 
 #[laravel::input]
@@ -75,6 +77,11 @@ pub async fn store(project: Project, Valid(form): Valid<StoreMember>) -> laravel
         role: form.role,
     })
     .await?;
+    Toast::success("Member added")
+        .description(":name joined as :role.")
+        .with("name", user.name)
+        .term("role", form.role.label())
+        .flash()?;
 
     Ok(redirect!(index, &project))
 }
@@ -91,6 +98,12 @@ pub async fn update(
     }
 
     update!(member { role: form.role }).await?;
+    let user = User::find_or_fail(member.user_id).await?;
+    Toast::success("Role updated")
+        .description(":name is now a :role.")
+        .with("name", user.name)
+        .term("role", form.role.label())
+        .flash()?;
 
     Ok(redirect!(index, &project))
 }
@@ -106,7 +119,13 @@ pub async fn destroy(
 
     ensure_another_manager(&project, &member, "member").await?;
 
+    let removed = User::find_or_fail(member.user_id).await?;
     member.delete().await?;
+    Toast::info("Member removed")
+        .description(":name no longer has access to :project.")
+        .with("name", removed.name)
+        .with("project", &project.name)
+        .flash()?;
 
     Ok(redirect!(index, &project))
 }

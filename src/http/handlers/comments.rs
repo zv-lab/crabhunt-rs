@@ -4,6 +4,7 @@ use laravel::prelude::*;
 use laravel::storage;
 
 use crate::http::handlers::issues;
+use crate::http::toast::Toast;
 use crate::models::{Attachment, Comment, CommentPolicy, Issue, NotificationKind, Project, User};
 use crate::notifications::IssueUpdate;
 
@@ -39,7 +40,17 @@ pub async fn store(
         ..&form
     })
     .await?;
+    let files = uploads.len();
     Attachment::store_all(uploads, &issue, Some(comment.id), &user).await?;
+    let toast = Toast::success("Comment posted");
+    if files > 0 {
+        toast
+            .description("With :count attached files.")
+            .with("count", files)
+            .flash()?;
+    } else {
+        toast.flash()?;
+    }
 
     // Everyone already in the conversation hears about the reply, along with the reporter and assignee.
     let commenters = Comment::query()
@@ -65,6 +76,8 @@ pub async fn update(
 ) -> laravel::Result<Redirect> {
     update!(comment { ..form }).await?;
 
+    Toast::success("Comment updated").flash()?;
+
     Ok(redirect!(issues::show, &project, &issue))
 }
 
@@ -84,6 +97,8 @@ pub async fn destroy(
     for path in paths {
         storage::delete(&path).await?;
     }
+
+    Toast::info("Comment deleted").flash()?;
 
     Ok(redirect!(issues::show, &project, &issue))
 }

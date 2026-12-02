@@ -10,6 +10,7 @@ use serde_json::json;
 
 use crate::http::handlers::projects;
 use crate::http::resources::{Activity, AttachmentFile};
+use crate::http::toast::Toast;
 use crate::models::{
     Attachment, Category, CommentPolicy, FieldChange, Issue, IssuePolicy, NotificationKind, Priority, Project,
     ProjectMember, ProjectPolicy, Role, Severity, User,
@@ -95,6 +96,11 @@ pub async fn store(
     })
     .await?;
     Attachment::store_all(uploads, &issue, None, &user).await?;
+    Toast::success("Issue reported")
+        .description(":issue · :title")
+        .with("issue", format!("{}-{}", project.key, issue.number))
+        .with("title", &issue.title)
+        .flash()?;
 
     IssueUpdate::new(&project, &issue, &user, NotificationKind::Assigned)?
         .queue_for([issue.assignee_id])
@@ -177,6 +183,10 @@ pub async fn update(
     })
     .await?;
     Attachment::store_all(uploads, &issue, None, &user).await?;
+    Toast::success("Changes saved")
+        .description(":issue is up to date.")
+        .with("issue", format!("{}-{}", project.key, issue.number))
+        .flash()?;
 
     if issue.assignee_id != before.assignee_id {
         IssueUpdate::new(&project, &issue, &user, NotificationKind::Assigned)?
@@ -195,8 +205,13 @@ pub async fn destroy(
     user.authorize(IssuePolicy::delete, &issue).await?;
 
     let files = format!("attachments/{}", issue.id);
+    let reference = format!("{}-{}", project.key, issue.number);
     issue.delete().await?;
     storage::delete_directory(&files).await?;
+    Toast::info("Issue deleted")
+        .description(":issue and its files were removed.")
+        .with("issue", reference)
+        .flash()?;
 
     Ok(redirect!(projects::show, &project))
 }

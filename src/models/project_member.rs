@@ -29,6 +29,18 @@ pub struct ProjectMember {
     pub user: BelongsTo<User>,
 }
 
+impl Role {
+    /// The role as English text, for messages the page translates.
+    pub fn label(self) -> &'static str {
+        match self {
+            Role::Viewer => "Viewer",
+            Role::Reporter => "Reporter",
+            Role::Developer => "Developer",
+            Role::Manager => "Manager",
+        }
+    }
+}
+
 impl ProjectMember {
     /// The user's role in the project, or `None` when they aren't a member.
     pub async fn role_in(project_id: i64, user_id: i64) -> laravel::Result<Option<Role>> {

@@ -3,7 +3,7 @@ use laravel::prelude::*;
 use serde_json::json;
 
 use crate::config::services::OidcConfig;
-use crate::http::handlers::locale::Locale;
+use crate::i18n::Locale;
 use crate::models::{Notification, User};
 
 pub struct HandleInertiaRequests;
@@ -25,7 +25,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         Ok(props! {
             name => config.app.name.clone(),
-            locale => Locale::of(request),
+            locale => Locale::of(request, user.as_ref().and_then(|user| user.locale)),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             auth => json!({
                 "user": user.map(|user| json!({ "id": user.id, "name": user.name, "email": user.email })),

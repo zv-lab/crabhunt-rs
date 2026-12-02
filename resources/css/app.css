@@ -52,3 +52,18 @@
         linear-gradient(to bottom, rgb(255 255 255 / 0.08) 1px, transparent 1px);
     background-size: 44px 44px;
 }
+
+/* Ding toasts, in CrabHunt's colors. */
+.tst-viewport {
+    --tst-radius: 16px;
+    --tst-bg: #fff;
+    --tst-fg: var(--color-neutral-900);
+    --tst-success: #12a36b;
+    --tst-info: var(--color-brand-500);
+    --tst-warning: #c77d00;
+    --tst-error: #e5484d;
+    --tst-shadow: 0 0 0 1px rgb(15 23 42 / 0.06), 0 12px 32px -8px rgb(15 23 42 / 0.18);
+
+    font-family: var(--font-sans);
+    font-size: 14px;
+}

@@ -6,6 +6,7 @@ use laravel::prelude::*;
 use serde::{Deserialize, Serialize};
 
 use crate::http::handlers::issues;
+use crate::i18n::Locale;
 use crate::models::{Issue, Notification, NotificationKind, Project, ProjectMember, Status, User};
 
 /// The in-app inbox behind the bell: each message becomes a row its recipient reads on the notifications page.
@@ -49,13 +50,16 @@ impl ReceivesMail for User {
 }
 
 /// The email copy of an issue update, for people who keep email notifications on.
+/// Every line is already in the recipient's language.
 #[derive(Mailable)]
 #[mail(subject = "[{reference}] {summary}")]
 pub struct IssueUpdateEmail {
-    pub name: String,
+    pub greeting: String,
     pub summary: String,
     pub reference: String,
     pub title: String,
+    pub button: String,
+    pub reason: String,
     pub url: String,
 }
 
@@ -85,11 +89,18 @@ impl IssueUpdate {
     }
 
     fn mail(&self, user: &User) -> IssueUpdateEmail {
+        let locale = user.locale.unwrap_or_default();
+
         IssueUpdateEmail {
-            name: user.name.clone(),
-            summary: self.summary(),
+            greeting: locale.trans("Hi :name,", &[("name", &user.name)]),
+            summary: self.summary(locale),
             reference: self.reference.clone(),
             title: self.title.clone(),
+            button: locale.trans("Open :issue", &[("issue", &self.reference)]),
+            reason: locale.trans(
+                "You get these emails because you reported, were assigned to, or commented on this issue. You can turn them off on your notifications page.",
+                &[],
+            ),
             url: self.url.clone(),
         }
     }
@@ -125,15 +136,16 @@ impl IssueUpdate {
         }
     }
 
-    fn summary(&self) -> String {
+    /// The same sentences the inbox shows, so both read alike.
+    fn summary(&self, locale: Locale) -> String {
+        let name = ("name", self.actor.as_str());
         match self.kind {
-            NotificationKind::Assigned => format!("{} assigned this issue to you.", self.actor),
-            NotificationKind::Moved => format!(
-                "{} moved this issue to {}.",
-                self.actor,
-                self.status.map_or("a new status", Status::label)
-            ),
-            NotificationKind::Commented => format!("{} commented on this issue.", self.actor),
+            NotificationKind::Assigned => locale.trans(":name assigned this issue to you", &[name]),
+            NotificationKind::Moved => {
+                let status = locale.trans(self.status.map_or("New", Status::label), &[]);
+                locale.trans(":name moved this issue to :status", &[name, ("status", &status)])
+            }
+            NotificationKind::Commented => locale.trans(":name commented on this issue", &[name]),
         }
     }
 

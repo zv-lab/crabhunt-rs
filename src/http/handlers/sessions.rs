@@ -2,6 +2,8 @@ use laravel::auth::Auth;
 use laravel::hash::Password;
 use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
+
+use crate::http::toast::Toast;
 use laravel::rate_limit::{self, Limit};
 use laravel::validation::ValidRequest;
 
@@ -41,6 +43,9 @@ pub async fn store(auth: Auth<User>, login: ValidRequest<Login>) -> laravel::Res
     }
 
     rate_limit::clear(&key).await?;
+    if let Some(user) = auth.user().await? {
+        Toast::success("Welcome back, :name").with("name", user.name).flash()?;
+    }
 
     Ok(Redirect::intended(dashboard::show, ()))
 }
