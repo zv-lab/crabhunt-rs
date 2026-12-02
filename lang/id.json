@@ -344,5 +344,6 @@
     "Markdown is supported, like on GitHub.": "Mendukung Markdown, seperti di GitHub.",
     "to submit": "untuk mengirim",
     "Reporting to :project. Members are notified when it is assigned to them.": "Dilaporkan ke :project. Anggota diberi tahu saat issue ditugaskan kepada mereka.",
-    "Edit issue": "Edit issue"
+    "Edit issue": "Edit issue",
+    "Move it through the workflow on the issue page.": "Ubah lewat alur kerja di halaman issue."
 }

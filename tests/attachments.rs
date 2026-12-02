@@ -68,6 +68,13 @@ async fn new_issues_keep_their_screenshots_and_logs(app: Application) -> laravel
     disk.assert_exists(&files[0].path).await;
     disk.assert_contents(&files[1].path, "ERROR payment timeout\n").await;
 
+    app.get("/projects/CRAB/issues/1/edit")
+        .acting_as(&reporter)
+        .await
+        .assert_inertia()
+        .has_count("attachments", 2)
+        .equals("attachments.0.name", "checkout.png");
+
     Ok(())
 }
 

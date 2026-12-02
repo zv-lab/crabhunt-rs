@@ -155,6 +155,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
 
 pub async fn edit(Authenticated(user): Authenticated<User>, project: Project, issue: Issue) -> laravel::Result<Page> {
     user.authorize(IssuePolicy::update, &issue).await?;
+    let (attachments, _) = AttachmentFile::for_issue(&project, &issue, &user).await?;
 
     Ok(inertia::render(
         "Issues/Edit",
@@ -163,6 +164,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, project: Project, is
             assignees => assignees(&project).await?,
             project,
             issue,
+            attachments,
         },
     ))
 }

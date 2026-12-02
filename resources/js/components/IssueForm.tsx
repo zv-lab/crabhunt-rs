@@ -3,11 +3,13 @@ import { UserRound } from 'lucide-react';
 import { useTrans } from '../lib/i18n';
 import { useLabels } from '../lib/labels';
 import { ui } from '../lib/ui';
+import type { AttachmentFile } from '../types/attachment';
 import { type Assignee, type Issue, categories, priorities, severities } from '../types/issue';
 import AttachmentInput from './AttachmentInput';
+import AttachmentList from './AttachmentList';
 import Avatar from './Avatar';
 import MarkdownEditor from './MarkdownEditor';
-import { CategoryIcon, PriorityIcon, SeverityDot } from './IssueBadges';
+import { CategoryIcon, PriorityIcon, SeverityDot, StatusBadge } from './IssueBadges';
 import Select, { type Option } from './Select';
 
 interface Props {
@@ -16,6 +18,8 @@ interface Props {
     /** The issue being edited; none when reporting a new one. */
     issue?: Issue;
     assignees: Assignee[];
+    /** Files already on the issue being edited. */
+    attachments?: AttachmentFile[];
     submitLabel: string;
     cancelHref: string;
 }
@@ -24,7 +28,15 @@ interface Props {
  * Reporting and editing an issue: what happened on the left, how it's sorted on the right. The
  * status changes through the workflow on the issue page, not here.
  */
-export default function IssueForm({ action, method, issue, assignees, submitLabel, cancelHref }: Props) {
+export default function IssueForm({
+    action,
+    method,
+    issue,
+    assignees,
+    attachments = [],
+    submitLabel,
+    cancelHref,
+}: Props) {
     const t = useTrans();
     const labels = useLabels();
 
@@ -154,13 +166,34 @@ export default function IssueForm({ action, method, issue, assignees, submitLabe
                         </div>
 
                         <div className="flex flex-col gap-1.5 px-6 py-6 lg:px-8 lg:pb-8">
-                            <span className={ui.label}>{t('Attachments')}</span>
+                            <span className={`${ui.label} flex items-center gap-2`}>
+                                {t('Attachments')}
+                                {attachments.length > 0 && (
+                                    <span className="rounded-full bg-neutral-100 px-2 text-xs font-medium text-neutral-600 tabular-nums">
+                                        {attachments.length}
+                                    </span>
+                                )}
+                            </span>
+                            {attachments.length > 0 && (
+                                <div className="mb-2">
+                                    <AttachmentList files={attachments} />
+                                </div>
+                            )}
                             <AttachmentInput errors={errors} />
                         </div>
                     </div>
 
                     <aside className={`${ui.card} lg:sticky lg:top-24`}>
                         <h2 className="px-5 pt-5 font-semibold text-neutral-950">{t('Details')}</h2>
+                        {issue && (
+                            <div className="mx-5 mt-4 flex flex-col gap-1.5 rounded-xl bg-neutral-50 px-4 py-3 ring-1 ring-neutral-200/70">
+                                <span className="flex items-center justify-between gap-3 text-sm">
+                                    <span className="font-medium text-neutral-700">{t('Status')}</span>
+                                    <StatusBadge status={issue.status} />
+                                </span>
+                                <span className={ui.hint}>{t('Move it through the workflow on the issue page.')}</span>
+                            </div>
+                        )}
                         <div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-1">
                             {details.map(({ name, label, hint, value, options }) => (
                                 <div key={name} className="flex flex-col gap-1.5">

@@ -4,6 +4,7 @@ import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { useProjectTabs } from '../../lib/projects';
+import type { AttachmentFile } from '../../types/attachment';
 import type { Assignee, Issue } from '../../types/issue';
 import type { Project } from '../../types/project';
 
@@ -12,9 +13,10 @@ interface Props {
     manages: boolean;
     issue: Issue;
     assignees: Assignee[];
+    attachments: AttachmentFile[];
 }
 
-export default function Edit({ project, manages, issue, assignees }: Props) {
+export default function Edit({ project, manages, issue, assignees, attachments }: Props) {
     const t = useTrans();
     const tabs = useProjectTabs(project, manages, 'issues');
     const reference = `${project.key}-${issue.number}`;
@@ -36,6 +38,7 @@ export default function Edit({ project, manages, issue, assignees }: Props) {
                 method="put"
                 issue={issue}
                 assignees={assignees}
+                attachments={attachments}
                 submitLabel={t('Save changes')}
                 cancelHref={url}
             />
