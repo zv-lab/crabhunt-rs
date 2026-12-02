@@ -109,6 +109,23 @@ async fn managers_can_change_roles_and_remove_members(app: Application) -> larav
 }
 
 #[laravel::test]
+async fn managers_who_leave_land_on_their_projects(app: Application) -> laravel::Result<()> {
+    let manager = User::factory().create().await?;
+    let other = User::factory().create().await?;
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let member = join(&project, &manager, Role::Manager).await?;
+    join(&project, &other, Role::Manager).await?;
+
+    app.delete(format!("/projects/CRAB/members/{}", member.id))
+        .acting_as(&manager)
+        .await
+        .assert_redirect_to("/projects");
+    assert_eq!(project.role_of(&manager).await?, None);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn a_project_keeps_at_least_one_manager(app: Application) -> laravel::Result<()> {
     let manager = User::factory().create().await?;
     let project = create!(Project::factory() { key: "CRAB" }).await?;

@@ -5,6 +5,7 @@ use laravel::time::Timestamp;
 use laravel::validation::{InvalidInput, invalid};
 use serde::Serialize;
 
+use crate::http::handlers::projects;
 use crate::http::toast::Toast;
 
 use crate::models::{Project, ProjectMember, ProjectPolicy, Role, User};
@@ -124,6 +125,17 @@ pub async fn destroy(
 
     let removed = User::find_or_fail(member.user_id).await?;
     member.delete().await?;
+
+    // Leaving can take away access to this page, so whoever left lands on their projects instead.
+    if removed.id == user.id {
+        Toast::info("You left the project")
+            .description(":project is no longer in your projects.")
+            .with("project", &project.name)
+            .flash()?;
+
+        return Ok(redirect!(projects::index));
+    }
+
     Toast::info("Member removed")
         .description(":name no longer has access to :project.")
         .with("name", removed.name)
