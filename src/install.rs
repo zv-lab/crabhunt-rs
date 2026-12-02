@@ -43,6 +43,10 @@ impl Step for SiteSettings {
         "Save site settings"
     }
 
+    fn done(&self) -> &'static str {
+        "Site settings saved"
+    }
+
     async fn fields(&self, context: &Context) -> laravel::Result<Vec<Field>> {
         let site = Site::current().await?;
         let locale = match &site {
@@ -115,6 +119,10 @@ impl Step for FirstAccount {
 
     fn action(&self) -> &'static str {
         "Create account"
+    }
+
+    fn done(&self) -> &'static str {
+        "Your account is ready"
     }
 
     async fn fields(&self, _context: &Context) -> laravel::Result<Vec<Field>> {
