@@ -19,6 +19,10 @@ export interface ProjectSummary extends Project {
     members: string[];
     /** Issues still new or in progress. */
     open_issues: number;
+    /** Issues resolved or closed. */
+    done_issues: number;
+    /** When any issue of the project last changed; null before the first issue. */
+    last_activity: string | null;
 }
 
 export interface Member {

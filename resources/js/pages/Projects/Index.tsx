@@ -1,9 +1,11 @@
 import { Link } from '@inertiajs/react';
-import { FolderKanban, Plus, Search } from 'lucide-react';
+import { FolderKanban, Plus } from 'lucide-react';
 import { useState } from 'react';
 import FilterTabs from '../../components/FilterTabs';
 import PageHeader from '../../components/PageHeader';
 import ProjectCard from '../../components/ProjectCard';
+import SearchField from '../../components/SearchField';
+import Select from '../../components/Select';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { ui } from '../../lib/ui';
@@ -22,10 +24,20 @@ const scopes: Record<Scope, (project: ProjectSummary) => boolean> = {
     private: (project) => project.visibility === 'private',
 };
 
+type Order = 'name' | 'activity' | 'open';
+
+const orders: Record<Order, (a: ProjectSummary, b: ProjectSummary) => number> = {
+    name: (a, b) => a.name.localeCompare(b.name),
+    // Projects without issues have no activity yet, so they go last.
+    activity: (a, b) => (b.last_activity ?? '').localeCompare(a.last_activity ?? ''),
+    open: (a, b) => b.open_issues - a.open_issues || a.name.localeCompare(b.name),
+};
+
 export default function Index({ projects }: Props) {
     const t = useTrans();
     const [scope, setScope] = useState<Scope>('all');
     const [search, setSearch] = useState('');
+    const [order, setOrder] = useState<Order>('name');
 
     const scopeLabels: Record<Scope, string> = {
         all: t('All'),
@@ -36,7 +48,8 @@ export default function Index({ projects }: Props) {
     const term = search.trim().toLowerCase();
     const shown = projects
         .filter(scopes[scope])
-        .filter((project) => `${project.key} ${project.name}`.toLowerCase().includes(term));
+        .filter((project) => `${project.key} ${project.name}`.toLowerCase().includes(term))
+        .sort(orders[order]);
     const open = projects.reduce((total, project) => total + project.open_issues, 0);
 
     return (
@@ -72,17 +85,28 @@ export default function Index({ projects }: Props) {
                         value={scope}
                         onChange={setScope}
                     />
-                    <label className="flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 sm:w-72">
-                        <Search className="size-4 shrink-0 text-neutral-400" aria-hidden />
-                        <input
-                            type="search"
+                    <div className="flex gap-2">
+                        <SearchField
                             value={search}
-                            onChange={(event) => setSearch(event.target.value)}
+                            onChange={setSearch}
                             placeholder={t('Search projects')}
-                            aria-label={t('Search projects')}
-                            className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400"
+                            label={t('Search projects')}
+                            className="min-w-0 flex-1 sm:w-64 sm:flex-none"
                         />
-                    </label>
+                        <Select
+                            label={t('Sort projects')}
+                            size="toolbar"
+                            align="end"
+                            value={order}
+                            onChange={setOrder}
+                            options={[
+                                { value: 'name', label: t('Name') },
+                                { value: 'activity', label: t('Recently active') },
+                                { value: 'open', label: t('Most open issues') },
+                            ]}
+                            className="w-44 shrink-0"
+                        />
+                    </div>
                 </div>
 
                 {shown.length === 0 ? (
@@ -93,11 +117,22 @@ export default function Index({ projects }: Props) {
                         <p className="text-neutral-600">
                             {projects.length === 0 ? t('No projects yet.') : t('No projects match.')}
                         </p>
-                        {projects.length === 0 && (
+                        {projects.length === 0 ? (
                             <Link href="/projects/create" className={ui.primaryButton}>
                                 <Plus className="size-4" aria-hidden />
                                 {t('New project')}
                             </Link>
+                        ) : (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSearch('');
+                                    setScope('all');
+                                }}
+                                className={ui.outlineButton}
+                            >
+                                {t('Clear filters')}
+                            </button>
                         )}
                     </div>
                 ) : (

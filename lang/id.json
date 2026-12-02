@@ -415,5 +415,12 @@
     "They leave your inbox for good. The issues and their comments stay.": "Notifikasi hilang dari kotak masuk selamanya. Issue dan komentarnya tetap ada.",
     "Marked as read": "Ditandai sudah dibaca",
     "Marked as unread": "Ditandai belum dibaca",
-    "Notifications deleted": "Notifikasi dihapus"
+    "Notifications deleted": "Notifikasi dihapus",
+    ":count done": ":count selesai",
+    ":percent% done": ":percent% selesai",
+    "Active :when": "Aktif :when",
+    "Most open issues": "Issue terbuka terbanyak",
+    "No issues yet": "Belum ada issue",
+    "Recently active": "Terakhir aktif",
+    "Sort projects": "Urutkan proyek"
 }

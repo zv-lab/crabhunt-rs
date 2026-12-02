@@ -36,7 +36,10 @@ async fn the_list_shows_public_projects_and_the_users_own(app: Application) -> l
         .equals("projects.0.key", "OPEN")
         .equals("projects.1.key", "MINE")
         .equals("projects.0.open_issues", 0)
-        .equals("projects.1.open_issues", 2);
+        .equals("projects.1.open_issues", 2)
+        .equals("projects.1.done_issues", 1)
+        .equals("projects.0.last_activity", serde_json::Value::Null)
+        .has("projects.1.last_activity");
 
     Ok(())
 }

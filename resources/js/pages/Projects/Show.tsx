@@ -8,6 +8,7 @@ import IssueRow from '../../components/IssueRow';
 import KeyBadge from '../../components/KeyBadge';
 import LinkedText, { LinkChip, linksIn, toLink } from '../../components/LinkedText';
 import PageHeader from '../../components/PageHeader';
+import ProgressBar from '../../components/ProgressBar';
 import Pagination from '../../components/Pagination';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
@@ -143,24 +144,15 @@ export default function Show({ project, members, issues, stats, filters, role, c
                                 <span className="ml-2 font-semibold text-neutral-950 tabular-nums">{percent}%</span>
                             </p>
                         </div>
-                        <div
-                            role="img"
-                            aria-label={t(':done of :total done', { done: String(done), total: String(stats.total) })}
-                            className="flex h-2 gap-0.5 overflow-hidden rounded-full bg-neutral-100"
-                        >
-                            {stats.total > 0 &&
-                                (['closed', 'resolved', 'in_progress', 'new'] as Status[]).map(
-                                    (status) =>
-                                        counts[status] > 0 && (
-                                            <span
-                                                key={status}
-                                                title={`${labels.status(status)}: ${counts[status]}`}
-                                                className={statusDots[status]}
-                                                style={{ width: `${(counts[status] / stats.total) * 100}%` }}
-                                            />
-                                        ),
-                                )}
-                        </div>
+                        <ProgressBar
+                            label={t(':done of :total done', { done: String(done), total: String(stats.total) })}
+                            segments={(['closed', 'resolved', 'in_progress', 'new'] as Status[]).map((status) => ({
+                                key: status,
+                                value: counts[status],
+                                className: statusDots[status],
+                                title: `${labels.status(status)}: ${counts[status]}`,
+                            }))}
+                        />
                     </div>
 
                     <div className="flex flex-col gap-3 border-b border-neutral-100 p-3 2xl:flex-row 2xl:items-center 2xl:justify-between">

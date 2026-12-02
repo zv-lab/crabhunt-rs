@@ -16,6 +16,8 @@ const triggers = {
     field: 'h-11 w-full rounded-lg px-3.5 text-[15px]',
     /** A filter or an inline choice that sizes to its label. */
     compact: 'h-10 rounded-lg px-3 text-sm',
+    /** Beside a search box or filter tabs in a list's toolbar. */
+    toolbar: 'h-9 rounded-lg px-3 text-sm',
     small: 'h-8 rounded-md px-2.5 text-[13px]',
 };
 
