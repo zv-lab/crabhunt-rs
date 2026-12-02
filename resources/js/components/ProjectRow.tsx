@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
-import { ChevronRight, Globe, Lock } from 'lucide-react';
+import { Globe, Lock } from 'lucide-react';
+import { useTrans } from '../lib/i18n';
 import { useLabels } from '../lib/labels';
 import type { ProjectSummary } from '../types/project';
 import { ServiceIcon, repositoryService } from './LinkedText';
@@ -8,8 +9,9 @@ interface Props {
     project: ProjectSummary;
 }
 
-/** A short project row for side panels: key, name, visibility and the viewer's role. */
+/** A short project row for side panels: key, name, visibility, the viewer's role and what is still open. */
 export default function ProjectRow({ project }: Props) {
+    const t = useTrans();
     const labels = useLabels();
     const VisibilityIcon = project.visibility === 'public' ? Globe : Lock;
 
@@ -34,10 +36,13 @@ export default function ProjectRow({ project }: Props) {
                     {project.role && <> · {labels.role(project.role)}</>}
                 </span>
             </span>
-            <ChevronRight
-                className="size-4 shrink-0 text-neutral-300 transition group-hover:translate-x-0.5 group-hover:text-brand-600"
-                aria-hidden
-            />
+            <span
+                className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-medium tabular-nums ${
+                    project.open_issues > 0 ? 'bg-brand-50 text-brand-700' : 'bg-neutral-100 text-neutral-500'
+                }`}
+            >
+                {t(':count open', { count: String(project.open_issues) })}
+            </span>
         </Link>
     );
 }

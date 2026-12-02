@@ -5,6 +5,7 @@ import { ui } from '../lib/ui';
 import { genericGit } from '../lib/vcs';
 import type { Project } from '../types/project';
 import { ServiceIcon, repositoryService } from './LinkedText';
+import SettingsSection from './SettingsSection';
 import TextField from './TextField';
 
 interface Props {
@@ -14,9 +15,20 @@ interface Props {
     bare?: boolean;
 }
 
-/** Key, name and description. The key is chosen when creating and only shown afterwards. */
+/** A key from the project's name: the first letters of its words, or the start of a single word. */
+function suggestKey(name: string) {
+    const words = name.toUpperCase().match(/[A-Z0-9]+/g) ?? [];
+    const key = words.length > 1 ? words.map((word) => word[0]).join('') : (words[0] ?? '').slice(0, 4);
+
+    return key.slice(0, 10);
+}
+
+/** Key, name and description. The key is chosen when creating, suggested from the name, and only shown afterwards. */
 export function GeneralFields({ project, errors }: Props) {
     const t = useTrans();
+    const [key, setKey] = useState('');
+    const [keyEdited, setKeyEdited] = useState(false);
+    const example = key || 'CRAB';
 
     return (
         <>
@@ -34,18 +46,43 @@ export function GeneralFields({ project, errors }: Props) {
                         </span>
                     </div>
                 </div>
-            ) : (
-                <TextField
-                    label={t('Key')}
-                    name="key"
-                    required
-                    maxLength={10}
-                    placeholder="CRAB"
-                    className="font-mono uppercase"
-                    error={errors.key}
-                />
+            ) : null}
+            <TextField
+                label={t('Name')}
+                name="name"
+                required
+                autoFocus={!project}
+                defaultValue={project?.name}
+                onChange={(event) => !project && !keyEdited && setKey(suggestKey(event.target.value))}
+                error={errors.name}
+            />
+            {!project && (
+                <div className="flex flex-col gap-1.5">
+                    <TextField
+                        label={t('Key')}
+                        name="key"
+                        required
+                        minLength={2}
+                        maxLength={10}
+                        pattern="[A-Za-z0-9]+"
+                        placeholder="CRAB"
+                        value={key}
+                        onChange={(event) => {
+                            setKeyEdited(event.target.value !== '');
+                            setKey(event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''));
+                        }}
+                        className="max-w-48 font-mono uppercase"
+                        error={errors.key}
+                    />
+                    {!errors.key && (
+                        <span className={ui.hint}>
+                            {t('Issues are numbered :key-1, :key-2 and so on. It cannot be changed later.', {
+                                key: example,
+                            })}
+                        </span>
+                    )}
+                </div>
             )}
-            <TextField label={t('Name')} name="name" required defaultValue={project?.name} error={errors.name} />
             <label className="flex flex-col gap-1.5">
                 <span className={ui.label}>{t('Description')}</span>
                 <textarea
@@ -145,13 +182,32 @@ export function VisibilityField({ project, errors, bare }: Props) {
     );
 }
 
-/** Every project field, for the create form. */
-export default function ProjectFields(props: Props) {
+/** Every project field, grouped into the sections that the create and settings pages share. */
+export default function ProjectSections({ project, errors }: Omit<Props, 'bare'>) {
+    const t = useTrans();
+
     return (
         <>
-            <GeneralFields {...props} />
-            <RepositoryField {...props} />
-            <VisibilityField {...props} />
+            <SettingsSection
+                title={t('General')}
+                description={t('The name and description people see on the project and its issues.')}
+            >
+                <GeneralFields project={project} errors={errors} />
+            </SettingsSection>
+
+            <SettingsSection
+                title={t('Repository')}
+                description={t('Optional. Where the code lives, so people can go from an issue to the code.')}
+            >
+                <RepositoryField project={project} errors={errors} bare />
+            </SettingsSection>
+
+            <SettingsSection
+                title={t('Visibility')}
+                description={t('Members always see the project. Public lets everyone else in too.')}
+            >
+                <VisibilityField project={project} errors={errors} bare />
+            </SettingsSection>
         </>
     );
 }

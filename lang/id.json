@@ -345,5 +345,9 @@
     "to submit": "untuk mengirim",
     "Reporting to :project. Members are notified when it is assigned to them.": "Dilaporkan ke :project. Anggota diberi tahu saat issue ditugaskan kepada mereka.",
     "Edit issue": "Edit issue",
-    "Move it through the workflow on the issue page.": "Ubah lewat alur kerja di halaman issue."
+    "Move it through the workflow on the issue page.": "Ubah lewat alur kerja di halaman issue.",
+    "Issues are numbered :key-1, :key-2 and so on. It cannot be changed later.": "Issue diberi nomor :key-1, :key-2, dan seterusnya. Tidak bisa diubah nanti.",
+    "You become its manager and can invite members once it is created.": "Anda menjadi manajernya dan bisa mengundang anggota setelah proyek dibuat.",
+    "Everything except the key can be changed later.": "Semua kecuali key bisa diubah nanti.",
+    ":count open": ":count terbuka"
 }

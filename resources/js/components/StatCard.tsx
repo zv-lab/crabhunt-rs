@@ -24,12 +24,10 @@ export default function StatCard({ icon: Icon, value, label, href, highlight = f
                 <Icon className="size-[22px]" strokeWidth={1.75} aria-hidden />
             </span>
             <div className="min-w-0">
-                <p className="text-2xl leading-none sm:text-[28px] font-semibold tracking-tight text-neutral-950 tabular-nums">
-                    {String(value).padStart(2, '0')}
+                <p className="text-2xl leading-none font-semibold tracking-tight text-neutral-950 tabular-nums sm:text-[28px]">
+                    {value}
                 </p>
-                <p className="mt-2 line-clamp-2 text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">
-                    {label}
-                </p>
+                <p className="mt-1.5 line-clamp-2 text-sm text-neutral-500">{label}</p>
             </div>
         </>
     );

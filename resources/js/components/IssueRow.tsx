@@ -45,7 +45,7 @@ export default function IssueRow({ issue, projectKey, flat = false, hideAssignee
                     <span className="md:hidden">
                         <StatusBadge status={issue.status} />
                     </span>
-                    {!hideAssignee && assignee && <span className="ml-auto md:hidden">{assignee}</span>}
+                    {!hideAssignee && assignee && <span className="md:hidden">{assignee}</span>}
                 </div>
             </div>
 
