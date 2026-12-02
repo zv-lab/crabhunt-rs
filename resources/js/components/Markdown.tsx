@@ -26,7 +26,8 @@ function Anchor({ href = '', children }: { href?: string; children?: React.React
     const t = useTrans();
 
     // Pages and issues of the app open in place; a page that doesn't exist yet shows struck through.
-    if (href.startsWith('/')) {
+    // `//host` and `/\host` point at other sites, so they stay external links.
+    if (/^\/(?![/\\])/.test(href)) {
         const missing = isMissingPageUrl(href);
         return (
             <Link

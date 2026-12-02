@@ -364,13 +364,30 @@ async fn pages_keep_their_files_until_they_are_deleted(app: Application) -> lara
         .await
         .assert_ok();
 
+    // A file is only reachable through the page it belongs to.
+    page(&project, &manager, "notes", "Notes", "").await?;
+    let shell = create!(Project::factory() { key: "SHELL" }).await?;
+    create!(ProjectMember {
+        project_id: shell.id,
+        user_id: manager.id,
+        role: Role::Manager,
+    })
+    .await?;
+    page(&shell, &manager, "diagrams", "Diagrams", "").await?;
+    for elsewhere in ["/projects/CRAB/wiki/notes", "/projects/SHELL/wiki/diagrams"] {
+        let url = format!("{elsewhere}/files/{}", file.id);
+        app.get(&url).acting_as(&manager).await.assert_not_found();
+        app.delete(&url).acting_as(&manager).await.assert_not_found();
+    }
+    app.assert_database_count("wiki_files", 1).await;
+
     app.delete("/projects/CRAB/wiki/diagrams")
         .acting_as(&manager)
         .await
         .assert_redirect_to("/projects/CRAB/wiki");
 
     disk.assert_missing(&file.path).await;
-    app.assert_database_count("wiki_pages", 0).await;
+    app.assert_database_count("wiki_pages", 2).await;
     app.assert_database_count("wiki_files", 0).await;
 
     Ok(())
