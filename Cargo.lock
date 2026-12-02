@@ -1054,6 +1054,7 @@ name = "crabhunt-rs"
 version = "0.1.0"
 dependencies = [
  "laravel-rust",
+ "lavacrab-pluginkit",
  "lavacrab-setupkit",
  "mimalloc",
  "serde",
@@ -2773,6 +2774,17 @@ dependencies = [
  "serde_json",
  "thiserror",
  "tracing",
+]
+
+[[package]]
+name = "lavacrab-pluginkit"
+version = "0.1.0"
+dependencies = [
+ "async-trait",
+ "laravel-rust",
+ "serde",
+ "serde_json",
+ "thiserror",
 ]
 
 [[package]]

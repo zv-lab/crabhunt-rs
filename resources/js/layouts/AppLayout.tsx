@@ -1,6 +1,7 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Bell, FolderKanban, LayoutDashboard, Menu, Settings, X } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
+import AnnouncementBanner from '../components/AnnouncementBanner';
 import Breadcrumbs, { type Crumb } from '../components/Breadcrumbs';
 import Logo from '../components/Logo';
 import UserMenu from '../components/UserMenu';
@@ -141,6 +142,7 @@ export default function AppLayout({ title, breadcrumbs = [], children }: Props) 
                     )}
                 </header>
 
+                <AnnouncementBanner />
                 <main className="flex-1">{children}</main>
             </div>
         </div>

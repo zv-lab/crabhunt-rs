@@ -1,5 +1,6 @@
 use laravel::inertia::{self, Props, props};
 use laravel::prelude::*;
+use lavacrab_pluginkit::PluginKit;
 use serde_json::json;
 
 use crate::config::services::OidcConfig;
@@ -33,6 +34,7 @@ impl inertia::Middleware for HandleInertiaRequests {
                 "unread": unread,
             }),
             sso => oidc.enabled().then(|| json!({ "name": oidc.name })),
+            plugins => laravel::resolve::<PluginKit>().await?.shared().await?,
         })
     }
 

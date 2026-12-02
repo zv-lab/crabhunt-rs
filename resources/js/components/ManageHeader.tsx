@@ -7,7 +7,7 @@ import PageHeader from './PageHeader';
 
 interface Props {
     /** The Manage section on screen. */
-    current: 'overview' | 'users';
+    current: 'overview' | 'users' | 'plugins';
     children?: ReactNode;
 }
 
@@ -27,6 +27,7 @@ export default function ManageHeader({ current, children }: Props) {
             tabs={[
                 { label: t('Overview'), href: '/manage', active: current === 'overview' },
                 { label: t('Users'), href: '/manage/users', active: current === 'users' },
+                { label: t('Plugins'), href: '/manage/plugins', active: current === 'plugins' },
             ]}
         >
             {children}

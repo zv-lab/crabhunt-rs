@@ -13,6 +13,8 @@ name = "app"
 laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs"] }
 # LavaCrab SetupKit lives in its own repository beside this one until it's published.
 lavacrab-setupkit = { path = "../lavacrab-setupkit", features = ["postgres"] }
+# LavaCrab PluginKit lives beside SetupKit until it's published too.
+lavacrab-pluginkit = { path = "../lavacrab-pluginkit", features = ["postgres"] }
 mimalloc = "0.1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
