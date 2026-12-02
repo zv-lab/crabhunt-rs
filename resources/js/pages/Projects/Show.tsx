@@ -1,4 +1,4 @@
-import { Form, Link, router } from '@inertiajs/react';
+import { Form, Link, router, usePage } from '@inertiajs/react';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { type Member, type Project, type Role, roles } from '../../types/project';
@@ -15,6 +15,9 @@ const selectClass =
 
 export default function Show({ project, members, role, can }: Props) {
     const t = useTrans();
+    // Changing a role or removing a member happens outside the add-member form, so its errors live on the page.
+    const { errors } = usePage().props;
+    const memberError = errors.member ?? errors.role;
     const roleLabels: Record<Role, string> = {
         viewer: t('Viewer'),
         reporter: t('Reporter'),
@@ -50,6 +53,11 @@ export default function Show({ project, members, role, can }: Props) {
 
             <section className="mt-8 rounded-xl bg-white shadow-sm ring-1 ring-stone-200">
                 <h2 className="border-b border-stone-200 px-5 py-3 font-semibold text-stone-900">{t('Members')}</h2>
+                {memberError && (
+                    <p role="alert" className="border-b border-red-100 bg-red-50 px-5 py-2 text-sm text-red-700">
+                        {memberError}
+                    </p>
+                )}
                 <ul className="divide-y divide-stone-100">
                     {members.map((member) => (
                         <li key={member.id} className="flex items-center justify-between gap-4 px-5 py-3">
@@ -61,7 +69,7 @@ export default function Show({ project, members, role, can }: Props) {
                                 <div className="flex items-center gap-3">
                                     <select
                                         aria-label={t('Role')}
-                                        defaultValue={member.role}
+                                        value={member.role}
                                         onChange={(event) =>
                                             router.put(
                                                 `${membersUrl}/${member.id}`,
@@ -113,11 +121,7 @@ export default function Show({ project, members, role, can }: Props) {
                                         aria-label={t('Email')}
                                         className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm outline-none focus:border-orange-500"
                                     />
-                                    {(errors.email || errors.role || errors.member) && (
-                                        <span className="text-sm text-red-600">
-                                            {errors.email ?? errors.role ?? errors.member}
-                                        </span>
-                                    )}
+                                    {errors.email && <span className="text-sm text-red-600">{errors.email}</span>}
                                 </div>
                                 <select
                                     name="role"

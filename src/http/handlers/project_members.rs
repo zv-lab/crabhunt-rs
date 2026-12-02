@@ -9,7 +9,7 @@ use crate::models::{Project, ProjectMember, ProjectPolicy, Role, User};
 #[validate(authorize(ProjectPolicy::manage_members, route("project")))]
 pub struct StoreMember {
     #[transform(lowercase)]
-    #[validate(required, email, exists(User::email))]
+    #[validate(required, email, exists(User::email).message("No user is registered with this email."))]
     email: String,
     role: Role,
 }

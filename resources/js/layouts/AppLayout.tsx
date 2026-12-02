@@ -17,15 +17,17 @@ export default function AppLayout({ title, children }: Props) {
             <Head title={title} />
             <header className="border-b border-stone-200 bg-white">
                 <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-                    <Link href="/" className="flex items-center gap-2 font-semibold text-stone-900">
-                        <span aria-hidden>🦀</span>
-                        {name}
-                    </Link>
-                    <nav className="flex items-center gap-4 text-sm">
-                        <Link href="/projects" className="font-medium text-stone-700 hover:text-orange-600">
-                            {t('Projects')}
+                    <div className="flex items-center gap-8">
+                        <Link href="/" className="flex items-center gap-2 font-semibold text-stone-900">
+                            <span aria-hidden>🦀</span>
+                            {name}
                         </Link>
-                    </nav>
+                        <nav className="flex items-center gap-4 text-sm">
+                            <Link href="/projects" className="font-medium text-stone-700 hover:text-orange-600">
+                                {t('Projects')}
+                            </Link>
+                        </nav>
+                    </div>
                     <div className="flex items-center gap-4 text-sm">
                         <LocaleSwitcher />
                         <span className="text-stone-600">{auth.user?.name}</span>
