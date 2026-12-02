@@ -17,6 +17,8 @@ pub fn installer() -> SetupKit {
         .step(SiteSettings)
         .step(FirstAccount)
         .translations("id", include_str!("../lang/id.json"))
+        .version(env!("CARGO_PKG_VERSION"))
+        .footer("© :year CrabHunt contributors")
         .home("/login")
 }
 
