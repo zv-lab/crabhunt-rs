@@ -1,4 +1,4 @@
-use app::models::{Project, ProjectMember, Role, User};
+use app::models::{Issue, Project, ProjectMember, Role, Status, User};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -164,6 +164,53 @@ async fn members_of_another_project_cannot_be_changed_through_this_one(app: Appl
         .assert_not_found();
 
     assert_eq!(other.role_of(&stranger).await?, Some(Role::Manager));
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn the_list_shows_open_work_and_offers_people_to_add(app: Application) -> laravel::Result<()> {
+    let manager = create!(User::factory() { name: "Mira" }).await?;
+    let developer = create!(User::factory() { name: "Dani" }).await?;
+    create!(User::factory() { name: "Budi", email: "budi@example.com" }).await?;
+    create!(User::factory().disabled() { name: "Gone" }).await?;
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    join(&project, &manager, Role::Manager).await?;
+    join(&project, &developer, Role::Developer).await?;
+
+    create!(Issue::factory() { project_id: project.id, number: 1, reporter_id: manager.id, assignee_id: Some(developer.id) }).await?;
+    create!(Issue::factory() {
+        project_id: project.id,
+        number: 2,
+        reporter_id: manager.id,
+        assignee_id: Some(developer.id),
+        status: Status::InProgress,
+    })
+    .await?;
+    create!(Issue::factory() {
+        project_id: project.id,
+        number: 3,
+        reporter_id: manager.id,
+        assignee_id: Some(developer.id),
+        status: Status::Closed,
+    })
+    .await?;
+
+    app.get("/projects/CRAB/members")
+        .acting_as(&manager)
+        .await
+        .assert_inertia()
+        .equals("members.0.open_issues", 0)
+        .equals("members.1.name", "Dani")
+        .equals("members.1.open_issues", 2)
+        .has_count("candidates", 1)
+        .equals("candidates.0.email", "budi@example.com");
+
+    app.get("/projects/CRAB/members")
+        .acting_as(&developer)
+        .await
+        .assert_inertia()
+        .has_count("candidates", 0);
 
     Ok(())
 }

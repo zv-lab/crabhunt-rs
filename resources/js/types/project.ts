@@ -31,4 +31,6 @@ export interface Member {
     name: string;
     email: string;
     joined_at: string;
+    /** Issues assigned to the member that are still new or in progress. */
+    open_issues: number;
 }

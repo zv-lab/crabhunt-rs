@@ -78,7 +78,6 @@
     "Email me as well": "Kirim juga lewat email",
     "Email notifications off": "Notifikasi email dimatikan",
     "Email notifications on": "Notifikasi email dinyalakan",
-    "Email of a registered user": "Email pengguna yang sudah terdaftar",
     "Every notification is marked as read.": "Semua notifikasi sudah ditandai dibaca.",
     "Everyone who can log in can see this project.": "Semua orang yang bisa masuk dapat melihat project ini.",
     "Explain why the issue is being reopened.": "Jelaskan mengapa issue ini dibuka ulang.",
@@ -431,5 +430,8 @@
     "1 comment": "1 komentar",
     ":count comments": ":count komentar",
     "Assignee changed": "Penanggung jawab diganti",
-    "Assignee removed": "Penanggung jawab dilepas"
+    "Assignee removed": "Penanggung jawab dilepas",
+    "Name or email of a registered user": "Nama atau email pengguna terdaftar",
+    "Open issues assigned to :name": "Issue terbuka yang ditugaskan ke :name",
+    "Suggestions": "Saran"
 }

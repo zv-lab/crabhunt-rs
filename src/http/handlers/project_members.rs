@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use laravel::inertia::{self, Page, props};
 use laravel::model::{create, update};
 use laravel::prelude::*;
@@ -8,7 +10,7 @@ use serde::Serialize;
 use crate::http::handlers::projects;
 use crate::http::toast::Toast;
 
-use crate::models::{Project, ProjectMember, ProjectPolicy, Role, User};
+use crate::models::{Issue, Project, ProjectMember, ProjectPolicy, Role, Status, User};
 
 #[laravel::input]
 #[validate(authorize(ProjectPolicy::manage_members, route("project")))]
@@ -32,16 +34,42 @@ struct Member {
     name: String,
     email: String,
     joined_at: Timestamp,
+    /// Issues assigned to the member that are still new or in progress.
+    open_issues: usize,
+}
+
+/// Someone with an account who isn't in the project yet, offered when adding a member.
+#[derive(Serialize)]
+struct Candidate {
+    name: String,
+    email: String,
 }
 
 pub async fn index(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::view, &project).await?;
 
-    let mut members: Vec<Member> = ProjectMember::query()
+    let mut workload: HashMap<i64, usize> = HashMap::new();
+    for assignee in Issue::query()
+        .filter(
+            Issue::project_id.eq(project.id)
+                & Issue::assignee_id.is_not_null()
+                & Issue::status.is_in([Status::New, Status::InProgress]),
+        )
+        .pluck(Issue::assignee_id)
+        .await?
+        .into_iter()
+        .flatten()
+    {
+        *workload.entry(assignee).or_default() += 1;
+    }
+
+    let memberships = ProjectMember::query()
         .filter(ProjectMember::project_id.eq(project.id))
         .with(ProjectMember::user)
         .get()
-        .await?
+        .await?;
+    let member_ids: Vec<i64> = memberships.iter().map(|member| member.user_id).collect();
+    let mut members: Vec<Member> = memberships
         .into_iter()
         .map(|member| Member {
             id: member.id,
@@ -49,11 +77,28 @@ pub async fn index(Authenticated(user): Authenticated<User>, project: Project) -
             name: member.user.name.clone(),
             email: member.user.email.clone(),
             joined_at: member.created_at,
+            open_issues: workload.get(&member.user_id).copied().unwrap_or_default(),
         })
         .collect();
     members.sort_by(|a, b| b.role.cmp(&a.role).then_with(|| a.name.cmp(&b.name)));
 
     let manages = user.can(ProjectPolicy::manage_members, &project).await?;
+    // Only managers add people, so only they see who else has an account. Turned-off accounts can't join.
+    let candidates: Vec<Candidate> = if manages {
+        User::query()
+            .filter(User::id.is_not_in(member_ids) & User::disabled_at.is_null())
+            .order_by(User::name.asc())
+            .get()
+            .await?
+            .into_iter()
+            .map(|user| Candidate {
+                name: user.name,
+                email: user.email,
+            })
+            .collect()
+    } else {
+        Vec::new()
+    };
 
     Ok(inertia::render(
         "Projects/Members",
@@ -61,6 +106,7 @@ pub async fn index(Authenticated(user): Authenticated<User>, project: Project) -
             role => project.role_of(&user).await?,
             project,
             members,
+            candidates,
             can => serde_json::json!({ "update": manages, "manageMembers": manages }),
         },
     ))

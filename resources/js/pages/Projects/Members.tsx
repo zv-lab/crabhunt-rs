@@ -1,5 +1,5 @@
 import { Form, router, usePage } from '@inertiajs/react';
-import { Eye, Flag, Lock, ShieldCheck, UserMinus, UserPlus, Users, Wrench } from 'lucide-react';
+import { CircleDot, Eye, Flag, Lock, ShieldCheck, UserMinus, UserPlus, Users, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import Avatar from '../../components/Avatar';
 import ConfirmAction from '../../components/ConfirmAction';
@@ -8,6 +8,7 @@ import KeyBadge from '../../components/KeyBadge';
 import PageHeader from '../../components/PageHeader';
 import SearchField from '../../components/SearchField';
 import Select from '../../components/Select';
+import UserPicker, { type PickableUser } from '../../components/UserPicker';
 import AppLayout from '../../layouts/AppLayout';
 import { useDates } from '../../lib/dates';
 import { useTrans } from '../../lib/i18n';
@@ -19,11 +20,13 @@ import { type Member, type Project, type Role, roles } from '../../types/project
 interface Props {
     project: Project;
     members: Member[];
+    /** People with an account who aren't in the project yet; only managers get them. */
+    candidates: PickableUser[];
     role: Role | null;
     can: { update: boolean; manageMembers: boolean };
 }
 
-export default function Members({ project, members, can }: Props) {
+export default function Members({ project, members, candidates, can }: Props) {
     const t = useTrans();
     const labels = useLabels();
     const dates = useDates();
@@ -94,14 +97,12 @@ export default function Members({ project, members, can }: Props) {
                                 </div>
                                 <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_12rem] xl:grid-cols-1">
                                     <div className="flex flex-col gap-1">
-                                        <input
-                                            type="email"
+                                        <UserPicker
                                             name="email"
-                                            required
-                                            placeholder={t('Email of a registered user')}
-                                            aria-label={t('Email')}
-                                            aria-invalid={Boolean(errors.email) || undefined}
-                                            className={ui.input}
+                                            users={candidates}
+                                            placeholder={t('Name or email of a registered user')}
+                                            label={t('Email')}
+                                            invalid={Boolean(errors.email)}
                                         />
                                         {errors.email && <span className={ui.error}>{errors.email}</span>}
                                     </div>
@@ -185,6 +186,10 @@ export default function Members({ project, members, can }: Props) {
                                                 )}
                                             </p>
                                             <p className="truncate text-sm text-neutral-500">
+                                                <span className="sm:hidden">
+                                                    {member.open_issues > 0 &&
+                                                        `${t(':count open', { count: String(member.open_issues) })} · `}
+                                                </span>
                                                 {member.email}
                                                 <span className="hidden sm:inline" title={dates.full(member.joined_at)}>
                                                     {' · '}
@@ -192,6 +197,18 @@ export default function Members({ project, members, can }: Props) {
                                                 </span>
                                             </p>
                                         </div>
+                                        <span
+                                            className={`hidden shrink-0 items-center gap-1.5 text-sm tabular-nums sm:inline-flex ${
+                                                member.open_issues > 0 ? 'text-neutral-700' : 'text-neutral-400'
+                                            }`}
+                                            title={t('Open issues assigned to :name', { name: member.name })}
+                                        >
+                                            <CircleDot
+                                                className={`size-4 ${member.open_issues > 0 ? 'text-amber-500' : ''}`}
+                                                aria-hidden
+                                            />
+                                            {t(':count open', { count: String(member.open_issues) })}
+                                        </span>
                                         {can.manageMembers ? (
                                             <div className="flex shrink-0 items-center gap-1 sm:gap-2">
                                                 <Select

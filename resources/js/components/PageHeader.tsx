@@ -24,15 +24,15 @@ export default function PageHeader({ title, eyebrow, actions, tabs = [], childre
                 tabs.length > 0 ? 'pb-0' : 'pb-8'
             }`}
         >
-            <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
-                <div className="flex min-w-0 flex-col gap-2.5">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between sm:gap-8">
+                <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                     {eyebrow}
                     <h1 className="text-[28px] break-words text-balance leading-tight font-semibold tracking-tight text-neutral-950 sm:text-[32px]">
                         {title}
                     </h1>
                     {children}
                 </div>
-                {actions && <div className="flex items-center gap-2.5">{actions}</div>}
+                {actions && <div className="flex shrink-0 items-center gap-2.5">{actions}</div>}
             </div>
 
             {tabs.length > 0 && (
