@@ -3,21 +3,25 @@ import { Pencil, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import Avatar from '../../components/Avatar';
 import { PriorityLabel, StatusBadge } from '../../components/IssueBadges';
+import IssueHistory from '../../components/IssueHistory';
+import IssueWorkflow from '../../components/IssueWorkflow';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { useLabels } from '../../lib/labels';
 import { ui } from '../../lib/ui';
-import type { IssueDetail } from '../../types/issue';
+import type { IssueDetail, Status, StatusChange } from '../../types/issue';
 import type { Project } from '../../types/project';
 
 interface Props {
     project: Project;
     issue: IssueDetail;
+    moves: Status[];
+    history: StatusChange[];
     can: { update: boolean; delete: boolean };
 }
 
-export default function Show({ project, issue, can }: Props) {
+export default function Show({ project, issue, moves, history, can }: Props) {
     const t = useTrans();
     const labels = useLabels();
     const { locale } = usePage().props;
@@ -37,7 +41,6 @@ export default function Show({ project, issue, can }: Props) {
         );
 
     const details: [string, ReactNode][] = [
-        [t('Status'), <StatusBadge status={issue.status} />],
         [t('Priority'), <PriorityLabel priority={issue.priority} />],
         [t('Severity'), labels.severity(issue.severity)],
         [t('Category'), labels.category(issue.category)],
@@ -87,19 +90,31 @@ export default function Show({ project, issue, can }: Props) {
             </PageHeader>
 
             <div className="grid gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-10">
-                <section className={`${ui.card} p-6 lg:p-8`}>
-                    <h2 className="text-[13px] font-semibold tracking-wider text-neutral-500 uppercase">
-                        {t('Description')}
-                    </h2>
-                    {issue.description ? (
-                        <p className="mt-4 leading-relaxed whitespace-pre-line text-neutral-800">{issue.description}</p>
-                    ) : (
-                        <p className="mt-4 text-neutral-400">{t('No description.')}</p>
-                    )}
-                </section>
+                <div className="flex min-w-0 flex-col gap-8">
+                    <section className={`${ui.card} p-6 lg:p-8`}>
+                        <h2 className="text-[13px] font-semibold tracking-wider text-neutral-500 uppercase">
+                            {t('Description')}
+                        </h2>
+                        {issue.description ? (
+                            <p className="mt-4 leading-relaxed whitespace-pre-line text-neutral-800">
+                                {issue.description}
+                            </p>
+                        ) : (
+                            <p className="mt-4 text-neutral-400">{t('No description.')}</p>
+                        )}
+                    </section>
 
-                <aside className={`${ui.card} h-fit p-2`}>
-                    <dl className="divide-y divide-neutral-100">
+                    <section className={`${ui.card} p-6 lg:p-8`}>
+                        <h2 className="mb-6 text-[13px] font-semibold tracking-wider text-neutral-500 uppercase">
+                            {t('Activity')}
+                        </h2>
+                        <IssueHistory reporter={issue.reporter} reportedAt={issue.created_at} changes={history} />
+                    </section>
+                </div>
+
+                <aside className={`${ui.card} h-fit divide-y divide-neutral-100`}>
+                    <IssueWorkflow url={url} status={issue.status} moves={moves} />
+                    <dl className="divide-y divide-neutral-100 p-2">
                         {details.map(([term, value]) => (
                             <div key={term} className="flex min-h-12 items-center justify-between gap-4 px-4 py-2.5">
                                 <dt className="text-sm text-neutral-500">{term}</dt>

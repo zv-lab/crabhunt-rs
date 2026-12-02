@@ -1,0 +1,64 @@
+use laravel::db;
+use laravel::model::{create, update};
+use laravel::prelude::*;
+use laravel::validation::invalid;
+
+use crate::http::handlers::issues;
+use crate::models::{Issue, Project, ProjectPolicy, Status, StatusChange, User};
+
+#[laravel::input]
+#[validate(authenticated)]
+pub struct MoveIssue {
+    status: Status,
+    #[validate(max_length(2000))]
+    note: Option<String>,
+}
+
+pub async fn store(
+    Authenticated(user): Authenticated<User>,
+    project: Project,
+    issue: Issue,
+    Valid(form): Valid<MoveIssue>,
+) -> laravel::Result<Redirect> {
+    user.authorize(ProjectPolicy::view, &project).await?;
+
+    let note = form
+        .note
+        .map(|note| note.trim().to_string())
+        .filter(|note| !note.is_empty());
+
+    db::transaction(async |_| {
+        // Locked so two people moving the issue at once can't both start from the same status.
+        let mut issue = Issue::query()
+            .filter(Issue::id.eq(issue.id))
+            .lock_for_update()
+            .first_or_fail()
+            .await?;
+        let from = issue.status;
+
+        if !from.next().contains(&form.status) {
+            invalid!(status => "The issue can't move to that status from where it is now.");
+        }
+        if !issue.can_move_to(&user, form.status).await? {
+            return Err(laravel::abort(403));
+        }
+        if from.reopens(form.status) && note.is_none() {
+            invalid!(note => "Explain why the issue is being reopened.");
+        }
+
+        update!(issue { status: form.status }).await?;
+        create!(StatusChange {
+            issue_id: issue.id,
+            user_id: Some(user.id),
+            from_status: from,
+            to_status: form.status,
+            note,
+        })
+        .await?;
+
+        Ok(())
+    })
+    .await?;
+
+    Ok(redirect!(issues::show, &project, &issue))
+}

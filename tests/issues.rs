@@ -139,7 +139,8 @@ async fn reporters_can_only_edit_their_own_issues(app: Application) -> laravel::
 
     let form = |title: &str| {
         let mut fields = report(title, "").to_vec();
-        fields.push(("status", "in_progress".into()));
+        // Status moves only through the workflow, so the edit form ignores it.
+        fields.push(("status", "closed".into()));
         fields
     };
 
@@ -157,11 +158,8 @@ async fn reporters_can_only_edit_their_own_issues(app: Application) -> laravel::
             .assert_redirect_to("/projects/CRAB/issues/1");
     }
 
-    app.assert_database_has(
-        "issues",
-        json!({ "number": 1, "title": "Triaged", "status": "in_progress" }),
-    )
-    .await;
+    app.assert_database_has("issues", json!({ "number": 1, "title": "Triaged", "status": "new" }))
+        .await;
 
     Ok(())
 }

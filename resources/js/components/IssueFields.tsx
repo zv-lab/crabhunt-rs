@@ -1,7 +1,7 @@
 import { useTrans } from '../lib/i18n';
 import { useLabels } from '../lib/labels';
 import { ui } from '../lib/ui';
-import { type Assignee, type Issue, categories, priorities, severities, statuses } from '../types/issue';
+import { type Assignee, type Issue, categories, priorities, severities } from '../types/issue';
 import TextField from './TextField';
 
 interface Props {
@@ -10,7 +10,7 @@ interface Props {
     errors: Record<string, string>;
 }
 
-/** The fields shared by the report and edit forms. The status is only chosen when editing. */
+/** The fields shared by the report and edit forms. The status changes through the workflow, not here. */
 export default function IssueFields({ issue, assignees, errors }: Props) {
     const t = useTrans();
     const labels = useLabels();
@@ -75,13 +75,6 @@ export default function IssueFields({ issue, assignees, errors }: Props) {
                     { value: '', label: t('Unassigned') },
                     ...assignees.map((assignee) => ({ value: String(assignee.id), label: assignee.name })),
                 ])}
-                {issue &&
-                    select(
-                        'status',
-                        t('Status'),
-                        issue.status,
-                        statuses.map((value) => ({ value, label: labels.status(value) })),
-                    )}
             </div>
         </>
     );

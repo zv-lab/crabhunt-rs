@@ -40,6 +40,15 @@ export interface IssueDetail extends Omit<IssueSummary, 'assignee'> {
     created_at: string;
 }
 
+export interface StatusChange {
+    id: number;
+    user: string | null;
+    from: Status;
+    to: Status;
+    note: string | null;
+    created_at: string;
+}
+
 export interface Assignee {
     id: number;
     name: string;

@@ -51,6 +51,21 @@ impl Status {
     pub fn is_done(self) -> bool {
         matches!(self, Status::Resolved | Status::Closed)
     }
+
+    /// The statuses an issue may move to from this one.
+    pub fn next(self) -> &'static [Status] {
+        match self {
+            Status::New => &[Status::InProgress, Status::Closed],
+            Status::InProgress => &[Status::Resolved, Status::New],
+            Status::Resolved => &[Status::Closed, Status::InProgress],
+            Status::Closed => &[Status::New],
+        }
+    }
+
+    /// Moving back out of a done status says the work wasn't finished, so it needs a note explaining why.
+    pub fn reopens(self, to: Status) -> bool {
+        self.is_done() && !to.is_done()
+    }
 }
 
 #[model]
@@ -79,6 +94,38 @@ pub struct Issue {
     pub reporter: BelongsTo<User>,
     #[belongs_to(foreign_key = "assignee_id")]
     pub assignee: BelongsTo<Option<User>>,
+}
+
+impl Issue {
+    /// Whether the user may move this issue to `to`. Developers drive the work forward, while the
+    /// person who reported the issue (or a manager) confirms the fix and decides when to reopen it.
+    pub async fn can_move_to(&self, user: &User, to: Status) -> laravel::Result<bool> {
+        if !self.status.next().contains(&to) {
+            return Ok(false);
+        }
+
+        let role = ProjectMember::role_in(self.project_id, user.id).await?;
+        let developer = role >= Some(Role::Developer);
+        let verifier = role == Some(Role::Manager) || (role >= Some(Role::Reporter) && self.reporter_id == user.id);
+
+        Ok(match (self.status, to) {
+            (Status::Resolved, Status::Closed) | (Status::Closed, Status::New) => verifier,
+            (Status::Resolved, Status::InProgress) => verifier || developer,
+            _ => developer,
+        })
+    }
+
+    /// The statuses the user may move this issue to right now.
+    pub async fn moves_for(&self, user: &User) -> laravel::Result<Vec<Status>> {
+        let mut moves = Vec::new();
+        for &to in self.status.next() {
+            if self.can_move_to(user, to).await? {
+                moves.push(to);
+            }
+        }
+
+        Ok(moves)
+    }
 }
 
 pub struct IssuePolicy;

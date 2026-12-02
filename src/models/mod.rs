@@ -1,9 +1,11 @@
 mod issue;
 mod project;
 mod project_member;
+mod status_change;
 mod user;
 
 pub use issue::{Category, Issue, IssueFactory, IssuePolicy, Priority, Severity, Status};
 pub use project::{Project, ProjectFactory, ProjectPolicy, Visibility};
 pub use project_member::{ProjectMember, Role};
+pub use status_change::StatusChange;
 pub use user::{User, UserFactory};

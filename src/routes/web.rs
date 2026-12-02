@@ -1,7 +1,9 @@
 use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
-use crate::http::handlers::{dashboard, issues, locale, project_members, projects, registrations, sessions, sso};
+use crate::http::handlers::{
+    dashboard, issues, locale, project_members, projects, registrations, sessions, sso, status_changes,
+};
 
 pub fn routes(route: &mut Router) {
     route.put("/locale", locale::update);
@@ -38,6 +40,10 @@ pub fn routes(route: &mut Router) {
         route.get("/projects/{project}/issues/{issue:number}/edit", issues::edit);
         route.put("/projects/{project}/issues/{issue:number}", issues::update);
         route.delete("/projects/{project}/issues/{issue:number}", issues::destroy);
+        route.post(
+            "/projects/{project}/issues/{issue:number}/status-changes",
+            status_changes::store,
+        );
     });
 
     route.fallback(async || laravel::abort(404));

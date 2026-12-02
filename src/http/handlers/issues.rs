@@ -8,7 +8,7 @@ use serde_json::json;
 
 use crate::http::handlers::projects;
 use crate::models::{
-    Category, Issue, IssuePolicy, Priority, Project, ProjectMember, ProjectPolicy, Role, Severity, Status, User,
+    Category, Issue, IssuePolicy, Priority, Project, ProjectMember, ProjectPolicy, Role, Severity, StatusChange, User,
 };
 
 #[laravel::input(fills = Issue)]
@@ -32,7 +32,6 @@ pub struct UpdateIssue {
     category: Category,
     priority: Priority,
     severity: Severity,
-    status: Status,
     assignee_id: Option<i64>,
 }
 
@@ -95,6 +94,25 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
         "delete": user.can(IssuePolicy::delete, &issue).await?,
     });
 
+    let history: Vec<_> = StatusChange::query()
+        .filter(StatusChange::issue_id.eq(issue.id))
+        .with(StatusChange::user)
+        .order_by(StatusChange::id)
+        .get()
+        .await?
+        .into_iter()
+        .map(|change| {
+            json!({
+                "id": change.id,
+                "user": change.user.as_ref().map(|user| &user.name),
+                "from": change.from_status,
+                "to": change.to_status,
+                "note": change.note,
+                "created_at": change.created_at,
+            })
+        })
+        .collect();
+
     Ok(inertia::render(
         "Issues/Show",
         props! {
@@ -112,6 +130,8 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
                 "created_at": issue.created_at,
                 "updated_at": issue.updated_at,
             }),
+            moves => issue.moves_for(&user).await?,
+            history,
             project,
             can,
         },

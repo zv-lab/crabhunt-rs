@@ -6,3 +6,4 @@ pub mod projects;
 pub mod registrations;
 pub mod sessions;
 pub mod sso;
+pub mod status_changes;
