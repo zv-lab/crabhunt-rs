@@ -79,6 +79,10 @@ jobs:
                   cargo fmt --check
                   cargo clippy --target wasm32-wasip2 -- -D warnings
 
+            # The setup wizard tests check DATABASE_URL itself for pending migrations.
+            - name: Migrate
+              run: cargo run -- migrate --force
+
             - name: Test
               run: cargo test
 
