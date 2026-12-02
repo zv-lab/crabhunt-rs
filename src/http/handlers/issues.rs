@@ -49,7 +49,11 @@ pub async fn create(Authenticated(user): Authenticated<User>, project: Project) 
 
     Ok(inertia::render(
         "Issues/Create",
-        props! { project, assignees => assignees(&project).await? },
+        props! {
+            manages => user.can(ProjectPolicy::update, &project).await?,
+            assignees => assignees(&project).await?,
+            project,
+        },
     ))
 }
 
@@ -115,6 +119,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
                 "updated_at": issue.updated_at,
             }),
             moves => issue.moves_for(&user).await?,
+            manages => user.can(ProjectPolicy::update, &project).await?,
             activity => Activity::for_issue(&issue, &user).await?,
             project,
             can,
@@ -127,7 +132,12 @@ pub async fn edit(Authenticated(user): Authenticated<User>, project: Project, is
 
     Ok(inertia::render(
         "Issues/Edit",
-        props! { assignees => assignees(&project).await?, project, issue },
+        props! {
+            manages => user.can(ProjectPolicy::update, &project).await?,
+            assignees => assignees(&project).await?,
+            project,
+            issue,
+        },
     ))
 }
 

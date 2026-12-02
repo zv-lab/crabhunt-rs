@@ -11,9 +11,7 @@ export function useTrans() {
     const { locale } = usePage().props;
     const messages: Record<string, string> = locales[locale] ?? {};
 
+    // Whole names only, so `:to` never eats the start of `:total`.
     return (text: string, replacements: Record<string, string> = {}) =>
-        Object.entries(replacements).reduce(
-            (message, [name, value]) => message.replaceAll(`:${name}`, value),
-            messages[text] ?? text,
-        );
+        (messages[text] ?? text).replace(/:(\w+)/g, (placeholder, name: string) => replacements[name] ?? placeholder);
 }

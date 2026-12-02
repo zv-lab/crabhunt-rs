@@ -206,30 +206,30 @@ async fn the_project_page_counts_and_filters_issues(app: Application) -> laravel
         .assert_inertia()
         .component("Projects/Show")
         .equals("stats", json!({ "total": 4, "new": 1, "inProgress": 1, "done": 2 }))
-        .has_count("issues", 4)
-        .equals("issues.0.reference", "CRAB-4")
-        .equals("issues.0.assignee", developer.name.as_str());
+        .has_count("issues.data", 4)
+        .equals("issues.data.0.reference", "CRAB-4")
+        .equals("issues.data.0.assignee", developer.name.as_str());
 
     page("?status=in_progress")
         .await
         .assert_inertia()
-        .has_count("issues", 1)
-        .equals("issues.0.number", 2);
-    page("?q=log").await.assert_inertia().has_count("issues", 2);
+        .has_count("issues.data", 1)
+        .equals("issues.data.0.number", 2);
+    page("?q=log").await.assert_inertia().has_count("issues.data", 2);
     page("?q=crab-3")
         .await
         .assert_inertia()
-        .has_count("issues", 1)
-        .equals("issues.0.number", 3);
+        .has_count("issues.data", 1)
+        .equals("issues.data.0.number", 3);
     page("?mine=true")
         .await
         .assert_inertia()
-        .has_count("issues", 1)
-        .equals("issues.0.number", 4);
+        .has_count("issues.data", 1)
+        .equals("issues.data.0.number", 4);
     page("?status=bogus")
         .await
         .assert_inertia()
-        .has_count("issues", 4)
+        .has_count("issues.data", 4)
         .equals("filters.status", json!(null));
 
     Ok(())
@@ -276,6 +276,38 @@ async fn edits_are_recorded_field_by_field(app: Application) -> laravel::Result<
         .equals("activity.2.field", "assignee")
         .equals("activity.2.old", json!(null))
         .equals("activity.2.new", developer.name.as_str());
+
+    Ok(())
+}
+
+#[laravel::test]
+async fn long_issue_lists_are_paged_and_keep_their_filters(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let developer = member(&project, Role::Developer).await?;
+    Issue::factory()
+        .count(25)
+        .for_(Issue::project, &project)
+        .sequence(|issue, _, index| issue.number(index as i32 + 1))
+        .create()
+        .await?;
+
+    app.get("/projects/CRAB")
+        .acting_as(&developer)
+        .await
+        .assert_inertia()
+        .has_count("issues.data", 20)
+        .equals("issues.total", 25)
+        .equals("issues.data.0.number", 25);
+
+    app.get("/projects/CRAB?page=2&status=new")
+        .acting_as(&developer)
+        .await
+        .assert_inertia()
+        .has_count("issues.data", 5)
+        .equals("issues.data.4.number", 1)
+        .satisfies("issues.prev_page_url", |url: String| {
+            url.ends_with("/projects/CRAB?status=new&page=1")
+        });
 
     Ok(())
 }

@@ -36,11 +36,16 @@ pub struct IssueFilters {
     status: Option<Status>,
     /// Only the issues assigned to the viewer.
     #[default]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     mine: bool,
     #[default]
     #[validate(max_length(100))]
+    #[serde(skip_serializing_if = "String::is_empty")]
     q: String,
 }
+
+/// Enough to fill a screen or two; the filters and search narrow the rest down.
+const ISSUES_PER_PAGE: u64 = 20;
 
 pub async fn index(Authenticated(user): Authenticated<User>) -> laravel::Result<Page> {
     let joined = ProjectMember::query()
@@ -123,11 +128,11 @@ pub async fn show(
         })
         .with(Issue::assignee)
         .order_by(Issue::number.desc())
-        .get()
+        .paginate(ISSUES_PER_PAGE)
         .await?
-        .into_iter()
         .map(|issue| IssueSummary::new(&project, issue))
-        .collect::<Vec<_>>();
+        .appends(&filters)
+        .on_each_side(1);
 
     let members = ProjectMember::query()
         .filter(ProjectMember::project_id.eq(project.id))

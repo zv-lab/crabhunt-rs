@@ -8,6 +8,7 @@ import IssueWorkflow from '../../components/IssueWorkflow';
 import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
+import { useProjectTabs } from '../../lib/projects';
 import { useLabels } from '../../lib/labels';
 import { ui } from '../../lib/ui';
 import type { Activity, IssueDetail, Status } from '../../types/issue';
@@ -15,14 +16,16 @@ import type { Project } from '../../types/project';
 
 interface Props {
     project: Project;
+    manages: boolean;
     issue: IssueDetail;
     moves: Status[];
     activity: Activity[];
     can: { update: boolean; delete: boolean; comment: boolean };
 }
 
-export default function Show({ project, issue, moves, activity, can }: Props) {
+export default function Show({ project, manages, issue, moves, activity, can }: Props) {
     const t = useTrans();
+    const tabs = useProjectTabs(project, manages, 'issues');
     const labels = useLabels();
     const { locale } = usePage().props;
     const url = `/projects/${project.key}/issues/${issue.number}`;
@@ -51,7 +54,7 @@ export default function Show({ project, issue, moves, activity, can }: Props) {
     ];
 
     return (
-        <AppLayout title={`${issue.reference} · ${issue.title}`}>
+        <AppLayout title={`${issue.reference} · ${issue.title}`} tabs={tabs}>
             <PageHeader
                 title={issue.title}
                 breadcrumbs={[

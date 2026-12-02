@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AvatarStack } from '../../components/Avatar';
 import IssueRow from '../../components/IssueRow';
 import PageHeader from '../../components/PageHeader';
+import Pagination from '../../components/Pagination';
 import StatCard from '../../components/StatCard';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
@@ -11,18 +12,19 @@ import { useLabels } from '../../lib/labels';
 import { useProjectTabs } from '../../lib/projects';
 import { ui } from '../../lib/ui';
 import { type IssueSummary, type Status, statuses } from '../../types/issue';
+import type { Paginated } from '../../types/pagination';
 import type { Project, Role } from '../../types/project';
 
 interface Filters {
     status: Status | null;
-    mine: boolean;
-    q: string;
+    mine?: boolean;
+    q?: string;
 }
 
 interface Props {
     project: Project;
     members: string[];
-    issues: IssueSummary[];
+    issues: Paginated<IssueSummary>;
     stats: { total: number; new: number; inProgress: number; done: number };
     filters: Filters;
     role: Role | null;
@@ -33,7 +35,7 @@ export default function Show({ project, members, issues, stats, filters, role, c
     const t = useTrans();
     const labels = useLabels();
     const tabs = useProjectTabs(project, can.update, 'issues');
-    const [search, setSearch] = useState(filters.q);
+    const [search, setSearch] = useState(filters.q ?? '');
     const firstRender = useRef(true);
 
     const visit = (changes: Partial<Filters>) => {
@@ -43,7 +45,7 @@ export default function Show({ project, members, issues, stats, filters, role, c
             {
                 status: next.status ?? undefined,
                 mine: next.mine ? 'true' : undefined,
-                q: next.q.trim() || undefined,
+                q: next.q?.trim() || undefined,
             },
             { preserveState: true, preserveScroll: true, replace: true },
         );
@@ -61,7 +63,7 @@ export default function Show({ project, members, issues, stats, filters, role, c
     }, [search]);
 
     const scope = filters.mine ? 'mine' : (filters.status ?? 'all');
-    const filtered = filters.status !== null || filters.mine || filters.q !== '';
+    const filtered = filters.status !== null || Boolean(filters.mine) || Boolean(filters.q);
 
     return (
         <AppLayout title={`${project.key} · ${project.name}`} tabs={tabs}>
@@ -164,7 +166,7 @@ export default function Show({ project, members, issues, stats, filters, role, c
                         </label>
                     </div>
 
-                    {issues.length === 0 ? (
+                    {issues.data.length === 0 ? (
                         <div className={`${ui.card} flex flex-col items-center gap-4 px-6 py-14 text-center`}>
                             <Inbox className="size-10 text-neutral-300" aria-hidden />
                             <p className="text-neutral-600">
@@ -178,11 +180,14 @@ export default function Show({ project, members, issues, stats, filters, role, c
                             )}
                         </div>
                     ) : (
-                        <div className="flex flex-col gap-3">
-                            {issues.map((issue) => (
-                                <IssueRow key={issue.number} projectKey={project.key} issue={issue} />
-                            ))}
-                        </div>
+                        <>
+                            <div className="flex flex-col gap-3">
+                                {issues.data.map((issue) => (
+                                    <IssueRow key={issue.number} projectKey={project.key} issue={issue} />
+                                ))}
+                            </div>
+                            <Pagination page={issues} />
+                        </>
                     )}
                 </section>
             </div>
