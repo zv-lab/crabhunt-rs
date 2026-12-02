@@ -36,6 +36,15 @@ async fn token() -> laravel::Result<String> {
     Ok(laravel::resolve::<SetupKit>().await?.setup_token()?)
 }
 
+/// The finish page's link into CrabHunt.
+fn sign_in_link(page: &str) -> String {
+    let start = page
+        .find("/setup/sign-in/")
+        .expect("the finish page links to a sign-in");
+    let end = start + page[start..].find('"').expect("the link ends");
+    page[start..end].to_owned()
+}
+
 #[laravel::test(app = uninstalled)]
 async fn every_page_leads_to_the_wizard_until_setup_finishes(app: Application) {
     app.get("/login").await.assert_redirect_to("/install");
@@ -136,13 +145,23 @@ async fn setup_names_the_site_creates_the_first_account_and_closes_for_good(app:
         .assert_redirect_to("/install/finish");
     assert!(!Project::query().exists().await?);
 
-    app.get("/install/finish")
+    let finish = app
+        .get("/install/finish")
         .cookie("setupkit_token", &token)
         .await
         .assert_ok()
-        .assert_see("CrabHunt is ready");
+        .assert_see("CrabHunt is ready")
+        .text();
+    let link = sign_in_link(&finish);
 
     app.get("/install").await.assert_redirect_to("/login");
+
+    // The finish page opens CrabHunt signed in, once.
+    app.get(&link)
+        .await
+        .assert_redirect_to("/")
+        .assert_authenticated_as(&user);
+    app.get(&link).await.assert_redirect_to("/login");
     app.get("/login")
         .await
         .assert_ok()
@@ -206,6 +225,64 @@ async fn adding_the_demo_twice_changes_nothing(_app: Application) -> laravel::Re
 
     assert_eq!(Project::query().count().await?, projects);
     assert_eq!(ProjectMember::query().count().await?, members);
+
+    Ok(())
+}
+
+#[laravel::test(app = uninstalled)]
+async fn going_back_to_the_account_changes_it_instead_of_adding_another(app: Application) -> laravel::Result<()> {
+    let token = token().await?;
+
+    app.post("/install/site")
+        .cookie("setupkit_token", &token)
+        .form([("name", "Acme Bugs"), ("locale", "en")])
+        .await
+        .assert_redirect_to("/install/account");
+    app.post("/install/account")
+        .cookie("setupkit_token", &token)
+        .form([
+            ("name", "Ada"),
+            ("email", "ada@example.test"),
+            ("password", "correct horse battery"),
+            ("password_confirmation", "correct horse battery"),
+        ])
+        .await
+        .assert_redirect_to("/install/demo");
+
+    app.get("/install/account")
+        .cookie("setupkit_token", &token)
+        .await
+        .assert_ok()
+        .assert_see("Back to Site")
+        .assert_see("New password")
+        .assert_see("Save changes")
+        .assert_see_html(r#"value="ada@example.test""#);
+
+    app.post("/install/account")
+        .cookie("setupkit_token", &token)
+        .form([
+            ("name", "Ada Lovelace"),
+            ("email", "ada@example.test"),
+            ("password", "a new password"),
+            ("password_confirmation", "not the same"),
+        ])
+        .await
+        .assert_unprocessable();
+
+    app.post("/install/account")
+        .cookie("setupkit_token", &token)
+        .form([
+            ("name", "Ada Lovelace"),
+            ("email", "ada@example.test"),
+            ("password", ""),
+            ("password_confirmation", ""),
+        ])
+        .await
+        .assert_redirect_to("/install/demo");
+
+    let users = User::query().get().await?;
+    assert_eq!(users.len(), 1);
+    assert_eq!(users[0].name, "Ada Lovelace");
 
     Ok(())
 }

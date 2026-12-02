@@ -10,5 +10,6 @@ pub mod project_members;
 pub mod projects;
 pub mod registrations;
 pub mod sessions;
+pub mod setup_sign_ins;
 pub mod sso;
 pub mod status_changes;

@@ -1,12 +1,13 @@
 //! CrabHunt's setup wizard: LavaCrab SetupKit's built-in steps, then naming the site, creating
 //! the first account and, if wanted, adding the demo projects.
 
-use laravel::model::create;
+use laravel::model::{create, update};
 use laravel::validation::{Validate, ValidationError};
 use lavacrab_setupkit::{
-    Context, Driver, Extension, Field, Input, Labels, Rejection, SetupKit, Step, Width, async_trait,
+    Context, Driver, Extension, Field, Handoff, Input, Labels, Rejection, SetupKit, Step, Width, async_trait,
 };
 
+use crate::http::handlers::setup_sign_ins;
 use crate::i18n::Locale;
 use crate::models::{Project, Site, User};
 use crate::seeders::add_demo;
@@ -30,6 +31,25 @@ pub fn installer() -> SetupKit {
         .version(env!("CARGO_PKG_VERSION"))
         .footer("© :year CrabHunt contributors")
         .home("/login")
+        .handoff(SignIn)
+}
+
+/// Opens CrabHunt from the finish page already signed in as the first account.
+pub struct SignIn;
+
+#[async_trait]
+impl Handoff for SignIn {
+    async fn url(&self, _context: &Context) -> laravel::Result<String> {
+        let user = first_user()
+            .await?
+            .ok_or_else(|| laravel::Error::msg("setup finished without an account"))?;
+
+        setup_sign_ins::link(&user).await
+    }
+}
+
+async fn first_user() -> laravel::Result<Option<User>> {
+    User::query().order_by(User::id).first().await
 }
 
 /// Names the site and picks the language visitors see first.
@@ -101,7 +121,8 @@ impl Step for SiteSettings {
     }
 }
 
-/// Creates the first account, with the same rules as signing up.
+/// Creates the first account, with the same rules as signing up, or changes it when setup
+/// comes back to this step.
 pub struct FirstAccount;
 
 #[derive(Validate)]
@@ -113,6 +134,85 @@ struct Account {
     #[validate(required, password, confirmed)]
     password: String,
     password_confirmation: String,
+}
+
+#[derive(Validate)]
+struct Profile {
+    #[validate(required, max_length(255))]
+    name: String,
+    #[validate(required, email)]
+    email: String,
+}
+
+#[derive(Validate)]
+struct NewPassword {
+    #[validate(required, password, confirmed)]
+    password: String,
+    password_confirmation: String,
+}
+
+/// The wizard's form errors for a failed validation.
+fn rejected(error: ValidationError) -> Rejection {
+    match error {
+        ValidationError::Invalid(errors) => {
+            let mut rejection = Rejection::default();
+            for (field, messages) in errors.errors() {
+                let field = match field.as_ref() {
+                    "name" => "name",
+                    "email" => "email",
+                    "password_confirmation" => "password_confirmation",
+                    _ => "password",
+                };
+                if let Some(message) = messages.first() {
+                    rejection = rejection.and_field(field, message.to_string());
+                }
+            }
+            rejection
+        }
+        ValidationError::Failed(error) => error.into(),
+    }
+}
+
+impl FirstAccount {
+    async fn change(user: User, input: &Input) -> Result<(), Rejection> {
+        let profile = Profile {
+            name: input.get("name").to_owned(),
+            email: input.get("email").to_lowercase(),
+        };
+        profile.validate().await.map_err(rejected)?;
+
+        if let Some(other) = User::first_where(User::email.eq(&profile.email)).await?
+            && other.id != user.id
+        {
+            return Err(Rejection::field("email", "That email address is already taken."));
+        }
+
+        let mut user = user;
+        let password = input.get("password");
+        if password.is_empty() && input.get("password_confirmation").is_empty() {
+            update!(user {
+                name: &profile.name,
+                email: &profile.email
+            })
+            .await?;
+        } else {
+            NewPassword {
+                password: password.to_owned(),
+                password_confirmation: input.get("password_confirmation").to_owned(),
+            }
+            .validate()
+            .await
+            .map_err(rejected)?;
+            update!(user {
+                name: &profile.name,
+                email: &profile.email,
+                password
+            })
+            .await?;
+        }
+
+        Ok(())
+    }
 }
 
 #[async_trait]
@@ -138,13 +238,27 @@ impl Step for FirstAccount {
     }
 
     async fn fields(&self, _context: &Context) -> laravel::Result<Vec<Field>> {
+        let Some(user) = first_user().await? else {
+            return Ok(vec![
+                Field::text("name", "Name").autocomplete("name"),
+                Field::email("email", "Email"),
+                Field::password("password", "Password")
+                    .help("At least 8 characters.")
+                    .width(Width::Half),
+                Field::password("password_confirmation", "Confirm password").width(Width::Half),
+            ]);
+        };
+
         Ok(vec![
-            Field::text("name", "Name").autocomplete("name"),
-            Field::email("email", "Email"),
-            Field::password("password", "Password")
-                .help("At least 8 characters.")
+            Field::text("name", "Name").autocomplete("name").value(user.name),
+            Field::email("email", "Email").value(user.email),
+            Field::password("password", "New password")
+                .optional()
+                .help("Leave both empty to keep the password you chose.")
                 .width(Width::Half),
-            Field::password("password_confirmation", "Confirm password").width(Width::Half),
+            Field::password("password_confirmation", "Confirm password")
+                .optional()
+                .width(Width::Half),
         ])
     }
 
@@ -153,6 +267,10 @@ impl Step for FirstAccount {
     }
 
     async fn run(&self, context: &Context, input: &Input) -> Result<(), Rejection> {
+        if let Some(user) = first_user().await? {
+            return Self::change(user, input).await;
+        }
+
         let account = Account {
             name: input.get("name").to_owned(),
             email: input.get("email").to_lowercase(),
@@ -160,25 +278,7 @@ impl Step for FirstAccount {
             password_confirmation: input.get("password_confirmation").to_owned(),
         };
 
-        match account.validate().await {
-            Ok(()) => {}
-            Err(ValidationError::Invalid(errors)) => {
-                let mut rejection = Rejection::default();
-                for (field, messages) in errors.errors() {
-                    let field = match field.as_ref() {
-                        "name" => "name",
-                        "email" => "email",
-                        "password_confirmation" => "password_confirmation",
-                        _ => "password",
-                    };
-                    if let Some(message) = messages.first() {
-                        rejection = rejection.and_field(field, message.to_string());
-                    }
-                }
-                return Err(rejection);
-            }
-            Err(ValidationError::Failed(error)) => return Err(error.into()),
-        }
+        account.validate().await.map_err(rejected)?;
 
         create!(User {
             name: &account.name,
@@ -241,7 +341,7 @@ impl Step for DemoData {
 
     async fn run(&self, context: &Context, input: &Input) -> Result<(), Rejection> {
         if input.checked("demo") {
-            let manager = User::query().order_by(User::id).first().await?;
+            let manager = first_user().await?;
             add_demo(manager.as_ref()).await?;
         } else {
             context

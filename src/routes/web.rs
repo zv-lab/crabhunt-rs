@@ -3,11 +3,12 @@ use laravel::prelude::*;
 
 use crate::http::handlers::{
     attachments, comments, dashboard, issues, locale, notification_reads, notification_settings, notifications,
-    project_members, projects, registrations, sessions, sso, status_changes,
+    project_members, projects, registrations, sessions, setup_sign_ins, sso, status_changes,
 };
 
 pub fn routes(route: &mut Router) {
     route.put("/locale", locale::update);
+    route.get("/setup/sign-in/{ticket}", setup_sign_ins::show);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", sessions::create);
