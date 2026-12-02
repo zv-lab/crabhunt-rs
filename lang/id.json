@@ -402,5 +402,18 @@
     "You can't remove your own administrator access.": "Anda tidak bisa mencabut akses administrator milik sendiri.",
     "You can't turn off your own account.": "Anda tidak bisa menonaktifkan akun sendiri.",
     "You can't change this for your own account.": "Tidak bisa diubah untuk akun Anda sendiri.",
-    "You're all caught up.": "Semua sudah terbaca."
+    "You're all caught up.": "Semua sudah terbaca.",
+    ":count removed from your inbox.": ":count dihapus dari kotak masuk Anda.",
+    ":count selected": ":count dipilih",
+    "Clear selection": "Batalkan pilihan",
+    "Delete :count notifications?": "Hapus :count notifikasi?",
+    "Mark as read": "Tandai sudah dibaca",
+    "Mark as unread": "Tandai belum dibaca",
+    "Select :reference": "Pilih :reference",
+    "Select every notification on this page": "Pilih semua notifikasi di halaman ini",
+    "Selected notifications": "Notifikasi terpilih",
+    "They leave your inbox for good. The issues and their comments stay.": "Notifikasi hilang dari kotak masuk selamanya. Issue dan komentarnya tetap ada.",
+    "Marked as read": "Ditandai sudah dibaca",
+    "Marked as unread": "Ditandai belum dibaca",
+    "Notifications deleted": "Notifikasi dihapus"
 }

@@ -6,6 +6,9 @@ export const ui = {
         'inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-medium text-neutral-800 shadow-xs transition hover:border-neutral-400 hover:bg-neutral-50 active:scale-[0.98] disabled:cursor-default disabled:opacity-60',
     dangerButton:
         'inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg bg-red-600 px-4 text-sm font-medium text-white shadow-sm shadow-red-700/20 transition hover:bg-red-700 active:scale-[0.98] disabled:cursor-default disabled:opacity-60',
+    /** A compact button for toolbars, such as the actions on picked rows. */
+    smallButton:
+        'inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2.5 text-[13px] font-medium text-neutral-700 shadow-xs transition hover:border-neutral-300 hover:text-neutral-950 disabled:cursor-default disabled:opacity-60',
     iconButton:
         'inline-flex size-10 cursor-pointer items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 shadow-xs transition hover:border-neutral-300 hover:text-neutral-950',
     input: 'h-11 w-full rounded-lg border border-neutral-300 bg-white px-3.5 text-[15px] text-neutral-900 shadow-xs transition outline-none placeholder:text-neutral-400 hover:border-neutral-400 focus:border-brand-600 focus:ring-4 focus:ring-brand-100 aria-invalid:border-red-500 aria-invalid:focus:ring-red-100',

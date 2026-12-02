@@ -1,3 +1,4 @@
+import type { RequestPayload } from '@inertiajs/core';
 import { router } from '@inertiajs/react';
 import { TriangleAlert } from 'lucide-react';
 import { type ReactNode, useRef, useState } from 'react';
@@ -8,6 +9,8 @@ interface Props {
     /** Where the request goes once confirmed. */
     href: string;
     method?: 'delete' | 'post' | 'put';
+    /** What the request sends, such as the ids picked in a list. */
+    data?: RequestPayload;
     title: string;
     message?: ReactNode;
     confirmLabel: string;
@@ -15,6 +18,7 @@ interface Props {
     label?: string;
     className?: string;
     preserveScroll?: boolean;
+    onSuccess?: () => void;
     children: ReactNode;
 }
 
@@ -22,12 +26,14 @@ interface Props {
 export default function ConfirmAction({
     href,
     method = 'delete',
+    data,
     title,
     message,
     confirmLabel,
     label,
     className,
     preserveScroll = false,
+    onSuccess,
     children,
 }: Props) {
     const t = useTrans();
@@ -37,7 +43,9 @@ export default function ConfirmAction({
     const confirm = () =>
         router.visit(href, {
             method,
+            data,
             preserveScroll,
+            onSuccess: () => onSuccess?.(),
             onStart: () => setProcessing(true),
             onFinish: () => {
                 setProcessing(false);

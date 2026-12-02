@@ -180,6 +180,65 @@ async fn opening_a_notification_marks_it_read(app: Application) -> laravel::Resu
 }
 
 #[laravel::test]
+async fn picked_notifications_can_be_read_unread_or_deleted(app: Application) -> laravel::Result<()> {
+    let project = create!(Project::factory() { key: "CRAB" }).await?;
+    let reader = member(&project, Role::Reporter).await?;
+    let issue = create!(Issue::factory() { project: &project, number: 4 }).await?;
+    let first = create!(Notification::factory() { user: &reader, issue: &issue }).await?;
+    let second = create!(Notification::factory() { user: &reader, issue: &issue }).await?;
+    let untouched = create!(Notification::factory() { user: &reader, issue: &issue }).await?;
+    let theirs = create!(Notification::factory() { issue: &issue }).await?;
+    let picked = |ids: &[i64]| ids.iter().map(|id| ("ids[]", id.to_string())).collect::<Vec<_>>();
+    let unread = async || -> laravel::Result<u64> {
+        Notification::query()
+            .filter(Notification::user_id.eq(reader.id) & Notification::read_at.is_null())
+            .count()
+            .await
+    };
+
+    app.post("/notifications/read")
+        .acting_as(&reader)
+        .from("/notifications")
+        .form(picked(&[first.id, second.id, theirs.id]))
+        .await
+        .assert_redirect_to("/notifications");
+    assert_eq!(unread().await?, 1);
+    app.assert_database_has("notifications", json!({ "id": theirs.id, "read_at": null }))
+        .await;
+
+    app.delete("/notifications/read")
+        .acting_as(&reader)
+        .from("/notifications")
+        .form(picked(&[second.id]))
+        .await
+        .assert_redirect_to("/notifications");
+    assert_eq!(unread().await?, 2);
+
+    app.delete("/notifications")
+        .acting_as(&reader)
+        .from("/notifications")
+        .form(picked(&[first.id, second.id, theirs.id]))
+        .await
+        .assert_redirect_to("/notifications");
+    app.assert_database_missing("notifications", json!({ "id": first.id }))
+        .await;
+    app.assert_database_missing("notifications", json!({ "id": second.id }))
+        .await;
+    app.assert_database_has("notifications", json!({ "id": untouched.id }))
+        .await;
+    app.assert_database_has("notifications", json!({ "id": theirs.id }))
+        .await;
+
+    app.delete("/notifications")
+        .acting_as(&reader)
+        .from("/notifications")
+        .await
+        .assert_redirect_back_with_errors(&["ids"]);
+
+    Ok(())
+}
+
+#[laravel::test]
 async fn updates_also_arrive_by_email_until_turned_off(app: Application) -> laravel::Result<()> {
     let project = create!(Project::factory() { key: "CRAB" }).await?;
     let reporter = member(&project, Role::Reporter).await?;

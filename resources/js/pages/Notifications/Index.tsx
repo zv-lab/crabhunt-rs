@@ -1,6 +1,18 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { ArrowRightLeft, Bell, CheckCheck, Mail, MessageSquare, UserCheck } from 'lucide-react';
+import {
+    ArrowRightLeft,
+    Bell,
+    Check,
+    CheckCheck,
+    Mail,
+    MailOpen,
+    MessageSquare,
+    Trash2,
+    UserCheck,
+} from 'lucide-react';
+import { useEffect, useState } from 'react';
 import Avatar from '../../components/Avatar';
+import ConfirmAction from '../../components/ConfirmAction';
 import EmailNotificationsSwitch from '../../components/EmailNotificationsSwitch';
 import FilterTabs from '../../components/FilterTabs';
 import { StatusBadge } from '../../components/IssueBadges';
@@ -33,6 +45,28 @@ export default function Index({ notifications, total, filters, email_notificatio
     const sentence = useSentence();
     const { full, ago } = useDates();
     const shown = filters.unread ? 'unread' : 'all';
+    const [selected, setSelected] = useState<number[]>([]);
+
+    // Picks only make sense for rows on screen, so a new page or a deletion drops the rest.
+    useEffect(() => {
+        const onPage = new Set(notifications.data.map((entry) => entry.id));
+        setSelected((selected) => selected.filter((id) => onPage.has(id)));
+    }, [notifications.data]);
+
+    const pageIds = notifications.data.map((entry) => entry.id);
+    const picked = notifications.data.filter((entry) => selected.includes(entry.id));
+    const allPicked = pageIds.length > 0 && selected.length === pageIds.length;
+    const toggle = (id: number) =>
+        setSelected((selected) =>
+            selected.includes(id) ? selected.filter((other) => other !== id) : [...selected, id],
+        );
+    const act = (method: 'post' | 'delete', url: string) =>
+        router.visit(url, {
+            method,
+            data: { ids: selected },
+            preserveScroll: true,
+            onSuccess: () => setSelected([]),
+        });
 
     const describe = (entry: InboxEntry) => {
         const name = entry.actor ?? t('Someone');
@@ -109,16 +143,79 @@ export default function Index({ notifications, total, filters, email_notificatio
 
             <div className="grid items-start gap-8 px-4 py-8 sm:px-6 lg:px-10 xl:grid-cols-[minmax(0,1fr)_340px]">
                 <section className={`${ui.card} min-w-0 overflow-hidden`}>
-                    <div className="border-b border-neutral-100 p-3">
-                        <FilterTabs
-                            label={t('Filter notifications')}
-                            tabs={[
-                                { value: 'all', label: t('All'), count: total },
-                                { value: 'unread', label: t('Unread'), count: auth.unread },
-                            ]}
-                            value={shown}
-                            onChange={show}
+                    <div className="flex min-h-[61px] items-center gap-4 border-b border-neutral-100 py-3 pr-3 pl-5 sm:pl-6">
+                        <input
+                            type="checkbox"
+                            aria-label={t('Select every notification on this page')}
+                            checked={allPicked}
+                            ref={(box) => {
+                                if (box) box.indeterminate = selected.length > 0 && !allPicked;
+                            }}
+                            disabled={pageIds.length === 0}
+                            onChange={() => setSelected(allPicked ? [] : pageIds)}
+                            className="size-4 shrink-0 cursor-pointer rounded accent-brand-600 disabled:cursor-default"
                         />
+                        {selected.length > 0 ? (
+                            <div
+                                role="toolbar"
+                                aria-label={t('Selected notifications')}
+                                className="flex flex-1 flex-wrap items-center gap-2"
+                            >
+                                <span className="mr-1 text-sm font-medium text-neutral-900">
+                                    {t(':count selected', { count: String(selected.length) })}
+                                </span>
+                                {picked.some((entry) => !entry.read) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => act('post', '/notifications/read')}
+                                        className={ui.smallButton}
+                                    >
+                                        <Check className="size-3.5" aria-hidden />
+                                        {t('Mark as read')}
+                                    </button>
+                                )}
+                                {picked.some((entry) => entry.read) && (
+                                    <button
+                                        type="button"
+                                        onClick={() => act('delete', '/notifications/read')}
+                                        className={ui.smallButton}
+                                    >
+                                        <MailOpen className="size-3.5" aria-hidden />
+                                        {t('Mark as unread')}
+                                    </button>
+                                )}
+                                <ConfirmAction
+                                    href="/notifications"
+                                    data={{ ids: selected }}
+                                    preserveScroll
+                                    onSuccess={() => setSelected([])}
+                                    title={t('Delete :count notifications?', { count: String(selected.length) })}
+                                    message={t('They leave your inbox for good. The issues and their comments stay.')}
+                                    confirmLabel={t('Delete')}
+                                    className={`${ui.smallButton} hover:border-red-200 hover:text-red-700`}
+                                >
+                                    <Trash2 className="size-3.5" aria-hidden />
+                                    {t('Delete')}
+                                </ConfirmAction>
+                                <button
+                                    type="button"
+                                    onClick={() => setSelected([])}
+                                    className="ml-auto cursor-pointer rounded-md px-2 py-1 text-sm text-neutral-500 transition hover:text-neutral-900"
+                                >
+                                    {t('Clear selection')}
+                                </button>
+                            </div>
+                        ) : (
+                            <FilterTabs
+                                label={t('Filter notifications')}
+                                tabs={[
+                                    { value: 'all', label: t('All'), count: total },
+                                    { value: 'unread', label: t('Unread'), count: auth.unread },
+                                ]}
+                                value={shown}
+                                onChange={show}
+                            />
+                        )}
                     </div>
 
                     {notifications.data.length === 0 ? (
@@ -162,21 +259,37 @@ export default function Index({ notifications, total, filters, email_notificatio
                                             </time>
                                         );
 
+                                        const isPicked = selected.includes(entry.id);
+
                                         return (
-                                            <li key={entry.id} className="relative">
+                                            <li
+                                                key={entry.id}
+                                                className={`relative flex items-start transition hover:bg-neutral-50 ${
+                                                    isPicked ? 'bg-brand-50/70' : entry.read ? '' : 'bg-brand-50/30'
+                                                }`}
+                                            >
                                                 {!entry.read && (
                                                     <span
                                                         aria-hidden
                                                         className="absolute inset-y-0 left-0 w-0.5 bg-brand-600"
                                                     />
                                                 )}
+                                                <label className="flex shrink-0 cursor-pointer self-stretch pt-[30px] pl-5 sm:pl-6">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={isPicked}
+                                                        onChange={() => toggle(entry.id)}
+                                                        aria-label={t('Select :reference', {
+                                                            reference: entry.reference,
+                                                        })}
+                                                        className="size-4 cursor-pointer rounded accent-brand-600"
+                                                    />
+                                                </label>
                                                 <Link
                                                     href={`/notifications/${entry.id}`}
                                                     method="put"
                                                     as="button"
-                                                    className={`group flex w-full cursor-pointer items-start gap-4 px-5 py-4 text-left transition hover:bg-neutral-50 sm:px-6 ${
-                                                        entry.read ? '' : 'bg-brand-50/30'
-                                                    }`}
+                                                    className="group flex min-w-0 flex-1 cursor-pointer items-start gap-4 py-4 pr-5 pl-4 text-left sm:pr-6"
                                                 >
                                                     <span className="relative shrink-0">
                                                         <Avatar name={entry.actor ?? '?'} />

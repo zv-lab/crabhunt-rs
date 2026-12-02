@@ -38,8 +38,10 @@ pub fn routes(route: &mut Router) {
             route.put("/manage/users/{user}", manage_users::update);
 
             route.get("/notifications", notifications::index);
+            route.delete("/notifications", notifications::destroy);
             route.put("/notifications/{notification}", notifications::update);
             route.post("/notifications/read", notification_reads::store);
+            route.delete("/notifications/read", notification_reads::destroy);
             route.put("/notification-settings", notification_settings::update);
 
             route.get("/projects", projects::index);

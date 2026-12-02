@@ -4,7 +4,9 @@ use laravel::prelude::*;
 use serde::Serialize;
 
 use crate::http::handlers::issues;
+use crate::http::handlers::notification_reads::Selection;
 use crate::http::resources::InboxEntry;
+use crate::http::toast::Toast;
 use crate::models::{Issue, Notification, NotificationPolicy, Project, User};
 
 const PER_PAGE: u64 = 20;
@@ -41,6 +43,23 @@ pub async fn index(
         "Notifications/Index",
         props! { notifications, total, filters, email_notifications => user.email_notifications },
     ))
+}
+
+/// Clears the picked notifications out of the inbox.
+pub async fn destroy(
+    Authenticated(user): Authenticated<User>,
+    Valid(form): Valid<Selection>,
+) -> laravel::Result<Redirect> {
+    let deleted = Notification::query()
+        .filter(Notification::user_id.eq(user.id) & Notification::id.is_in(form.ids))
+        .delete()
+        .await?;
+    Toast::info("Notifications deleted")
+        .description(":count removed from your inbox.")
+        .with("count", deleted.to_string())
+        .flash()?;
+
+    Ok(Redirect::back())
 }
 
 /// Opening a notification marks it read and takes the reader to its issue.
