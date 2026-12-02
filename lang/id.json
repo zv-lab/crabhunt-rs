@@ -139,7 +139,6 @@
     "Open in new tab": "Buka di tab baru",
     "Open issues, most urgent first.": "Issue yang masih terbuka, yang paling mendesak di atas.",
     "Open menu": "Buka menu",
-    "Open source, built with Laravel for Rust.": "Open source, dibangun dengan Laravel for Rust.",
     "Pagination": "Navigasi halaman",
     "Password": "Kata sandi",
     "Preview :name": "Pratinjau :name",
@@ -284,5 +283,7 @@
     ":name marked it resolved": ":name menandainya selesai",
     ":name confirmed the fix": ":name mengonfirmasi perbaikannya",
     "Show password": "Tampilkan kata sandi",
-    "Hide password": "Sembunyikan kata sandi"
+    "Hide password": "Sembunyikan kata sandi",
+    "Open source": "Open source",
+    "Built with Laravel for Rust.": "Dibangun dengan Laravel for Rust."
 }

@@ -39,8 +39,16 @@ export default function AuthLayout({ title, subtitle, children }: Props) {
                     className="absolute top-1/2 left-1/2 size-[36rem] -translate-1/2 rounded-full bg-brand-400/25 blur-[120px]"
                 />
 
-                <div className="relative flex w-full flex-col items-center justify-between p-12 text-center xl:p-16">
-                    <Logo inverted />
+                <div className="relative flex w-full flex-col items-center justify-between p-10 text-center xl:p-12">
+                    <header className="flex w-full items-center justify-between gap-4">
+                        <span className="rounded-2xl bg-white/10 py-2 pr-4 pl-3 ring-1 ring-white/15 backdrop-blur-sm">
+                            <Logo inverted />
+                        </span>
+                        <span className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1.5 text-xs font-medium text-brand-100 ring-1 ring-white/15">
+                            <span className="size-1.5 rounded-full bg-emerald-400" />
+                            {t('Open source')}
+                        </span>
+                    </header>
 
                     <div className="flex w-full max-w-md flex-col items-center gap-12">
                         <div>
@@ -79,7 +87,7 @@ export default function AuthLayout({ title, subtitle, children }: Props) {
                         </div>
                     </div>
 
-                    <p className="text-sm text-brand-200/80">{t('Open source, built with Laravel for Rust.')}</p>
+                    <p className="w-full text-left text-sm text-brand-200/80">{t('Built with Laravel for Rust.')}</p>
                 </div>
             </aside>
 
