@@ -13,7 +13,7 @@ use crate::http::resources::{Activity, AttachmentFile};
 use crate::http::toast::Toast;
 use crate::models::{
     Attachment, Category, CommentPolicy, FieldChange, Issue, IssuePolicy, NotificationKind, Priority, Project,
-    ProjectMember, ProjectPolicy, Role, Severity, User,
+    ProjectMember, ProjectPolicy, Role, Severity, User, WikiPage,
 };
 use crate::notifications::IssueUpdate;
 use crate::plugins::wasm::IssueEvent;
@@ -66,6 +66,7 @@ pub async fn create(Authenticated(user): Authenticated<User>, project: Project) 
             manages => user.can(ProjectPolicy::update, &project).await?,
             assignees => assignees(&project).await?,
             people => ProjectMember::people(project.id).await?,
+            pages => WikiPage::links(project.id).await?,
             project,
         },
     ))
@@ -162,6 +163,7 @@ pub async fn show(Authenticated(user): Authenticated<User>, project: Project, is
             }),
             moves => issue.moves_for(&user).await?,
             people => ProjectMember::people(project.id).await?,
+            pages => WikiPage::links(project.id).await?,
             // Only people who may reassign the issue pick from the list.
             assignees => if can_update { assignees(&project).await? } else { Vec::new() },
             neighbours => json!({
@@ -187,6 +189,7 @@ pub async fn edit(Authenticated(user): Authenticated<User>, project: Project, is
             manages => user.can(ProjectPolicy::update, &project).await?,
             assignees => assignees(&project).await?,
             people => ProjectMember::people(project.id).await?,
+            pages => WikiPage::links(project.id).await?,
             project,
             issue,
             attachments,

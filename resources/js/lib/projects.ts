@@ -6,13 +6,14 @@ import { useTrans } from './i18n';
 export function useProjectTabs(
     project: Project,
     canManage: boolean,
-    current: 'issues' | 'members' | 'settings',
+    current: 'issues' | 'wiki' | 'members' | 'settings',
 ): Tab[] {
     const t = useTrans();
     const base = `/projects/${project.key}`;
 
     const tabs: Tab[] = [
         { label: t('Issues'), href: base, active: current === 'issues' },
+        { label: t('Wiki'), href: `${base}/wiki`, active: current === 'wiki' },
         { label: t('Members'), href: `${base}/members`, active: current === 'members' },
     ];
 

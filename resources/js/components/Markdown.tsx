@@ -1,8 +1,11 @@
+import { Link } from '@inertiajs/react';
 import type { Components } from 'react-markdown';
 import ReactMarkdown from 'react-markdown';
 import { useMemo } from 'react';
 import remarkGfm from 'remark-gfm';
+import { useTrans } from '../lib/i18n';
 import { isMentionHref, personAt, remarkMentions, usePeople } from '../lib/mentions';
+import { fileUrl, isMissingPageUrl, remarkWiki, useWiki } from '../lib/wiki';
 import { ui } from '../lib/ui';
 import { serviceFor, shortName } from '../lib/vcs';
 import Checkbox from './Checkbox';
@@ -20,6 +23,26 @@ function linkText(href: string, children: React.ReactNode) {
 
 function Anchor({ href = '', children }: { href?: string; children?: React.ReactNode }) {
     const people = usePeople();
+    const t = useTrans();
+
+    // Pages and issues of the app open in place; a page that doesn't exist yet shows struck through.
+    if (href.startsWith('/')) {
+        const missing = isMissingPageUrl(href);
+        return (
+            <Link
+                href={href}
+                title={missing ? t('This page does not exist yet') : undefined}
+                className={
+                    missing
+                        ? 'font-medium break-words text-neutral-500 line-through decoration-neutral-400 transition hover:text-brand-700'
+                        : ui.link
+                }
+            >
+                {children}
+            </Link>
+        );
+    }
+
     if (!isMentionHref(href)) {
         return (
             <a href={href} target="_blank" rel="noreferrer noopener" className={ui.link}>
@@ -91,18 +114,28 @@ const components: Components = {
             {children}
         </td>
     ),
-    img: ({ src, alt }) => (
-        <img src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} className="my-2 max-w-full rounded-lg" />
-    ),
+    img: ({ src, alt }) => <Image src={typeof src === 'string' ? src : undefined} alt={alt ?? ''} />,
 };
+
+/** An image, which may name one of the page's files instead of giving an address. */
+function Image({ src, alt }: { src?: string; alt: string }) {
+    const wiki = useWiki();
+
+    return <img src={src && fileUrl(wiki, src)} alt={alt} className="my-2 max-w-full rounded-lg" />;
+}
 
 /**
  * Markdown as GitHub writes it: headings, lists, task lists, tables, code and bare links, plus
- * `@Full Name` mentions of the project's members. Raw HTML in the text is shown as text, never run.
+ * `@Full Name` mentions of the project's members and, inside a project, `[[page]]` and `#12` links.
+ * Raw HTML in the text is shown as text, never run.
  */
 export default function Markdown({ text, className = '' }: { text: string; className?: string }) {
     const people = usePeople();
-    const plugins = useMemo(() => [remarkGfm, remarkMentions(people)], [people]);
+    const wiki = useWiki();
+    const plugins = useMemo(
+        () => [remarkGfm, remarkMentions(people), ...(wiki ? [remarkWiki(wiki)] : [])],
+        [people, wiki],
+    );
 
     return (
         <div

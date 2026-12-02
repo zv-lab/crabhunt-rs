@@ -3,9 +3,9 @@ use std::collections::HashMap;
 use laravel::time::Timestamp;
 use serde::Serialize;
 
-use crate::models::{Attachment, Issue, Project, ProjectMember, Role, User};
+use crate::models::{Attachment, Issue, Project, ProjectMember, Role, User, WikiFile, WikiPage};
 
-/// An attachment as the issue page lists it, with the URL that serves the file.
+/// A file as an issue or wiki page lists it, with the URL that serves the file.
 #[derive(Serialize)]
 pub struct AttachmentFile {
     id: i64,
@@ -44,6 +44,26 @@ impl AttachmentFile {
         }
 
         Ok((own, by_comment))
+    }
+
+    /// A wiki page's files; whoever may edit the page may remove them.
+    pub async fn for_wiki_page(project: &Project, page: &WikiPage, can_delete: bool) -> laravel::Result<Vec<Self>> {
+        Ok(WikiFile::query()
+            .filter(WikiFile::wiki_page_id.eq(page.id))
+            .order_by(WikiFile::id)
+            .get()
+            .await?
+            .into_iter()
+            .map(|file| Self {
+                url: format!("/projects/{}/wiki/{}/files/{}", project.key, page.slug, file.id),
+                id: file.id,
+                name: file.name,
+                mime: file.mime,
+                size: file.size,
+                can_delete,
+                created_at: file.created_at,
+            })
+            .collect())
     }
 
     pub fn new(project: &Project, issue: &Issue, attachment: Attachment, can_delete: bool) -> Self {

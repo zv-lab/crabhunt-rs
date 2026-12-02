@@ -4,7 +4,7 @@ use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Issue, ProjectMember, Role, User};
+use crate::models::{Issue, ProjectMember, Role, User, WikiPage};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -35,6 +35,8 @@ pub struct Project {
     pub members: HasMany<ProjectMember>,
     #[has_many]
     pub issues: HasMany<Issue>,
+    #[has_many]
+    pub wiki_pages: HasMany<WikiPage>,
 }
 
 impl Project {

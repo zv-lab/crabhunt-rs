@@ -4,9 +4,11 @@ import PageHeader from '../../components/PageHeader';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { type Person, PeopleProvider } from '../../lib/mentions';
+import { WikiProvider } from '../../lib/wiki';
 import { useProjectTabs } from '../../lib/projects';
 import type { Assignee } from '../../types/issue';
 import type { Project } from '../../types/project';
+import type { PageLink } from '../../types/wiki';
 
 interface Props {
     project: Project;
@@ -14,9 +16,11 @@ interface Props {
     assignees: Assignee[];
     /** Members who can be mentioned in the description. */
     people: Person[];
+    /** The project's wiki pages, so `[[name]]` in the text links them. */
+    pages: PageLink[];
 }
 
-export default function Create({ project, manages, assignees, people }: Props) {
+export default function Create({ project, manages, assignees, people, pages }: Props) {
     const t = useTrans();
     const tabs = useProjectTabs(project, manages, 'issues');
 
@@ -37,13 +41,15 @@ export default function Create({ project, manages, assignees, people }: Props) {
                 </p>
             </PageHeader>
             <PeopleProvider value={people}>
-                <IssueForm
-                    action={`/projects/${project.key}/issues`}
-                    method="post"
-                    assignees={assignees}
-                    submitLabel={t('Report issue')}
-                    cancelHref={`/projects/${project.key}`}
-                />
+                <WikiProvider value={{ project: project.key, pages }}>
+                    <IssueForm
+                        action={`/projects/${project.key}/issues`}
+                        method="post"
+                        assignees={assignees}
+                        submitLabel={t('Report issue')}
+                        cancelHref={`/projects/${project.key}`}
+                    />
+                </WikiProvider>
             </PeopleProvider>
         </AppLayout>
     );

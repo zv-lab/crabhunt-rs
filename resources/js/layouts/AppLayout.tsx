@@ -55,7 +55,7 @@ export default function AppLayout({ title, breadcrumbs = [], children }: Props) 
             />
 
             <aside
-                className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-neutral-200/80 bg-neutral-50/70 backdrop-blur-md transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:backdrop-blur-none ${
+                className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col print:hidden border-r border-neutral-200/80 bg-neutral-50/70 backdrop-blur-md transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 lg:backdrop-blur-none ${
                     menuOpen ? 'translate-x-0 bg-white shadow-2xl' : '-translate-x-full'
                 }`}
             >
@@ -97,7 +97,7 @@ export default function AppLayout({ title, breadcrumbs = [], children }: Props) 
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-neutral-200/80 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-10">
+                <header className="print:hidden sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-neutral-200/80 bg-white/85 px-4 backdrop-blur-md sm:px-6 lg:px-10">
                     <button
                         type="button"
                         aria-label={t('Open menu')}

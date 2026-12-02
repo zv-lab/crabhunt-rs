@@ -93,20 +93,14 @@ impl Attachment {
         user: &User,
     ) -> laravel::Result<()> {
         for upload in uploads {
-            let path = upload
-                .file
-                .store_as(
-                    format!("attachments/{}", issue.id),
-                    format!("{}.{}", str::uuid(), upload.extension),
-                )
-                .await?;
+            let path = upload.store(&format!("attachments/{}", issue.id)).await?;
 
             create!(Attachment {
                 issue_id: issue.id,
                 comment_id,
                 user_id: Some(user.id),
-                name: display_name(upload.file.client_name()),
-                size: upload.file.size() as i64,
+                name: upload.name(),
+                size: upload.size(),
                 mime: upload.mime,
                 path,
             })
@@ -118,6 +112,28 @@ impl Attachment {
 
     pub fn is_by(&self, user: &User) -> bool {
         self.user_id == Some(user.id)
+    }
+}
+
+impl Upload {
+    /// Saves the file in the directory under a fresh name, returning its path.
+    pub async fn store(&self, directory: &str) -> laravel::Result<String> {
+        self.file
+            .store_as(directory, format!("{}.{}", str::uuid(), self.extension))
+            .await
+    }
+
+    /// The name to show for the file.
+    pub fn name(&self) -> String {
+        display_name(self.file.client_name())
+    }
+
+    pub fn size(&self) -> i64 {
+        self.file.size() as i64
+    }
+
+    pub fn mime(&self) -> &'static str {
+        self.mime
     }
 }
 

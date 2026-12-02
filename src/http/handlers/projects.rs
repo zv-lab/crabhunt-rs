@@ -9,7 +9,9 @@ use serde::Serialize;
 use serde_json::json;
 
 use crate::http::resources::{IssueSummary, ProjectSummary};
-use crate::models::{Issue, IssuePolicy, Project, ProjectMember, ProjectPolicy, Role, Status, User, Visibility};
+use crate::models::{
+    Issue, IssuePolicy, Project, ProjectMember, ProjectPolicy, Role, Status, User, Visibility, WikiPage,
+};
 
 #[laravel::input(fills = Project)]
 #[validate(authorize(ProjectPolicy::create))]
@@ -200,10 +202,17 @@ pub async fn destroy(Authenticated(user): Authenticated<User>, project: Project)
         .filter(Issue::project_id.eq(project.id))
         .pluck(Issue::id)
         .await?;
+    let pages = WikiPage::query()
+        .filter(WikiPage::project_id.eq(project.id))
+        .get()
+        .await?;
     let name = project.name.clone();
     project.delete().await?;
     for issue in issues {
         storage::delete_directory(&format!("attachments/{issue}")).await?;
+    }
+    for page in pages {
+        storage::delete_directory(&page.files_directory()).await?;
     }
 
     Toast::info("Project deleted")

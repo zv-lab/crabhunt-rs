@@ -32,11 +32,11 @@ export default function PageHeader({ title, eyebrow, actions, tabs = [], childre
                     </h1>
                     {children}
                 </div>
-                {actions && <div className="flex shrink-0 items-center gap-2.5">{actions}</div>}
+                {actions && <div className="flex shrink-0 items-center gap-2.5 print:hidden">{actions}</div>}
             </div>
 
             {tabs.length > 0 && (
-                <nav className="-mb-px mt-6 flex gap-7 overflow-x-auto [scrollbar-width:none]">
+                <nav className="-mb-px mt-6 flex gap-7 print:hidden overflow-x-auto [scrollbar-width:none]">
                     {tabs.map((tab) => (
                         <Link
                             key={tab.href}

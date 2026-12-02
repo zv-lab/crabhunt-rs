@@ -5,7 +5,7 @@ use crate::http::handlers::{
     attachments, comments, dashboard, issue_assignees, issues, locale, manage_overview, manage_plugins, manage_users,
     notification_reads, notification_settings, notifications, passwords, plugin_activations, plugin_installations,
     plugin_settings, plugin_uploads, profile, project_members, projects, registrations, sessions, setup_sign_ins, sso,
-    status_changes,
+    status_changes, wiki_files, wiki_moves, wiki_pages, wiki_restorations, wiki_revisions, wiki_searches,
 };
 use crate::http::middleware::ensure_account_is_active;
 
@@ -82,6 +82,28 @@ pub fn routes(route: &mut Router) {
                 issue_assignees::update,
             );
 
+            route.get("/projects/{project}/wiki", wiki_pages::index);
+            route.get("/projects/{project}/wiki/create", wiki_pages::create);
+            route.get("/projects/{project}/wiki/search", wiki_searches::index);
+            route.post("/projects/{project}/wiki", wiki_pages::store);
+            route.get("/projects/{project}/wiki/{wiki_page:slug}", wiki_pages::show);
+            route.get("/projects/{project}/wiki/{wiki_page:slug}/edit", wiki_pages::edit);
+            route.put("/projects/{project}/wiki/{wiki_page:slug}", wiki_pages::update);
+            route.delete("/projects/{project}/wiki/{wiki_page:slug}", wiki_pages::destroy);
+            route.post("/projects/{project}/wiki/{wiki_page:slug}/move", wiki_moves::store);
+            route.get(
+                "/projects/{project}/wiki/{wiki_page:slug}/revisions",
+                wiki_revisions::index,
+            );
+            route.get(
+                "/projects/{project}/wiki/{wiki_page:slug}/revisions/{wiki_revision:number}",
+                wiki_revisions::show,
+            );
+            route.post(
+                "/projects/{project}/wiki/{wiki_page:slug}/revisions/{wiki_revision:number}/restoration",
+                wiki_restorations::store,
+            );
+
             route.scope_bindings().group(|route| {
                 route.get(
                     "/projects/{project}/issues/{issue:number}/attachments/{attachment}",
@@ -90,6 +112,14 @@ pub fn routes(route: &mut Router) {
                 route.delete(
                     "/projects/{project}/issues/{issue:number}/attachments/{attachment}",
                     attachments::destroy,
+                );
+                route.get(
+                    "/projects/{project}/wiki/{wiki_page:slug}/files/{wiki_file}",
+                    wiki_files::show,
+                );
+                route.delete(
+                    "/projects/{project}/wiki/{wiki_page:slug}/files/{wiki_file}",
+                    wiki_files::destroy,
                 );
                 route.post("/projects/{project}/issues/{issue:number}/comments", comments::store);
                 route.put(

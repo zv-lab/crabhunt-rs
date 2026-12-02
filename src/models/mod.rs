@@ -8,6 +8,7 @@ mod project_member;
 mod site;
 mod status_change;
 mod user;
+mod wiki;
 
 pub use attachment::{Attachment, AttachmentFactory, AttachmentPolicy, Upload};
 pub use comment::{Comment, CommentFactory, CommentPolicy};
@@ -19,3 +20,4 @@ pub use project_member::{Person, ProjectMember, Role};
 pub use site::Site;
 pub use status_change::StatusChange;
 pub use user::{User, UserFactory, UserPolicy};
+pub use wiki::{Edit, HOME, PageLink, WikiFile, WikiPage, WikiPageFactory, WikiPagePolicy, WikiRevision};

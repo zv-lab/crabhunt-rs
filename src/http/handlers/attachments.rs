@@ -9,7 +9,7 @@ use crate::models::{Attachment, AttachmentPolicy, Issue, Project, ProjectPolicy,
 pub struct FileOptions {
     /// Saves the file instead of showing it in the browser.
     #[default]
-    download: bool,
+    pub(crate) download: bool,
 }
 
 pub async fn show(
