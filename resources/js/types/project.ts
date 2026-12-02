@@ -17,6 +17,8 @@ export interface Project {
 export interface ProjectSummary extends Project {
     role: Role | null;
     members: string[];
+    /** Issues still new or in progress. */
+    open_issues: number;
 }
 
 export interface Member {

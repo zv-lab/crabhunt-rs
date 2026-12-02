@@ -301,5 +301,9 @@
     "Waiting for someone to pick it up.": "Menunggu ada yang mengerjakannya.",
     "Someone is working on a fix.": "Sedang ada yang memperbaikinya.",
     "Fixed. The reporter confirms the fix to close it.": "Sudah diperbaiki. Pelapor mengonfirmasi perbaikannya untuk menutupnya.",
-    "Done. Reopen it if the problem comes back.": "Selesai. Buka kembali jika masalahnya muncul lagi."
+    "Done. Reopen it if the problem comes back.": "Selesai. Buka kembali jika masalahnya muncul lagi.",
+    ":count open issues": ":count issue terbuka",
+    "No open issues": "Tidak ada issue terbuka",
+    ":projects projects with :issues open issues between them.": ":projects proyek dengan total :issues issue terbuka.",
+    "Filter projects": "Saring proyek"
 }

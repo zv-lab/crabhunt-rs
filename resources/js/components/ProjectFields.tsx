@@ -2,9 +2,9 @@ import { Globe, Lock } from 'lucide-react';
 import { useState } from 'react';
 import { useTrans } from '../lib/i18n';
 import { ui } from '../lib/ui';
-import { genericGit, serviceFor } from '../lib/vcs';
+import { genericGit } from '../lib/vcs';
 import type { Project } from '../types/project';
-import { ServiceIcon, toLink } from './LinkedText';
+import { ServiceIcon, repositoryService } from './LinkedText';
 import TextField from './TextField';
 
 interface Props {
@@ -16,8 +16,7 @@ interface Props {
 export default function ProjectFields({ project, errors }: Props) {
     const t = useTrans();
     const [repository, setRepository] = useState(project?.repository_url ?? '');
-    const host = toLink(repository)?.host;
-    const service = host ? (serviceFor(host) ?? genericGit) : null;
+    const service = repositoryService(repository);
 
     const visibilities = [
         { value: 'private', icon: Lock, label: t('Private'), hint: t('Only members can see this project.') },

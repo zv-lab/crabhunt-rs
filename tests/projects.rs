@@ -1,4 +1,4 @@
-use app::models::{Project, ProjectMember, Role, User, Visibility};
+use app::models::{Issue, Project, ProjectMember, Role, Status, User, Visibility};
 use laravel::model::create;
 use laravel::testing::prelude::*;
 
@@ -23,6 +23,9 @@ async fn the_list_shows_public_projects_and_the_users_own(app: Application) -> l
     let own = create!(Project::factory() { key: "MINE", name: "B private one" }).await?;
     create!(Project::factory() { key: "SECRET", name: "C someone else's" }).await?;
     join(&own, &user, Role::Viewer).await?;
+    create!(Issue::factory() { project: &own, number: 1 }).await?;
+    create!(Issue::factory() { project: &own, number: 2, status: Status::InProgress }).await?;
+    create!(Issue::factory() { project: &own, number: 3, status: Status::Closed }).await?;
 
     app.get("/projects")
         .acting_as(&user)
@@ -31,7 +34,9 @@ async fn the_list_shows_public_projects_and_the_users_own(app: Application) -> l
         .component("Projects/Index")
         .has_count("projects", 2)
         .equals("projects.0.key", "OPEN")
-        .equals("projects.1.key", "MINE");
+        .equals("projects.1.key", "MINE")
+        .equals("projects.0.open_issues", 0)
+        .equals("projects.1.open_issues", 2);
 
     Ok(())
 }

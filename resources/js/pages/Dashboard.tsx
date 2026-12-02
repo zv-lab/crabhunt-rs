@@ -113,7 +113,7 @@ export default function Dashboard({ stats, assigned, reported, projects }: Props
                             <ul className="divide-y divide-neutral-100">
                                 {projects.map((project) => (
                                     <li key={project.id}>
-                                        <ProjectRow project={project} compact />
+                                        <ProjectRow project={project} />
                                     </li>
                                 ))}
                             </ul>

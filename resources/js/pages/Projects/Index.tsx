@@ -1,10 +1,9 @@
 import { Link } from '@inertiajs/react';
-import { FolderKanban, Globe, Lock, Plus, Search, Users } from 'lucide-react';
+import { FolderKanban, Plus, Search } from 'lucide-react';
 import { useState } from 'react';
+import FilterTabs from '../../components/FilterTabs';
 import PageHeader from '../../components/PageHeader';
-import ProjectRow from '../../components/ProjectRow';
-import Select from '../../components/Select';
-import StatCard from '../../components/StatCard';
+import ProjectCard from '../../components/ProjectCard';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { ui } from '../../lib/ui';
@@ -29,7 +28,7 @@ export default function Index({ projects }: Props) {
     const [search, setSearch] = useState('');
 
     const scopeLabels: Record<Scope, string> = {
-        all: t('All projects'),
+        all: t('All'),
         mine: t('Joined'),
         public: t('Public'),
         private: t('Private'),
@@ -38,6 +37,7 @@ export default function Index({ projects }: Props) {
     const shown = projects
         .filter(scopes[scope])
         .filter((project) => `${project.key} ${project.name}`.toLowerCase().includes(term));
+    const open = projects.reduce((total, project) => total + project.open_issues, 0);
 
     return (
         <AppLayout title={t('Projects')}>
@@ -49,18 +49,30 @@ export default function Index({ projects }: Props) {
                         {t('New project')}
                     </Link>
                 }
-            />
+            >
+                {projects.length > 0 && (
+                    <p className="text-[15px] text-neutral-600">
+                        {t(':projects projects with :issues open issues between them.', {
+                            projects: String(projects.length),
+                            issues: String(open),
+                        })}
+                    </p>
+                )}
+            </PageHeader>
 
-            <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
-                <section className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
-                    <StatCard icon={FolderKanban} value={projects.length} label={t('All projects')} />
-                    <StatCard icon={Users} value={projects.filter(scopes.mine).length} label={t('Joined')} />
-                    <StatCard icon={Globe} value={projects.filter(scopes.public).length} label={t('Public')} />
-                    <StatCard icon={Lock} value={projects.filter(scopes.private).length} label={t('Private')} />
-                </section>
-
-                <div className="flex flex-wrap items-center gap-3">
-                    <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 sm:max-w-xs">
+            <div className="flex flex-col gap-6 px-4 py-8 sm:px-6 lg:px-10">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <FilterTabs
+                        label={t('Filter projects')}
+                        tabs={(Object.keys(scopes) as Scope[]).map((value) => ({
+                            value,
+                            label: scopeLabels[value],
+                            count: projects.filter(scopes[value]).length,
+                        }))}
+                        value={scope}
+                        onChange={setScope}
+                    />
+                    <label className="flex h-10 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100 sm:w-72">
                         <Search className="size-4 shrink-0 text-neutral-400" aria-hidden />
                         <input
                             type="search"
@@ -71,27 +83,27 @@ export default function Index({ projects }: Props) {
                             className="w-full bg-transparent text-sm outline-none placeholder:text-neutral-400"
                         />
                     </label>
-                    <Select
-                        size="compact"
-                        label={t('Show')}
-                        value={scope}
-                        onChange={setScope}
-                        options={(Object.keys(scopes) as Scope[]).map((value) => ({
-                            value,
-                            label: scopeLabels[value],
-                        }))}
-                        className="min-w-40"
-                    />
                 </div>
 
                 {shown.length === 0 ? (
-                    <p className="text-neutral-600">
-                        {projects.length === 0 ? t('No projects yet.') : t('No projects match.')}
-                    </p>
+                    <div className={`${ui.card} flex flex-col items-center gap-4 px-6 py-16 text-center`}>
+                        <span className="grid size-14 place-items-center rounded-2xl bg-brand-50 text-brand-600 ring-1 ring-brand-100">
+                            <FolderKanban className="size-7" strokeWidth={1.75} aria-hidden />
+                        </span>
+                        <p className="text-neutral-600">
+                            {projects.length === 0 ? t('No projects yet.') : t('No projects match.')}
+                        </p>
+                        {projects.length === 0 && (
+                            <Link href="/projects/create" className={ui.primaryButton}>
+                                <Plus className="size-4" aria-hidden />
+                                {t('New project')}
+                            </Link>
+                        )}
+                    </div>
                 ) : (
-                    <div className="flex flex-col gap-4">
+                    <div className="grid gap-5 md:grid-cols-2 2xl:grid-cols-3">
                         {shown.map((project) => (
-                            <ProjectRow key={project.id} project={project} />
+                            <ProjectCard key={project.id} project={project} />
                         ))}
                     </div>
                 )}

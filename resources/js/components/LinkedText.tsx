@@ -28,6 +28,13 @@ export function toLink(match: string): FoundLink | null {
     }
 }
 
+/** The code host a repository address points to, or none for an empty or broken address. */
+export function repositoryService(address: string | null | undefined): Service | null {
+    const host = address ? toLink(address)?.host : undefined;
+
+    return host ? (serviceFor(host) ?? genericGit) : null;
+}
+
 /** Every address in `text`, each once, in the order they appear. */
 export function linksIn(text: string): FoundLink[] {
     const seen = new Set<string>();

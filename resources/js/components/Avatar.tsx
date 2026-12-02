@@ -51,7 +51,7 @@ export function AvatarStack({ names, max = 4 }: { names: string[]; max?: number 
     const hidden = names.length - max;
 
     return (
-        <div className="flex -space-x-2">
+        <div className="flex -space-x-1">
             {names.slice(0, max).map((name, index) => (
                 <Avatar key={`${name}-${index}`} name={name} size="sm" className="ring-2 ring-white" />
             ))}
