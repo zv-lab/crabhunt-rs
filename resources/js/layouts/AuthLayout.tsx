@@ -12,7 +12,7 @@ interface Props {
 }
 
 export default function AuthLayout({ title, subtitle, children }: Props) {
-    const { status } = usePage().props;
+    const { name, status } = usePage().props;
     const t = useTrans();
 
     const highlights = [
@@ -113,7 +113,7 @@ export default function AuthLayout({ title, subtitle, children }: Props) {
                 </div>
 
                 <footer className="text-center text-[13px] text-neutral-400">
-                    © {new Date().getFullYear()} CrabHunt
+                    © {new Date().getFullYear()} {name}
                 </footer>
             </main>
         </div>

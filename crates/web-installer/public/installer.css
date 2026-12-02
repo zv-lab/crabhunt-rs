@@ -1,0 +1,594 @@
+/* The web installer's only stylesheet. `--accent` comes from `Installer::accent`. */
+
+:root {
+    --accent: #2f5ff0;
+    --accent-ink: color-mix(in oklab, var(--accent) 78%, black);
+    --accent-wash: color-mix(in oklab, var(--accent) 9%, white);
+    --paper: #f5f6f8;
+    --surface: #ffffff;
+    --ink: #171717;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --success: #12a36b;
+    --danger: #d9363e;
+    --danger-wash: #fdf1f1;
+
+    --font: Roboto, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, monospace;
+    --radius: 12px;
+
+    color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 15px/1.6 var(--font);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* Shell: an accent rail beside one quiet working surface. */
+
+.shell {
+    display: grid;
+    grid-template-columns: minmax(16rem, 20rem) 1fr;
+    min-height: 100vh;
+}
+
+.rail {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    padding: 2rem 1.75rem;
+    background:
+        radial-gradient(120% 60% at 0% 0%, color-mix(in oklab, var(--accent) 70%, white) 0%, transparent 60%),
+        var(--accent);
+    color: white;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+}
+
+.brand-mark {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 8px;
+    background: white;
+    color: var(--accent);
+}
+
+.brand-mark svg {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.brand-name {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+}
+
+.rail-intro {
+    margin: 1rem 0 -1.25rem;
+    font-size: 13px;
+    color: color-mix(in oklab, white 72%, var(--accent));
+}
+
+/* The path: numbered because setup really is a sequence. */
+
+.path {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.path-step {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    padding: 0.5rem 0;
+    font-size: 15px;
+    color: color-mix(in oklab, white 70%, var(--accent));
+}
+
+.path-step + .path-step::before {
+    content: '';
+    position: absolute;
+    left: 0.8125rem;
+    bottom: calc(50% + 0.875rem);
+    height: calc(100% - 1.75rem);
+    width: 2px;
+    border-radius: 1px;
+    background: color-mix(in oklab, white 30%, var(--accent));
+}
+
+.path-step.is-done + .path-step::before {
+    background: white;
+}
+
+.node {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    border: 2px solid color-mix(in oklab, white 40%, var(--accent));
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.node svg {
+    width: 0.875rem;
+    height: 0.875rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.path-step.is-done {
+    color: white;
+}
+
+.path-step.is-done .node {
+    border-color: white;
+    background: white;
+    color: var(--accent);
+}
+
+.path-step.is-current {
+    color: white;
+    font-weight: 600;
+}
+
+.path-step.is-current .node {
+    border-color: white;
+    background: var(--accent-ink);
+    box-shadow: 0 0 0 4px color-mix(in oklab, white 22%, transparent);
+}
+
+.rail-note {
+    margin: auto 0 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: color-mix(in oklab, white 72%, var(--accent));
+}
+
+/* Stage */
+
+.stage {
+    display: flex;
+    justify-content: center;
+    padding: clamp(2rem, 7vh, 5rem) 1.5rem 4rem;
+    background: var(--surface);
+}
+
+.stage-inner {
+    width: 100%;
+    max-width: 34rem;
+}
+
+h1 {
+    margin: 0 0 0.5rem;
+    font-size: 28px;
+    line-height: 1.2;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+.lead {
+    margin: 0 0 2rem;
+    max-width: 32rem;
+    color: var(--muted);
+    font-size: 17px;
+    line-height: 1.55;
+}
+
+.step-count {
+    margin: 0 0 0.375rem;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.note {
+    margin: 0 0 1.5rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius);
+    background: var(--accent-wash);
+    color: var(--accent-ink);
+    font-size: 14px;
+}
+
+code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+    padding: 0.1em 0.35em;
+    border-radius: 5px;
+    background: var(--paper);
+    color: var(--ink);
+}
+
+/* Languages */
+
+.languages {
+    display: flex;
+    gap: 0.25rem;
+    margin-bottom: 2.5rem;
+    padding: 0.25rem;
+    width: fit-content;
+    border-radius: 10px;
+    background: var(--paper);
+}
+
+.languages a {
+    padding: 0.3rem 0.75rem;
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.languages a:hover {
+    color: var(--ink);
+}
+
+.languages a[aria-current='true'] {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow:
+        0 1px 2px rgb(15 23 42 / 0.08),
+        0 0 0 1px rgb(15 23 42 / 0.04);
+}
+
+/* Checks */
+
+.checks {
+    list-style: none;
+    margin: 0 0 2rem;
+    padding: 0;
+    border-top: 1px solid var(--line);
+}
+
+.check {
+    display: flex;
+    gap: 0.875rem;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.check-icon {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-top: 0.0625rem;
+    border-radius: 50%;
+    color: white;
+}
+
+.check-icon svg {
+    width: 0.8125rem;
+    height: 0.8125rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.check.is-passed .check-icon {
+    background: var(--success);
+}
+
+.check.is-failed .check-icon {
+    background: var(--danger);
+}
+
+.check-text {
+    display: grid;
+    gap: 0.125rem;
+    min-width: 0;
+}
+
+.check-label {
+    font-weight: 500;
+}
+
+.check-detail {
+    color: var(--muted);
+    font-size: 13px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+/* Alerts */
+
+.alert {
+    margin: 0 0 1.75rem;
+    padding: 0.875rem 1rem;
+    border-radius: var(--radius);
+    background: var(--danger-wash);
+    box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.alert-message {
+    margin: 0;
+    color: color-mix(in oklab, var(--danger) 80%, black);
+    font-weight: 500;
+}
+
+.alert-detail {
+    margin: 0.5rem 0 0;
+    max-height: 14rem;
+    overflow: auto;
+    font: 12px/1.5 var(--mono);
+    color: var(--ink);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Form */
+
+.form {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.field {
+    display: grid;
+    gap: 0.375rem;
+}
+
+label {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.optional {
+    margin-left: 0.25rem;
+    color: var(--muted);
+    font-weight: 400;
+}
+
+input,
+select {
+    width: 100%;
+    height: 2.75rem;
+    padding: 0 0.875rem;
+    border: 1px solid #d4d7dd;
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    font: inherit;
+    transition:
+        border-color 120ms,
+        box-shadow 120ms;
+}
+
+input:hover,
+select:hover {
+    border-color: #b9bec7;
+}
+
+input:focus,
+select:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 18%, transparent);
+}
+
+input[aria-invalid='true'],
+select[aria-invalid='true'] {
+    border-color: var(--danger);
+}
+
+input[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--danger) 16%, transparent);
+}
+
+.token-input {
+    height: 3.25rem;
+    font-family: var(--mono);
+    font-size: 17px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.token-input::placeholder {
+    color: #c3c7ce;
+}
+
+.help,
+.field-error {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.help {
+    color: var(--muted);
+}
+
+.help code {
+    white-space: nowrap;
+}
+
+.field-error {
+    color: var(--danger);
+    font-weight: 500;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.75rem;
+    padding: 0 1.25rem;
+    border: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    color: white;
+    font: 600 15px/1 var(--font);
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow:
+        0 1px 2px rgb(15 23 42 / 0.12),
+        inset 0 1px 0 rgb(255 255 255 / 0.12);
+    transition: background-color 120ms;
+}
+
+.button:hover {
+    background: var(--accent-ink);
+}
+
+.button.is-quiet {
+    background: transparent;
+    color: var(--muted);
+    box-shadow: none;
+}
+
+.button.is-quiet:hover {
+    color: var(--ink);
+    background: var(--paper);
+}
+
+a:focus-visible,
+.button:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+/* Done: the one moment of motion, a check drawn once. */
+
+.done-mark {
+    width: 4rem;
+    height: 4rem;
+    margin-bottom: 1.75rem;
+}
+
+.done-mark svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.done-mark circle {
+    fill: var(--accent-wash);
+    stroke: var(--accent);
+    stroke-width: 2;
+}
+
+.done-mark path {
+    stroke: var(--accent);
+    stroke-width: 3.5;
+    stroke-dasharray: 40;
+    stroke-dashoffset: 40;
+    animation: draw 520ms 160ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .done-mark path {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+
+    input,
+    select,
+    .button {
+        transition: none;
+    }
+}
+
+/* Narrow screens: the rail becomes a header with the path in a row. */
+
+@media (max-width: 760px) {
+    .shell {
+        grid-template-columns: 1fr;
+    }
+
+    .rail {
+        position: static;
+        height: auto;
+        gap: 1.25rem;
+        padding: 1.25rem 1.25rem 1rem;
+    }
+
+    .rail-intro,
+    .rail-note {
+        display: none;
+    }
+
+    .path {
+        display: flex;
+        gap: 0.375rem;
+    }
+
+    .path-step {
+        padding: 0;
+    }
+
+    .path-step + .path-step::before {
+        display: none;
+    }
+
+    .path-title {
+        display: none;
+    }
+
+    .path-step.is-current .path-title {
+        display: inline;
+        margin-left: -0.375rem;
+        padding-right: 0.5rem;
+    }
+
+    .stage {
+        padding: 2rem 1.25rem 3rem;
+    }
+}

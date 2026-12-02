@@ -79,7 +79,7 @@ migration name *args:
 
 # Run tests, optionally filtered, e.g. `just test issues`
 test *filter: up
-    cargo test {{ filter }}
+    cargo test --workspace {{ filter }}
 
 # Format Rust and frontend code
 fmt:
@@ -88,14 +88,14 @@ fmt:
 
 # Lint Rust and frontend code
 lint:
-    cargo clippy --all-targets -- -D warnings
+    cargo clippy --workspace --all-targets -- -D warnings
     npm run check
 
 # Run the same checks as CI
 check: up
     cargo fmt --check
-    cargo clippy --all-targets -- -D warnings
-    cargo test
+    cargo clippy --workspace --all-targets -- -D warnings
+    cargo test --workspace
     npm run types:check
     npm run check
     npm run build

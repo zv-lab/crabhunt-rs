@@ -4,6 +4,7 @@ mod console;
 pub mod events;
 pub mod http;
 pub mod i18n;
+pub mod install;
 pub mod listeners;
 pub mod models;
 pub mod notifications;

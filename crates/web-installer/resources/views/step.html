@@ -1,0 +1,85 @@
+{% extends "installer::layout" %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+    <p class="step-count">{{ "Step :number of :steps"|t(locale, number=number, steps=steps) }}</p>
+    <h1>{{ title }}</h1>
+    <p class="lead">{{ description }}</p>
+
+    {% if error %}
+        <div class="alert" role="alert">
+            <p class="alert-message">{{ error }}</p>
+            {% if error_detail %}<pre class="alert-detail">{{ error_detail }}</pre>{% endif %}
+        </div>
+    {% endif %}
+
+    {% if checks %}
+        <ul class="checks">
+            {% for check in checks %}
+                <li class="check {{ "is-passed" if check.passed else "is-failed" }}">
+                    <span class="check-icon" aria-hidden="true">
+                        {% if check.passed %}
+                            <svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg>
+                        {% else %}
+                            <svg viewBox="0 0 16 16"><path d="M5 5l6 6M11 5l-6 6" /></svg>
+                        {% endif %}
+                    </span>
+                    <span class="check-text">
+                        <span class="check-label">
+                            {{ check.label }}
+                            <span class="sr-only">{{ "(passed)"|t(locale) if check.passed else "(not yet)"|t(locale) }}</span>
+                        </span>
+                        {% if check.detail %}<span class="check-detail">{{ check.detail }}</span>{% endif %}
+                    </span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <form method="post" action="/install/{{ key }}" class="form" novalidate>
+        {% for field in fields %}
+            <div class="field{% if field.error %} has-error{% endif %}">
+                <label for="field-{{ field.name }}">
+                    {{ field.label }}
+                    {% if not field.required %}<span class="optional">{{ "optional"|t(locale) }}</span>{% endif %}
+                </label>
+
+                {% if field.kind == "select" %}
+                    <select id="field-{{ field.name }}" name="{{ field.name }}"
+                            {% if field.error %}aria-invalid="true" aria-describedby="error-{{ field.name }}"{% endif %}>
+                        {% for value, label in field.options %}
+                            <option value="{{ value }}"{% if value == field.value %} selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                {% else %}
+                    <input id="field-{{ field.name }}" name="{{ field.name }}"
+                           type="{{ "text" if field.kind == "number" else field.kind }}"
+                           {% if field.kind == "number" %}inputmode="numeric"{% endif %}
+                           value="{{ field.value }}"
+                           {% if field.required %}required{% endif %}
+                           {% if field.autocomplete %}autocomplete="{{ field.autocomplete }}"{% endif %}
+                           {% if field.error %}aria-invalid="true" aria-describedby="error-{{ field.name }}"{% endif %}
+                           {% if loop.first %}autofocus{% endif %}>
+                {% endif %}
+
+                {% if field.error %}
+                    <p class="field-error" id="error-{{ field.name }}">{{ field.error }}</p>
+                {% elif field.help %}
+                    <p class="help">{{ field.help }}</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <div class="actions">
+            {% if complete and not fields %}
+                <a class="button" href="{{ next_url }}">{{ "Continue"|t(locale) }}</a>
+            {% else %}
+                <button type="submit" class="button">{{ action }}</button>
+                {% if complete %}
+                    <a class="button is-quiet" href="{{ next_url }}">{{ "Keep it as it is"|t(locale) }}</a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </form>
+{% endblock %}

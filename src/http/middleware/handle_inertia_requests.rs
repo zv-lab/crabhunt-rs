@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::config::services::OidcConfig;
 use crate::i18n::Locale;
-use crate::models::{Notification, User};
+use crate::models::{Notification, Site, User};
 
 pub struct HandleInertiaRequests;
 
@@ -13,6 +13,7 @@ impl inertia::Middleware for HandleInertiaRequests {
         let user: Option<User> = request.user().await?;
         let config = laravel::config();
         let oidc = config.section::<OidcConfig>();
+        let site = Site::current().await?;
         let unread = match &user {
             Some(user) => {
                 Notification::query()
@@ -24,8 +25,8 @@ impl inertia::Middleware for HandleInertiaRequests {
         };
 
         Ok(props! {
-            name => config.app.name.clone(),
-            locale => Locale::of(request, user.as_ref().and_then(|user| user.locale)),
+            name => site.as_ref().map_or_else(|| config.app.name.clone(), |site| site.name.clone()),
+            locale => Locale::of(request, user.as_ref().and_then(|user| user.locale), site.map(|site| site.locale)),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
             auth => json!({
                 "user": user.map(|user| json!({ "id": user.id, "name": user.name, "email": user.email })),

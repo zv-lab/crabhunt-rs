@@ -5,6 +5,7 @@ mod issue;
 mod notification;
 mod project;
 mod project_member;
+mod site;
 mod status_change;
 mod user;
 
@@ -15,5 +16,6 @@ pub use issue::{Category, Issue, IssueFactory, IssuePolicy, Priority, Severity, 
 pub use notification::{Notification, NotificationFactory, NotificationKind, NotificationPolicy};
 pub use project::{Project, ProjectFactory, ProjectPolicy, Visibility};
 pub use project_member::{ProjectMember, Role};
+pub use site::Site;
 pub use status_change::StatusChange;
 pub use user::{User, UserFactory};
