@@ -27,7 +27,7 @@ export default function Edit({ project }: Props) {
                 ]}
             />
 
-            <div className="flex flex-col gap-8 px-6 py-8 lg:px-10">
+            <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
                 <Form
                     action={`/projects/${project.key}`}
                     method="put"

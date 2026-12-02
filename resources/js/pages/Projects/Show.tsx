@@ -62,13 +62,13 @@ export default function Show({ project, members, role, can }: Props) {
                 </div>
             </PageHeader>
 
-            <div className="flex flex-col gap-10 px-6 py-8 lg:px-10">
+            <div className="flex flex-col gap-10 px-4 py-8 sm:px-6 lg:px-10">
                 {project.description && (
                     <p className="max-w-3xl whitespace-pre-line text-neutral-700">{project.description}</p>
                 )}
 
                 <section className="flex flex-col gap-6">
-                    <h2 className="text-3xl font-medium tracking-tight">{t('Team')}</h2>
+                    <h2 className="text-xl font-semibold tracking-tight text-neutral-950">{t('Team')}</h2>
                     <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                         <StatCard icon={Users} value={members.length} label={t('Members')} />
                         <StatCard icon={ShieldCheck} value={withRole('manager')} label={t('Managers')} />
@@ -82,7 +82,7 @@ export default function Show({ project, members, role, can }: Props) {
                 </section>
 
                 <section id="members" className="flex scroll-mt-24 flex-col gap-4">
-                    <h3 className="text-xl font-medium">{t('Members')}</h3>
+                    <h3 className="text-lg font-semibold tracking-tight text-neutral-950">{t('Members')}</h3>
 
                     {memberError && (
                         <p
@@ -96,7 +96,7 @@ export default function Show({ project, members, role, can }: Props) {
                     {members.map((member) => (
                         <div
                             key={member.id}
-                            className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-white px-6 py-4 shadow-xs"
+                            className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-200 bg-white px-5 py-4 shadow-xs transition hover:border-neutral-300 sm:px-6"
                         >
                             <div className="flex items-center gap-4">
                                 <Avatar name={member.name} />
@@ -149,7 +149,7 @@ export default function Show({ project, members, role, can }: Props) {
                             method="post"
                             resetOnSuccess
                             options={{ preserveScroll: true }}
-                            className="flex flex-wrap items-start gap-3 rounded-xl border border-dashed border-neutral-300 px-6 py-4"
+                            className="flex flex-wrap items-start gap-3 rounded-2xl border border-dashed border-neutral-300 bg-neutral-50/60 px-5 py-4 sm:px-6"
                         >
                             {({ errors, processing }) => (
                                 <>
@@ -168,7 +168,7 @@ export default function Show({ project, members, role, can }: Props) {
                                         name="role"
                                         defaultValue="reporter"
                                         aria-label={t('Role')}
-                                        className={`${ui.select} py-2.5`}
+                                        className={`${ui.select} h-11`}
                                     >
                                         {roles.map((option) => (
                                             <option key={option} value={option}>

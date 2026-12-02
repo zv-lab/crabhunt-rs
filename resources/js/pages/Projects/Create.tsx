@@ -14,7 +14,7 @@ export default function Create() {
                 title={t('New project')}
                 breadcrumbs={[{ label: t('Projects'), href: '/projects' }, { label: t('New project') }]}
             />
-            <div className="px-6 py-8 lg:px-10">
+            <div className="px-4 py-8 sm:px-6 lg:px-10">
                 <Form
                     action="/projects"
                     method="post"

@@ -34,7 +34,12 @@ export default function ProjectFields({ project, errors }: Props) {
             <TextField label={t('Name')} name="name" required defaultValue={project?.name} error={errors.name} />
             <label className="flex flex-col gap-1.5">
                 <span className={ui.label}>{t('Description')}</span>
-                <textarea name="description" rows={4} defaultValue={project?.description ?? ''} className={ui.input} />
+                <textarea
+                    name="description"
+                    rows={4}
+                    defaultValue={project?.description ?? ''}
+                    className={ui.textarea}
+                />
                 {errors.description && <span className={ui.error}>{errors.description}</span>}
             </label>
             <fieldset className="flex flex-col gap-2">

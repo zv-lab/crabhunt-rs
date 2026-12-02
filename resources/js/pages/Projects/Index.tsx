@@ -45,7 +45,7 @@ export default function Index({ projects }: Props) {
                 }
             />
 
-            <div className="flex flex-col gap-8 px-6 py-8 lg:px-10">
+            <div className="flex flex-col gap-8 px-4 py-8 sm:px-6 lg:px-10">
                 <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard icon={FolderKanban} value={projects.length} label={t('All projects')} />
                     <StatCard icon={Users} value={projects.filter(scopes.mine).length} label={t('Joined')} />
@@ -58,14 +58,14 @@ export default function Index({ projects }: Props) {
                         aria-label={t('Show')}
                         value={scope}
                         onChange={(event) => setScope(event.target.value as Scope)}
-                        className="cursor-pointer border-r border-neutral-300 bg-transparent pr-4 text-xl font-medium outline-none"
+                        className="cursor-pointer rounded-md border-r border-neutral-200 bg-transparent pr-4 text-lg font-semibold tracking-tight text-neutral-950 outline-none"
                     >
                         <option value="all">{t('All projects')}</option>
                         <option value="mine">{t('Joined')}</option>
                         <option value="public">{t('Public')}</option>
                         <option value="private">{t('Private')}</option>
                     </select>
-                    <label className="flex w-full max-w-xs items-center gap-2 rounded-full border border-neutral-900 px-4 py-1.5">
+                    <label className="flex w-full max-w-xs items-center gap-2 h-10 rounded-full border border-neutral-300 bg-white px-4 shadow-xs transition focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-100">
                         <Search className="size-4 text-neutral-700" aria-hidden />
                         <input
                             type="search"

@@ -49,16 +49,20 @@ export default function Register() {
                             required
                             error={errors.password_confirmation}
                         />
-                        <button type="submit" disabled={processing} className={`${ui.primaryButton} w-full py-3`}>
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            className={`${ui.primaryButton} mt-1 h-11 w-full text-[15px]`}
+                        >
                             {t('Register')}
                         </button>
                     </>
                 )}
             </Form>
 
-            <p className="text-sm text-neutral-600">
+            <p className="text-center text-sm text-neutral-500">
                 {t('Already have an account?')}{' '}
-                <Link href="/login" className="font-medium text-brand-600 hover:underline">
+                <Link href="/login" className="font-medium text-brand-600 transition hover:text-brand-800">
                     {t('Log in')}
                 </Link>
             </p>

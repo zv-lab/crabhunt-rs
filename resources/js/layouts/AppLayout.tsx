@@ -1,8 +1,9 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { Bug, FolderKanban, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
+import { FolderKanban, LayoutDashboard, LogOut, Menu, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import Avatar from '../components/Avatar';
 import LocaleSwitcher from '../components/LocaleSwitcher';
+import Logo from '../components/Logo';
 import { useTrans } from '../lib/i18n';
 
 export interface Tab {
@@ -18,7 +19,7 @@ interface Props {
 }
 
 export default function AppLayout({ title, tabs = [], children }: Props) {
-    const { name, auth } = usePage().props;
+    const { auth } = usePage().props;
     const url = usePage().url;
     const t = useTrans();
     const [menuOpen, setMenuOpen] = useState(false);
@@ -29,108 +30,135 @@ export default function AppLayout({ title, tabs = [], children }: Props) {
     ];
 
     return (
-        <div className="flex min-h-screen bg-white text-neutral-900">
+        <div className="flex min-h-screen bg-white">
             <Head title={title} />
 
-            {menuOpen && (
-                <button
-                    type="button"
-                    aria-label={t('Close menu')}
-                    onClick={() => setMenuOpen(false)}
-                    className="fixed inset-0 z-30 bg-neutral-950/30 lg:hidden"
-                />
-            )}
+            <div
+                aria-hidden
+                onClick={() => setMenuOpen(false)}
+                className={`fixed inset-0 z-30 bg-neutral-950/30 backdrop-blur-[2px] transition-opacity lg:hidden ${
+                    menuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+                }`}
+            />
 
             <aside
-                className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-neutral-200 bg-white transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-                    menuOpen ? 'translate-x-0' : '-translate-x-full'
+                className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col border-r border-neutral-200/80 bg-white transition-transform duration-300 ease-out lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+                    menuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
                 }`}
             >
-                <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-5">
-                    <Link href="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight">
-                        <span className="flex size-8 items-center justify-center rounded-lg bg-brand-600 text-white">
-                            <Bug className="size-5" aria-hidden />
-                        </span>
-                        {name}
+                <div className="flex h-16 shrink-0 items-center justify-between px-6">
+                    <Link href="/" className="rounded-lg">
+                        <Logo />
                     </Link>
                     <button
                         type="button"
                         aria-label={t('Close menu')}
                         onClick={() => setMenuOpen(false)}
-                        className="cursor-pointer text-neutral-500 lg:hidden"
+                        className="cursor-pointer rounded-md p-1 text-neutral-500 transition hover:bg-neutral-100 lg:hidden"
                     >
                         <X className="size-5" />
                     </button>
                 </div>
 
-                <nav className="flex flex-1 flex-col gap-1 p-4">
+                <nav className="flex flex-1 flex-col gap-0.5 px-3 pt-4">
+                    <p className="px-3 pb-2 text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">
+                        {t('Menu')}
+                    </p>
                     {navigation.map(({ label, href, icon: Icon, active }) => (
                         <Link
                             key={href}
                             href={href}
-                            className={`flex items-center gap-4 rounded-lg px-3 py-2.5 text-[15px] font-medium ${
-                                active ? 'bg-brand-50 text-brand-700' : 'text-neutral-800 hover:bg-neutral-100'
+                            aria-current={active ? 'page' : undefined}
+                            className={`group relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] transition ${
+                                active
+                                    ? 'bg-brand-50 font-medium text-brand-700'
+                                    : 'text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950'
                             }`}
                         >
-                            <Icon className="size-5" strokeWidth={1.75} aria-hidden />
+                            {active && (
+                                <span
+                                    aria-hidden
+                                    className="absolute inset-y-2 -left-3 w-1 rounded-r-full bg-brand-600"
+                                />
+                            )}
+                            <Icon
+                                className={`size-5 ${active ? 'text-brand-600' : 'text-neutral-400 group-hover:text-neutral-700'}`}
+                                strokeWidth={1.75}
+                                aria-hidden
+                            />
                             {label}
                         </Link>
                     ))}
-                    <Link
-                        href="/logout"
-                        method="post"
-                        as="button"
-                        className="mt-2 flex cursor-pointer items-center gap-4 rounded-lg px-3 py-2.5 text-[15px] font-medium text-neutral-800 hover:bg-neutral-100"
-                    >
-                        <LogOut className="size-5" strokeWidth={1.75} aria-hidden />
-                        {t('Log out')}
-                    </Link>
                 </nav>
 
                 {auth.user && (
-                    <div className="flex items-center gap-3 border-t border-neutral-200 px-5 py-4">
+                    <div className="m-3 flex items-center gap-3 rounded-xl border border-neutral-200/80 bg-neutral-50/60 p-3">
                         <Avatar name={auth.user.name} />
-                        <div className="min-w-0">
-                            <p className="truncate text-sm font-medium">{auth.user.name}</p>
+                        <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-neutral-900">{auth.user.name}</p>
                             <p className="truncate text-xs text-neutral-500">{auth.user.email}</p>
                         </div>
+                        <Link
+                            href="/logout"
+                            method="post"
+                            as="button"
+                            aria-label={t('Log out')}
+                            title={t('Log out')}
+                            className="cursor-pointer rounded-md p-1.5 text-neutral-400 transition hover:bg-white hover:text-red-600 hover:shadow-xs"
+                        >
+                            <LogOut className="size-[18px]" strokeWidth={1.75} />
+                        </Link>
                     </div>
                 )}
             </aside>
 
             <div className="flex min-w-0 flex-1 flex-col">
-                <header className="sticky top-0 z-20 flex h-16 items-center gap-4 border-b border-neutral-200 bg-white/90 px-4 backdrop-blur lg:px-10">
+                <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b border-neutral-200/80 bg-white/80 px-4 backdrop-blur-md sm:px-6 lg:px-10">
                     <button
                         type="button"
                         aria-label={t('Open menu')}
                         onClick={() => setMenuOpen(true)}
-                        className="cursor-pointer text-neutral-700 lg:hidden"
+                        className="-ml-1 cursor-pointer rounded-md p-1 text-neutral-700 transition hover:bg-neutral-100 lg:hidden"
                     >
                         <Menu className="size-6" />
                     </button>
 
-                    <nav className="flex h-full min-w-0 items-stretch gap-6 overflow-x-auto">
-                        {tabs.map((tab) => (
-                            <Link
-                                key={tab.href}
-                                href={tab.href}
-                                className={`flex items-center border-b-2 text-[15px] font-medium whitespace-nowrap ${
-                                    tab.active
-                                        ? 'border-brand-600 text-brand-600'
-                                        : 'border-transparent text-neutral-800 hover:text-brand-600'
-                                }`}
-                            >
-                                {tab.label}
-                            </Link>
-                        ))}
-                    </nav>
+                    {tabs.length > 0 ? (
+                        <nav className="flex h-full min-w-0 items-stretch gap-7 overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
+                            {tabs.map((tab) => (
+                                <Link
+                                    key={tab.href}
+                                    href={tab.href}
+                                    aria-current={tab.active ? 'page' : undefined}
+                                    className={`relative flex items-center text-[15px] whitespace-nowrap transition ${
+                                        tab.active
+                                            ? 'font-medium text-brand-600'
+                                            : 'text-neutral-500 hover:text-neutral-950'
+                                    }`}
+                                >
+                                    {tab.label}
+                                    {tab.active && (
+                                        <span
+                                            aria-hidden
+                                            className="absolute inset-x-0 bottom-0 h-0.5 rounded-t-full bg-brand-600"
+                                        />
+                                    )}
+                                </Link>
+                            ))}
+                        </nav>
+                    ) : (
+                        <p className="truncate text-[15px] font-medium text-neutral-900">{title}</p>
+                    )}
 
                     <div className="ml-auto flex items-center gap-4">
                         <LocaleSwitcher />
                         {auth.user && (
-                            <div className="hidden items-center gap-3 border-l border-neutral-300 pl-4 sm:flex">
+                            <div className="hidden items-center gap-3 border-l border-neutral-200 pl-4 sm:flex">
+                                <div className="text-right leading-tight">
+                                    <p className="text-sm font-medium text-neutral-900">{auth.user.name}</p>
+                                    <p className="text-xs text-neutral-500">{auth.user.email}</p>
+                                </div>
                                 <Avatar name={auth.user.name} size="sm" />
-                                <span className="text-sm font-medium">{auth.user.name}</span>
                             </div>
                         )}
                     </div>

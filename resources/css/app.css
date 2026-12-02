@@ -15,8 +15,40 @@
     --color-brand-50: #eef3ff;
     --color-brand-100: #dce6fe;
     --color-brand-200: #bfd1fd;
+    --color-brand-300: #93b0fb;
+    --color-brand-400: #5d85f6;
     --color-brand-500: #2f5ff0;
     --color-brand-600: #0b46d6;
     --color-brand-700: #0a3aad;
+    --color-brand-800: #0c318a;
     --color-brand-900: #0b2160;
+    --color-brand-950: #07153d;
+}
+
+@layer base {
+    html {
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+    }
+
+    body {
+        @apply bg-white text-neutral-900;
+    }
+
+    ::selection {
+        @apply bg-brand-100 text-brand-900;
+    }
+
+    :focus-visible {
+        @apply outline-2 outline-offset-2 outline-brand-500;
+    }
+}
+
+/* A faint square grid, used behind the brand panels. */
+@utility bg-grid {
+    background-image:
+        linear-gradient(to right, rgb(255 255 255 / 0.08) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(255 255 255 / 0.08) 1px, transparent 1px);
+    background-size: 44px 44px;
 }

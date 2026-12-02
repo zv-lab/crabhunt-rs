@@ -21,7 +21,7 @@ export default function Dashboard({ projects }: Props) {
     return (
         <AppLayout title={t('Dashboard')}>
             <PageHeader
-                title={t('Hello, :name 👋', { name: auth.user?.name ?? '' })}
+                title={t('Hello, :name', { name: auth.user?.name ?? '' })}
                 breadcrumbs={[{ label: t('Dashboard') }]}
                 actions={
                     <Link href="/projects/create" className={ui.primaryButton}>
@@ -31,7 +31,7 @@ export default function Dashboard({ projects }: Props) {
                 }
             />
 
-            <div className="flex flex-col gap-10 px-6 py-8 lg:px-10">
+            <div className="flex flex-col gap-10 px-4 py-8 sm:px-6 lg:px-10">
                 <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
                     <StatCard icon={FolderKanban} value={projects.length} label={t('Your projects')} />
                     <StatCard
@@ -52,7 +52,7 @@ export default function Dashboard({ projects }: Props) {
                 </section>
 
                 <section className="flex flex-col gap-5">
-                    <h2 className="text-2xl font-medium tracking-tight">{t('Your projects')}</h2>
+                    <h2 className="text-xl font-semibold tracking-tight text-neutral-950">{t('Your projects')}</h2>
                     {projects.length === 0 ? (
                         <div className={`${ui.card} flex flex-col items-center gap-4 px-6 py-14 text-center`}>
                             <FolderKanban className="size-10 text-neutral-300" aria-hidden />
