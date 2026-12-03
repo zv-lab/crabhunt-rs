@@ -93,8 +93,8 @@ fn excerpt(body: &str, terms: &str) -> String {
     excerpt
 }
 
-/// A page's words as people read them, without Markdown's marks.
-fn plain(markdown: &str) -> String {
+/// Markdown's words as people read them, without its marks.
+pub(crate) fn plain(markdown: &str) -> String {
     let lines: Vec<String> = markdown
         .lines()
         .map(str::trim)

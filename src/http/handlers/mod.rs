@@ -1,3 +1,5 @@
+pub mod announcement_dismissals;
+pub mod announcements;
 pub mod attachments;
 pub mod boards;
 pub mod comments;
@@ -17,6 +19,7 @@ pub mod plugin_installations;
 pub mod plugin_settings;
 pub mod plugin_uploads;
 pub mod profile;
+pub mod project_announcements;
 pub mod project_members;
 pub mod projects;
 pub mod pushes;

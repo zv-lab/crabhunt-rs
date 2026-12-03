@@ -2,11 +2,11 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    attachments, boards, comments, dashboard, issue_assignees, issues, locale, manage_overview, manage_plugins,
-    manage_users, notification_reads, notification_settings, notifications, passwords, plugin_activations,
-    plugin_installations, plugin_settings, plugin_uploads, profile, project_members, projects, registrations, sessions,
-    setup_sign_ins, sso, status_changes, webhook_secrets, wiki_files, wiki_moves, wiki_pages, wiki_restorations,
-    wiki_revisions, wiki_searches,
+    announcement_dismissals, announcements, attachments, boards, comments, dashboard, issue_assignees, issues, locale,
+    manage_overview, manage_plugins, manage_users, notification_reads, notification_settings, notifications, passwords,
+    plugin_activations, plugin_installations, plugin_settings, plugin_uploads, profile, project_announcements,
+    project_members, projects, registrations, sessions, setup_sign_ins, sso, status_changes, webhook_secrets,
+    wiki_files, wiki_moves, wiki_pages, wiki_restorations, wiki_revisions, wiki_searches,
 };
 use crate::http::middleware::ensure_account_is_active;
 
@@ -47,6 +47,17 @@ pub fn routes(route: &mut Router) {
             route.post("/manage/users", manage_users::store);
             route.get("/manage/users/{user}/edit", manage_users::edit);
             route.put("/manage/users/{user}", manage_users::update);
+            route.get("/manage/announcements", announcements::index);
+
+            route.get("/announcements/create", announcements::create);
+            route.post("/announcements", announcements::store);
+            route.get("/announcements/{announcement}/edit", announcements::edit);
+            route.put("/announcements/{announcement}", announcements::update);
+            route.delete("/announcements/{announcement}", announcements::destroy);
+            route.post(
+                "/announcements/{announcement}/dismissal",
+                announcement_dismissals::store,
+            );
 
             route.get("/notifications", notifications::index);
             route.delete("/notifications", notifications::destroy);
@@ -70,6 +81,7 @@ pub fn routes(route: &mut Router) {
             route.put("/projects/{project}/members/{member}", project_members::update);
             route.delete("/projects/{project}/members/{member}", project_members::destroy);
 
+            route.get("/projects/{project}/announcements", project_announcements::index);
             route.get("/projects/{project}/board", boards::index);
             route.get("/projects/{project}/issues/create", issues::create);
             route.post("/projects/{project}/issues", issues::store);

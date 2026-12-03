@@ -1,3 +1,4 @@
+mod announcement;
 mod attachment;
 mod comment;
 mod commit;
@@ -11,6 +12,7 @@ mod status_change;
 mod user;
 mod wiki;
 
+pub use announcement::{Announcement, AnnouncementDismissal, AnnouncementFactory, AnnouncementPolicy, Phase, Tone};
 pub use attachment::{Attachment, AttachmentFactory, AttachmentPolicy, Upload};
 pub use comment::{Comment, CommentFactory, CommentPolicy};
 pub use commit::{Commit, IssueCommit, Reference, references};

@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { type DragEvent, type ReactNode, useRef, useState } from 'react';
-import { AnnouncementBar } from '../../components/AnnouncementBanner';
 import ConfirmAction from '../../components/ConfirmAction';
 import FilterTabs from '../../components/FilterTabs';
 import ManageHeader from '../../components/ManageHeader';
@@ -25,7 +24,7 @@ import Switch from '../../components/Switch';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { ui } from '../../lib/ui';
-import type { Announcement, Plugin, PluginEngine, PluginStatus } from '../../types/plugin';
+import type { Plugin, PluginEngine, PluginStatus } from '../../types/plugin';
 
 type Filter = 'all' | 'installed' | 'available';
 
@@ -39,23 +38,6 @@ const matches: Record<Filter, (plugin: Plugin) => boolean> = {
 const icons: Record<string, LucideIcon> = {
     announcements: Megaphone,
     welcome: HandHeart,
-};
-
-/** Plugins whose settings form shows what the settings will look like. */
-const previews: Record<string, (values: Plugin['values'], t: ReturnType<typeof useTrans>) => ReactNode> = {
-    announcements: (values, t) => (
-        <AnnouncementBar
-            announcement={{
-                id: 'preview',
-                headline: String(values.headline ?? '') || null,
-                message: String(values.message ?? '') || t('Your message shows here.'),
-                tone: (String(values.tone ?? '') || 'info') as Announcement['tone'],
-                link: values.link_url ? { text: String(values.link_text ?? ''), url: String(values.link_url) } : null,
-                dismissible: false,
-                ends_at: String(values.ends_at ?? '') || null,
-            }}
-        />
-    ),
 };
 
 function megabytes(bytes: number) {
@@ -285,7 +267,6 @@ function PluginCard({ plugin, names }: { plugin: Plugin; names: Record<string, s
     const Icon = icons[plugin.key] ?? Blocks;
     const installed = plugin.status !== 'available';
     const uploaded = plugin.source === 'wasm';
-    const preview = previews[plugin.key];
     const nameOf = (key: string) => names[key] ?? key;
     const act = (method: 'post' | 'delete', path: string) => {
         setActed(true);
@@ -439,11 +420,7 @@ function PluginCard({ plugin, names }: { plugin: Plugin; names: Record<string, s
 
             {installed && configuring && (
                 <div className="border-t border-neutral-100 bg-neutral-50/60 p-5 sm:p-6">
-                    <PluginSettingsForm
-                        plugin={plugin}
-                        onDone={() => setConfiguring(false)}
-                        preview={preview && ((values) => preview(values, t))}
-                    />
+                    <PluginSettingsForm plugin={plugin} onDone={() => setConfiguring(false)} />
                 </div>
             )}
         </li>

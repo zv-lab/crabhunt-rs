@@ -1,6 +1,6 @@
 import '@inertiajs/core';
 import type { Locale } from '../lib/i18n';
-import type { Announcement } from './plugin';
+import type { SharedAnnouncements } from './announcement';
 
 export interface User {
     id: number;
@@ -18,7 +18,9 @@ declare module '@inertiajs/core' {
             auth: { user: User | null; unread: number };
             sso: { name: string } | null;
             /** What each plugin that is on hands to every page, by its key. */
-            plugins: { announcements?: Announcement };
+            plugins: Record<string, unknown>;
+            /** The Announcements plugin's banners and writers, while it is on. */
+            announcements: SharedAnnouncements | null;
         };
     }
 }

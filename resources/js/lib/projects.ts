@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import type { Tab } from '../components/PageHeader';
 import type { Project } from '../types/project';
 import { useTrans } from './i18n';
@@ -6,9 +7,10 @@ import { useTrans } from './i18n';
 export function useProjectTabs(
     project: Project,
     canManage: boolean,
-    current: 'issues' | 'board' | 'wiki' | 'members' | 'settings',
+    current: 'issues' | 'board' | 'wiki' | 'members' | 'announcements' | 'settings',
 ): Tab[] {
     const t = useTrans();
+    const { announcements } = usePage().props;
     const base = `/projects/${project.key}`;
 
     const tabs: Tab[] = [
@@ -18,6 +20,10 @@ export function useProjectTabs(
         { label: t('Members'), href: `${base}/members`, active: current === 'members' },
     ];
 
+    // Managers write their project's announcements while the plugin lets them.
+    if ((canManage && announcements?.writes) || current === 'announcements') {
+        tabs.push({ label: t('Announcements'), href: `${base}/announcements`, active: current === 'announcements' });
+    }
     if (canManage) {
         tabs.push({ label: t('Settings'), href: `${base}/edit`, active: current === 'settings' });
     }

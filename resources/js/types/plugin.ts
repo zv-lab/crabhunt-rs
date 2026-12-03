@@ -34,18 +34,6 @@ export interface Plugin {
     values: Record<string, string | boolean>;
 }
 
-/** The banner the Announcements plugin shares while it is on. */
-export interface Announcement {
-    id: string;
-    headline: string | null;
-    message: string;
-    tone: 'info' | 'success' | 'warning' | 'danger';
-    link: { text: string; url: string } | null;
-    dismissible: boolean;
-    /** When a scheduled announcement comes down, as an RFC 3339 timestamp. */
-    ends_at: string | null;
-}
-
 /** The plugin engine CrabHunt runs on: LavaCrab PluginKit and its WebAssembly sandbox. */
 export interface PluginEngine {
     version: string;

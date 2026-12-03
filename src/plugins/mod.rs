@@ -1,6 +1,6 @@
 //! The plugins administrators can install from Manage → Plugins, through LavaCrab PluginKit.
 
-mod announcements;
+pub mod announcements;
 pub mod wasm;
 
 use lavacrab_pluginkit::PluginKit;

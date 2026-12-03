@@ -5,7 +5,8 @@ use serde_json::json;
 
 use crate::config::services::OidcConfig;
 use crate::i18n::Locale;
-use crate::models::{Notification, Site, User};
+use crate::models::{Announcement, Notification, Site, User};
+use crate::plugins::announcements;
 
 pub struct HandleInertiaRequests;
 
@@ -25,7 +26,23 @@ impl inertia::Middleware for HandleInertiaRequests {
             None => 0,
         };
 
+        // While the plugin is on: the banners for this user, and whether they write announcements.
+        let announcements = match (&user, announcements::settings().await?) {
+            (Some(user), Some(_)) => Some(json!({
+                "banners": Announcement::banners_for(user).await?,
+                "writes": if user.is_admin {
+                    Some("all")
+                } else if !Announcement::projects_writable_by(user).await?.is_empty() {
+                    Some("projects")
+                } else {
+                    None
+                },
+            })),
+            _ => None,
+        };
+
         Ok(props! {
+            announcements,
             name => site.as_ref().map_or_else(|| config.app.name.clone(), |site| site.name.clone()),
             locale => Locale::of(request, user.as_ref().and_then(|user| user.locale), site.map(|site| site.locale)),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),
