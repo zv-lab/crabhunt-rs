@@ -7,6 +7,108 @@
 
 An issue tracker built with [Laravel Rust](https://github.com/laravel/rust), with an Inertia, React and Tailwind frontend. It is set up through [LavaCrab SetupKit](https://github.com/zv-lab/lavacrab-setupkit) and extended with [LavaCrab PluginKit](https://github.com/zv-lab/lavacrab-pluginkit).
 
+## Screenshots
+
+A fresh copy opens the setup wizard, which connects the database and creates the first account in the browser:
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/setup-token.webp" alt="Setup wizard asking for the setup token"><br>
+      <sub><b>1. Setup token</b>: proves you run the server; it prints the token to its log.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/setup-requirements.webp" alt="Requirements checks"><br>
+      <sub><b>2. Requirements</b>: checks that .env and storage can be written, and generates APP_KEY.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/setup-database.webp" alt="Database connection form"><br>
+      <sub><b>3. Database</b>: tests the PostgreSQL connection and writes it to .env.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/setup-tables.webp" alt="Migrations step"><br>
+      <sub><b>4. Tables</b>: creates the tables without leaving the browser.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/setup-site.webp" alt="Site name and default language"><br>
+      <sub><b>5. Site</b>: names the site and picks the language visitors see first.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/setup-account.webp" alt="First account form"><br>
+      <sub><b>6. Your account</b>: creates the first administrator.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/setup-demo.webp" alt="Demo data option"><br>
+      <sub><b>7. Demo data</b>: optionally adds two projects built from public Laravel for Rust issues.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/setup-finish.webp" alt="Setup finished"><br>
+      <sub><b>Done</b>: the wizard closes for good and signs you in.</sub>
+    </td>
+  </tr>
+</table>
+
+Then CrabHunt itself, here with the demo projects:
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-dashboard.webp" alt="Dashboard"><br>
+      <sub><b>Dashboard</b>: your open issues, most urgent first.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-projects.webp" alt="Project list"><br>
+      <sub><b>Projects</b>: every project with its progress and team.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-issues.webp" alt="Issue list of a project"><br>
+      <sub><b>Issues</b>: filter by status or assignee, and search by title or key.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-board.webp" alt="Kanban board"><br>
+      <sub><b>Board</b>: drag a card to move the issue along.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-issue.webp" alt="Issue page"><br>
+      <sub><b>Issue</b>: status, details and the full activity timeline.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-wiki.webp" alt="Project wiki page"><br>
+      <sub><b>Wiki</b>: Markdown pages with history, search and attachments.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-code.webp" alt="Repository commits"><br>
+      <sub><b>Code</b>: commits from GitHub, GitLab, Gitea or Forgejo, linked to the issues they mention.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-overview.webp" alt="Administration overview"><br>
+      <sub><b>Manage</b>: accounts, projects and issues across the whole site.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-plugins.webp" alt="Plugin manager"><br>
+      <sub><b>Plugins</b>: built-in plugins and sandboxed WebAssembly uploads.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/screenshots/app-indonesian.webp" alt="Board in Indonesian"><br>
+      <sub><b>Bahasa Indonesia</b>: the app and the setup wizard also speak Indonesian.</sub>
+    </td>
+  </tr>
+</table>
+
 ## Requirements
 
 - Rust 1.99+
