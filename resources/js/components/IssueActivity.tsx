@@ -1,5 +1,5 @@
 import { Form, usePage } from '@inertiajs/react';
-import { ArrowRightLeft, Blocks, Flag, PenLine, Pencil, Trash2 } from 'lucide-react';
+import { ArrowRightLeft, Blocks, Flag, GitCommitHorizontal, PenLine, Pencil, Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useDates } from '../lib/dates';
 import { useTrans } from '../lib/i18n';
@@ -58,7 +58,7 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
 
     const sentence = useSentence();
 
-    const describe = (entry: Exclude<Activity, { type: 'comment' }>, name: string) => {
+    const describe = (entry: Extract<Activity, { type: 'status' | 'change' }>, name: string) => {
         if (entry.type === 'status') {
             return sentence(':name moved it from :from to :to', name, {
                 from: labels.status(entry.from),
@@ -125,6 +125,43 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
 
                 {activity.map((entry) => {
                     const name = (entry.type === 'comment' ? entry.plugin : null) ?? entry.user ?? t('A deleted user');
+
+                    if (entry.type === 'commit') {
+                        const sha = (
+                            <code className="rounded-md bg-neutral-100 px-1.5 py-0.5 font-mono text-[12px] text-neutral-700">
+                                {entry.short_sha}
+                            </code>
+                        );
+
+                        return event(
+                            `commit-${entry.id}`,
+                            <GitCommitHorizontal className={icon} aria-hidden />,
+                            <>
+                                {sentence(
+                                    entry.closes
+                                        ? ':name pushed a commit that fixes this issue'
+                                        : ':name pushed a commit that mentions this issue',
+                                    name,
+                                )}{' '}
+                                {entry.url ? (
+                                    <a
+                                        href={entry.url}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        title={entry.sha}
+                                        className="hover:underline"
+                                    >
+                                        {sha}
+                                    </a>
+                                ) : (
+                                    sha
+                                )}
+                                {entry.branch && <> {t('on :branch', { branch: entry.branch })}</>}
+                            </>,
+                            entry.created_at,
+                            entry.message,
+                        );
+                    }
 
                     if (entry.type !== 'comment') {
                         return event(

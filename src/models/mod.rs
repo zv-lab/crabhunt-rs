@@ -1,5 +1,6 @@
 mod attachment;
 mod comment;
+mod commit;
 mod field_change;
 mod issue;
 mod notification;
@@ -12,6 +13,7 @@ mod wiki;
 
 pub use attachment::{Attachment, AttachmentFactory, AttachmentPolicy, Upload};
 pub use comment::{Comment, CommentFactory, CommentPolicy};
+pub use commit::{Commit, IssueCommit, Reference, references};
 pub use field_change::FieldChange;
 pub use issue::{Category, Issue, IssueFactory, IssuePolicy, Priority, Severity, Status};
 pub use notification::{Notification, NotificationFactory, NotificationKind, NotificationPolicy};

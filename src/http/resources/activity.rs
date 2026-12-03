@@ -5,9 +5,10 @@ use lavacrab_pluginkit::PluginKit;
 use serde::Serialize;
 
 use crate::http::resources::AttachmentFile;
-use crate::models::{Comment, FieldChange, Issue, ProjectMember, Role, Status, StatusChange, User};
+use crate::models::{Comment, FieldChange, Issue, IssueCommit, ProjectMember, Role, Status, StatusChange, User};
 
-/// One entry in an issue's timeline: a comment, a status move, or an edited field.
+/// One entry in an issue's timeline: a comment, a status move, an edited field, or a commit that
+/// mentions it.
 #[derive(Serialize)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Activity {
@@ -37,6 +38,19 @@ pub enum Activity {
         field: String,
         old: Option<String>,
         new: Option<String>,
+        created_at: Timestamp,
+    },
+    Commit {
+        id: i64,
+        /// The commit's author as the repository knows them, who may have no account here.
+        user: Option<String>,
+        sha: String,
+        short_sha: String,
+        message: String,
+        url: Option<String>,
+        branch: Option<String>,
+        closes: bool,
+        /// When the commit reached the issue, which is when the issue may have moved because of it.
         created_at: Timestamp,
     },
 }
@@ -102,7 +116,28 @@ impl Activity {
                 created_at: change.created_at,
             });
 
-        let mut activity: Vec<Self> = comments.chain(moves).chain(edits).collect();
+        let commits = IssueCommit::query()
+            .filter(IssueCommit::issue_id.eq(issue.id))
+            .with(IssueCommit::commit)
+            .get()
+            .await?
+            .into_iter()
+            .map(|link| {
+                let commit = &*link.commit;
+                Activity::Commit {
+                    id: link.id,
+                    user: Some(commit.author_name.clone()),
+                    short_sha: commit.short_sha().to_string(),
+                    sha: commit.sha.clone(),
+                    message: commit.message.clone(),
+                    url: commit.url.clone(),
+                    branch: commit.branch.clone(),
+                    closes: link.closes,
+                    created_at: link.created_at,
+                }
+            });
+
+        let mut activity: Vec<Self> = comments.chain(moves).chain(edits).chain(commits).collect();
         activity.sort_by_key(|entry| entry.created_at());
 
         Ok(activity)
@@ -112,7 +147,8 @@ impl Activity {
         match self {
             Activity::Comment { created_at, .. }
             | Activity::Status { created_at, .. }
-            | Activity::Change { created_at, .. } => *created_at,
+            | Activity::Change { created_at, .. }
+            | Activity::Commit { created_at, .. } => *created_at,
         }
     }
 }

@@ -6,6 +6,7 @@ import PageHeader from '../../components/PageHeader';
 import FormBar, { SaveStatus } from '../../components/FormBar';
 import ProjectSections from '../../components/ProjectFields';
 import SettingsSection from '../../components/SettingsSection';
+import SourceControlSettings, { type SourceControl } from '../../components/SourceControlSettings';
 import AppLayout from '../../layouts/AppLayout';
 import { useTrans } from '../../lib/i18n';
 import { useProjectTabs } from '../../lib/projects';
@@ -14,9 +15,10 @@ import type { Project } from '../../types/project';
 
 interface Props {
     project: Project;
+    source: SourceControl;
 }
 
-export default function Edit({ project }: Props) {
+export default function Edit({ project, source }: Props) {
     const t = useTrans();
     const tabs = useProjectTabs(project, true, 'settings');
 
@@ -64,6 +66,8 @@ export default function Edit({ project }: Props) {
                         </>
                     )}
                 </Form>
+
+                <SourceControlSettings projectKey={project.key} source={source} />
 
                 <SettingsSection
                     tone="danger"

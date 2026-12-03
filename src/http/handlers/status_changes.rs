@@ -48,28 +48,7 @@ pub async fn store(
             invalid!(note => "Explain why the issue is being reopened.");
         }
 
-        update!(issue { status: form.status }).await?;
-        create!(StatusChange {
-            issue_id: issue.id,
-            user_id: Some(user.id),
-            from_status: from,
-            to_status: form.status,
-            note,
-        })
-        .await?;
-
-        // Queued inside the transaction, so nobody hears about a move that rolls back.
-        IssueUpdate::new(&project, &issue, &user, NotificationKind::Moved)?
-            .moved_to(form.status)
-            .queue_for([Some(issue.reporter_id), issue.assignee_id])
-            .await?;
-        IssueEvent::new(&project, &issue, &user)
-            .await?
-            .moved_from(from)
-            .announce("issue.moved")
-            .await?;
-
-        Ok(())
+        record_move(&project, &mut issue, &user, form.status, note).await
     })
     .await?;
     Toast::success("Moved to :status")
@@ -81,4 +60,37 @@ pub async fn store(
 
     // Back to wherever the move was made: the issue itself, or the board.
     Ok(Redirect::back())
+}
+
+/// Moves an issue the caller has checked and locked: saves the new status with its place in the
+/// history, then lets the people on the issue and the plugins know. Call it inside a transaction,
+/// so nobody hears about a move that rolls back.
+pub(crate) async fn record_move(
+    project: &Project,
+    issue: &mut Issue,
+    user: &User,
+    to: Status,
+    note: Option<String>,
+) -> laravel::Result<()> {
+    let from = issue.status;
+
+    update!(issue { status: to }).await?;
+    create!(StatusChange {
+        issue_id: issue.id,
+        user_id: Some(user.id),
+        from_status: from,
+        to_status: to,
+        note,
+    })
+    .await?;
+
+    IssueUpdate::new(project, issue, user, NotificationKind::Moved)?
+        .moved_to(to)
+        .queue_for([Some(issue.reporter_id), issue.assignee_id])
+        .await?;
+    IssueEvent::new(project, issue, user)
+        .await?
+        .moved_from(from)
+        .announce("issue.moved")
+        .await
 }

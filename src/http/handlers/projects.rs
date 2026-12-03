@@ -4,6 +4,7 @@ use laravel::model::{create, update};
 use laravel::prelude::*;
 use laravel::storage;
 
+use crate::http::handlers::pushes;
 use crate::http::toast::Toast;
 use serde::Serialize;
 use serde_json::json;
@@ -191,7 +192,13 @@ pub async fn show(
 pub async fn edit(Authenticated(user): Authenticated<User>, project: Project) -> laravel::Result<Page> {
     user.authorize(ProjectPolicy::update, &project).await?;
 
-    Ok(inertia::render("Projects/Edit", props! { project }))
+    let source = json!({
+        "url": route!(pushes::store, &project)?,
+        "secret": project.webhook_secret.as_deref(),
+        "last_push_at": project.last_push_at,
+    });
+
+    Ok(inertia::render("Projects/Edit", props! { project, source }))
 }
 
 pub async fn update(mut project: Project, Valid(form): Valid<UpdateProject>) -> laravel::Result<Redirect> {

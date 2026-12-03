@@ -68,7 +68,18 @@ export type Activity =
           can_delete: boolean;
       })
     | (Entry & { type: 'status'; from: Status; to: Status; note: string | null })
-    | (Entry & { type: 'change'; field: string; old: string | null; new: string | null });
+    | (Entry & { type: 'change'; field: string; old: string | null; new: string | null })
+    | (Entry & {
+          type: 'commit';
+          sha: string;
+          short_sha: string;
+          message: string;
+          /** The commit's page on the source host. */
+          url: string | null;
+          branch: string | null;
+          /** Whether the message said the commit fixes the issue. */
+          closes: boolean;
+      });
 
 export interface Assignee {
     id: number;

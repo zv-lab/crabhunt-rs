@@ -5,8 +5,8 @@ use crate::http::handlers::{
     attachments, boards, comments, dashboard, issue_assignees, issues, locale, manage_overview, manage_plugins,
     manage_users, notification_reads, notification_settings, notifications, passwords, plugin_activations,
     plugin_installations, plugin_settings, plugin_uploads, profile, project_members, projects, registrations, sessions,
-    setup_sign_ins, sso, status_changes, wiki_files, wiki_moves, wiki_pages, wiki_restorations, wiki_revisions,
-    wiki_searches,
+    setup_sign_ins, sso, status_changes, webhook_secrets, wiki_files, wiki_moves, wiki_pages, wiki_restorations,
+    wiki_revisions, wiki_searches,
 };
 use crate::http::middleware::ensure_account_is_active;
 
@@ -62,6 +62,8 @@ pub fn routes(route: &mut Router) {
             route.get("/projects/{project}/edit", projects::edit);
             route.put("/projects/{project}", projects::update);
             route.delete("/projects/{project}", projects::destroy);
+            route.post("/projects/{project}/webhook-secret", webhook_secrets::store);
+            route.delete("/projects/{project}/webhook-secret", webhook_secrets::destroy);
 
             route.get("/projects/{project}/members", project_members::index);
             route.post("/projects/{project}/members", project_members::store);
