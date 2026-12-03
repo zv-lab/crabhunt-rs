@@ -2,8 +2,8 @@
 
 [![CI](https://github.com/zv-lab/crabhunt-rs/actions/workflows/ci.yml/badge.svg)](https://github.com/zv-lab/crabhunt-rs/actions/workflows/ci.yml)
 [![Laravel Rust](https://img.shields.io/badge/laravel%2Frust-0.1-FF2D20?logo=laravel&logoColor=white)](https://github.com/laravel/rust)
-[![lavacrab-pluginkit](https://img.shields.io/github/actions/workflow/status/zv-lab/lavacrab-pluginkit/ci.yml?branch=main&label=lavacrab-pluginkit&logo=github)](https://github.com/zv-lab/lavacrab-pluginkit/actions/workflows/ci.yml)
-[![lavacrab-setupkit](https://img.shields.io/github/actions/workflow/status/zv-lab/lavacrab-setupkit/ci.yml?branch=main&label=lavacrab-setupkit&logo=github)](https://github.com/zv-lab/lavacrab-setupkit/actions/workflows/ci.yml)
+[![lavacrab-pluginkit](https://img.shields.io/crates/v/lavacrab-pluginkit?label=lavacrab-pluginkit&logo=rust)](https://crates.io/crates/lavacrab-pluginkit)
+[![lavacrab-setupkit](https://img.shields.io/crates/v/lavacrab-setupkit?label=lavacrab-setupkit&logo=rust)](https://crates.io/crates/lavacrab-setupkit)
 
 An issue tracker built with [Laravel Rust](https://github.com/laravel/rust), with an Inertia, React and Tailwind frontend. It is set up through [LavaCrab SetupKit](https://github.com/zv-lab/lavacrab-setupkit) and extended with [LavaCrab PluginKit](https://github.com/zv-lab/lavacrab-pluginkit).
 
@@ -118,12 +118,8 @@ Then CrabHunt itself, here with the demo projects:
 
 ## Getting started
 
-CrabHunt uses PluginKit and SetupKit from sibling directories, so clone all three side by side:
-
 ```sh
 git clone https://github.com/zv-lab/crabhunt-rs
-git clone https://github.com/zv-lab/lavacrab-pluginkit
-git clone https://github.com/zv-lab/lavacrab-setupkit
 ```
 
 Then, in `crabhunt-rs`:

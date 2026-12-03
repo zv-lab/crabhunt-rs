@@ -3136,6 +3136,8 @@ dependencies = [
 [[package]]
 name = "lavacrab-pluginkit"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bce2528afd1b8a4e2b67769e187b49e0ddf8af50e12932f0894d1c7021ffd438"
 dependencies = [
  "async-trait",
  "laravel-rust",
@@ -3147,6 +3149,8 @@ dependencies = [
 [[package]]
 name = "lavacrab-pluginkit-wasm"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f22161aa4fba9469ebeb81711f2b2850256360b846e183f3af0ff6e8bbae8a0b"
 dependencies = [
  "async-trait",
  "laravel-rust",
@@ -3164,6 +3168,8 @@ dependencies = [
 [[package]]
 name = "lavacrab-setupkit"
 version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b2cb11808711d618805a1fc1ffd27e7ca2f070ec5aa46411dc6b582c14d81dd"
 dependencies = [
  "async-trait",
  "laravel-rust",

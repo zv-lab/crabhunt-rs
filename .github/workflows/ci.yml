@@ -35,24 +35,8 @@ jobs:
             # Override .cargo/config.toml's shared local build-dir for rust-cache...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
             DATABASE_URL: postgres://postgres:password@127.0.0.1:5432/laravel
-        defaults:
-            run:
-                working-directory: crabhunt-rs
         steps:
-            # The kits are path dependencies, so they're checked out beside the app.
             - uses: actions/checkout@v7
-              with:
-                  path: crabhunt-rs
-
-            - uses: actions/checkout@v7
-              with:
-                  repository: zv-lab/lavacrab-pluginkit
-                  path: lavacrab-pluginkit
-
-            - uses: actions/checkout@v7
-              with:
-                  repository: zv-lab/lavacrab-setupkit
-                  path: lavacrab-setupkit
 
             - uses: dtolnay/rust-toolchain@stable
               with:
@@ -66,15 +50,15 @@ jobs:
             - uses: Swatinem/rust-cache@v2
               with:
                   workspaces: |
-                      crabhunt-rs
-                      crabhunt-rs/plugins/welcome
+                      .
+                      plugins/welcome
                   cache-on-failure: true
 
             - name: Lint
               run: cargo clippy --all-targets -- -D warnings
 
             - name: Lint the Welcome plugin
-              working-directory: crabhunt-rs/plugins/welcome
+              working-directory: plugins/welcome
               run: |
                   cargo fmt --check
                   cargo clippy --target wasm32-wasip2 -- -D warnings
