@@ -1,4 +1,4 @@
-import { Form, usePage } from '@inertiajs/react';
+import { Form, Link, usePage } from '@inertiajs/react';
 import { ArrowRightLeft, Blocks, Flag, GitCommitHorizontal, PenLine, Pencil, Trash2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { useDates } from '../lib/dates';
@@ -138,24 +138,16 @@ export default function IssueActivity({ url, reporter, reportedAt, activity, can
                             <GitCommitHorizontal className={icon} aria-hidden />,
                             <>
                                 {sentence(
-                                    entry.closes
-                                        ? ':name pushed a commit that fixes this issue'
-                                        : ':name pushed a commit that mentions this issue',
+                                    entry.manual
+                                        ? ':name linked a commit to this issue'
+                                        : entry.closes
+                                          ? ':name pushed a commit that fixes this issue'
+                                          : ':name pushed a commit that mentions this issue',
                                     name,
                                 )}{' '}
-                                {entry.url ? (
-                                    <a
-                                        href={entry.url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        title={entry.sha}
-                                        className="hover:underline"
-                                    >
-                                        {sha}
-                                    </a>
-                                ) : (
-                                    sha
-                                )}
+                                <Link href={entry.href} title={entry.sha} className="hover:underline">
+                                    {sha}
+                                </Link>
                                 {entry.branch && <> {t('on :branch', { branch: entry.branch })}</>}
                             </>,
                             entry.created_at,

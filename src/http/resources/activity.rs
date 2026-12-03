@@ -5,7 +5,9 @@ use lavacrab_pluginkit::PluginKit;
 use serde::Serialize;
 
 use crate::http::resources::AttachmentFile;
-use crate::models::{Comment, FieldChange, Issue, IssueCommit, ProjectMember, Role, Status, StatusChange, User};
+use crate::models::{
+    Comment, FieldChange, Issue, IssueCommit, Project, ProjectMember, Role, Status, StatusChange, User,
+};
 
 /// One entry in an issue's timeline: a comment, a status move, an edited field, or a commit that
 /// mentions it.
@@ -48,8 +50,12 @@ pub enum Activity {
         short_sha: String,
         message: String,
         url: Option<String>,
+        /// The commit's page here.
+        href: String,
         branch: Option<String>,
         closes: bool,
+        /// Whether someone linked it by hand, who is then the entry's user.
+        manual: bool,
         /// When the commit reached the issue, which is when the issue may have moved because of it.
         created_at: Timestamp,
     },
@@ -116,23 +122,34 @@ impl Activity {
                 created_at: change.created_at,
             });
 
+        let key = Project::find_or_fail(issue.project_id).await?.key;
         let commits = IssueCommit::query()
             .filter(IssueCommit::issue_id.eq(issue.id))
-            .with(IssueCommit::commit)
+            .with((IssueCommit::commit, IssueCommit::user))
             .get()
             .await?
             .into_iter()
             .map(|link| {
                 let commit = &*link.commit;
+                let manual = link.user_id.is_some();
                 Activity::Commit {
                     id: link.id,
-                    user: Some(commit.author_name.clone()),
+                    user: if manual {
+                        name(&link.user)
+                    } else {
+                        Some(commit.author_name.clone())
+                    },
                     short_sha: commit.short_sha().to_string(),
                     sha: commit.sha.clone(),
                     message: commit.message.clone(),
                     url: commit.url.clone(),
+                    href: format!(
+                        "/projects/{key}/repositories/{}/commits/{}",
+                        commit.repository_id, commit.sha
+                    ),
                     branch: commit.branch.clone(),
                     closes: link.closes,
+                    manual,
                     created_at: link.created_at,
                 }
             });

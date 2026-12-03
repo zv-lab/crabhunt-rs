@@ -88,13 +88,13 @@ async fn uploaded_plugins_list_what_they_may_do(app: Application) -> laravel::Re
         .acting_as(&admin)
         .await
         .assert_inertia()
-        .equals("plugins.1.key", "welcome")
-        .equals("plugins.1.source", "wasm")
-        .equals("plugins.1.status", "available")
-        .equals("plugins.1.permissions.0.key", "issues.comment")
-        .equals("plugins.1.permissions.1.key", "storage")
-        .equals("plugins.1.permissions.2.key", "event:issue.created")
-        .equals("plugins.1.permissions.3.key", "event:issue.moved");
+        .equals("plugins.2.key", "welcome")
+        .equals("plugins.2.source", "wasm")
+        .equals("plugins.2.status", "available")
+        .equals("plugins.2.permissions.0.key", "issues.comment")
+        .equals("plugins.2.permissions.1.key", "storage")
+        .equals("plugins.2.permissions.2.key", "event:issue.created")
+        .equals("plugins.2.permissions.3.key", "event:issue.moved");
 
     app.delete("/manage/plugins/welcome/upload")
         .acting_as(&admin)

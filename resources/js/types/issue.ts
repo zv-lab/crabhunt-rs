@@ -76,9 +76,13 @@ export type Activity =
           message: string;
           /** The commit's page on the source host. */
           url: string | null;
+          /** The commit's page here. */
+          href: string;
           branch: string | null;
           /** Whether the message said the commit fixes the issue. */
           closes: boolean;
+          /** Whether someone linked it by hand; `user` is then who did. */
+          manual: boolean;
       });
 
 export interface Assignee {

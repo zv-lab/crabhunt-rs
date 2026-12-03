@@ -6,7 +6,7 @@ use serde_json::json;
 use crate::config::services::OidcConfig;
 use crate::i18n::Locale;
 use crate::models::{Announcement, Notification, Site, User};
-use crate::plugins::announcements;
+use crate::plugins::{announcements, source_control};
 
 pub struct HandleInertiaRequests;
 
@@ -43,6 +43,7 @@ impl inertia::Middleware for HandleInertiaRequests {
 
         Ok(props! {
             announcements,
+            source_control => source_control::settings().await?.is_some(),
             name => site.as_ref().map_or_else(|| config.app.name.clone(), |site| site.name.clone()),
             locale => Locale::of(request, user.as_ref().and_then(|user| user.locale), site.map(|site| site.locale)),
             status => request.session().ok().and_then(|session| session.get::<String>("status")),

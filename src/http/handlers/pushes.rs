@@ -1,15 +1,15 @@
 use hmac::{Hmac, KeyInit, Mac};
 use laravel::db;
-use laravel::model::{create, update};
+use laravel::model::update;
 use laravel::prelude::*;
-use laravel::time::Timestamp;
 use serde::Deserialize;
 use serde_json::json;
 use sha2::Sha256;
 use subtle::ConstantTimeEq;
 
 use crate::http::handlers::status_changes::record_move;
-use crate::models::{Commit, Issue, IssueCommit, Project, Reference, Status, User, references};
+use crate::models::{Change, IncomingCommit, Project, Repository, Status, User};
+use crate::plugins::source_control::{closing_words, ensure_on, resolves};
 
 /// The part of a push webhook every common source host sends alike.
 #[derive(Deserialize)]
@@ -52,6 +52,12 @@ struct PushedCommit {
     #[serde(default)]
     timestamp: Option<String>,
     author: Author,
+    #[serde(default)]
+    added: Vec<String>,
+    #[serde(default)]
+    modified: Vec<String>,
+    #[serde(default)]
+    removed: Vec<String>,
 }
 
 #[derive(Deserialize)]
@@ -61,111 +67,116 @@ struct Author {
     email: Option<String>,
 }
 
-/// Receives a push from the project's repository: links each new commit to the issues its message
-/// mentions, and resolves the ones it says it fixes when whoever pushed may do that.
-pub async fn store(mut project: Project, request: Request) -> laravel::Result<Json<serde_json::Value>> {
-    // A project that isn't connected looks the same as one that doesn't exist.
-    let secret = project.webhook_secret.clone().or_abort(404)?;
+impl PushedCommit {
+    fn incoming(&self) -> IncomingCommit {
+        let files = [
+            (&self.added, Change::Added),
+            (&self.modified, Change::Modified),
+            (&self.removed, Change::Removed),
+        ];
+
+        IncomingCommit {
+            sha: self.id.clone(),
+            message: self.message.clone(),
+            author_name: self.author.name.clone(),
+            author_email: self.author.email.clone(),
+            url: self.url.clone(),
+            committed_at: self.timestamp.as_deref().and_then(|timestamp| timestamp.parse().ok()),
+            files: files
+                .into_iter()
+                .flat_map(|(paths, change)| paths.iter().map(move |path| (path.clone(), change)))
+                .collect(),
+        }
+    }
+}
+
+/// Receives a push from a repository: keeps each new commit on a tracked branch, links it to the
+/// issues its message mentions, and resolves the ones it says it fixes when whoever pushed may.
+pub async fn store(mut repository: Repository, request: Request) -> laravel::Result<Json<serde_json::Value>> {
+    let settings = ensure_on().await?;
+    // A repository without a secret looks the same as one that doesn't exist.
+    let secret = repository.webhook_secret.clone().or_abort(404)?;
     let body = request.content().map(|body| body.to_vec()).unwrap_or_default();
     if !signed(&request, &body, &secret) {
         return Err(laravel::abort(401));
     }
 
     let push: Push = serde_json::from_slice(&body).map_err(|_| laravel::abort(400))?;
-    let branch = push.reference.strip_prefix("refs/heads/");
-    let pusher = member_by_email(&project, push.pusher_email()).await?;
-
-    let mut linked = 0;
-    let mut resolved = Vec::new();
-    for pushed in &push.commits {
-        let mentions = references(&pushed.message, &project.key);
-        if mentions.is_empty() {
-            continue;
-        }
-
-        // A commit seen before, such as one merged into another branch, has had its say already.
-        if Commit::query()
-            .filter(Commit::project_id.eq(project.id) & Commit::sha.eq(&pushed.id))
-            .exists()
-            .await?
-        {
-            continue;
-        }
-
-        let (issues, fixed) =
-            db::transaction(async |_| link(&project, pushed, branch, &mentions, pusher.as_ref()).await).await?;
-        linked += issues;
-        resolved.extend(fixed.into_iter().map(|number| format!("{}-{number}", project.key)));
-    }
-
-    update!(project {
+    update!(repository {
         last_push_at: Some(laravel::now().timestamp())
     })
     .await?;
 
-    Ok(Json(json!({ "linked": linked, "resolved": resolved })))
+    // Tags and branches the repository doesn't keep are acknowledged and left alone.
+    let Some(branch) = push
+        .reference
+        .strip_prefix("refs/heads/")
+        .filter(|branch| repository.tracks(branch))
+    else {
+        return Ok(Json(json!({ "kept": 0, "linked": 0, "resolved": [] })));
+    };
+
+    let project = Project::find_or_fail(repository.project_id).await?;
+    let pusher = member_by_email(&project, push.pusher_email()).await?;
+    let closing = closing_words(&settings);
+    let resolving = resolves(&settings);
+
+    let (mut kept, mut linked, mut resolved) = (0, 0, Vec::new());
+    for pushed in &push.commits {
+        let outcome = db::transaction(async |_| {
+            keep(
+                &repository,
+                &project,
+                branch,
+                pushed,
+                &closing,
+                pusher.as_ref().filter(|_| resolving),
+            )
+            .await
+        })
+        .await?;
+        if let Some((issues, fixed)) = outcome {
+            kept += 1;
+            linked += issues;
+            resolved.extend(fixed.into_iter().map(|number| format!("{}-{number}", project.key)));
+        }
+    }
+
+    Ok(Json(json!({ "kept": kept, "linked": linked, "resolved": resolved })))
 }
 
-/// Saves a commit with its links to the issues it mentions that exist, and returns how many it
-/// linked and the numbers of the ones it resolved.
-async fn link(
+/// Keeps one pushed commit and resolves the issues it fixes that `resolver` may resolve. Returns
+/// nothing for a commit kept before, and otherwise how many issues it linked and which it resolved.
+async fn keep(
+    repository: &Repository,
     project: &Project,
+    branch: &str,
     pushed: &PushedCommit,
-    branch: Option<&str>,
-    mentions: &[Reference],
-    pusher: Option<&User>,
-) -> laravel::Result<(usize, Vec<i32>)> {
-    let mut issues = Vec::new();
-    for mention in mentions {
-        let issue = Issue::query()
-            .filter(Issue::project_id.eq(project.id) & Issue::number.eq(mention.number))
-            .lock_for_update()
-            .first()
-            .await?;
-        issues.extend(issue.map(|issue| (issue, mention.closes)));
-    }
-    if issues.is_empty() {
-        return Ok((0, Vec::new()));
-    }
-
-    let commit = create!(Commit {
-        project_id: project.id,
-        sha: &pushed.id,
-        message: pushed.message.trim(),
-        author_name: &pushed.author.name,
-        author_email: pushed.author.email.as_deref(),
-        url: pushed.url.as_deref(),
-        branch,
-        committed_at: pushed
-            .timestamp
-            .as_deref()
-            .and_then(|timestamp| timestamp.parse::<Timestamp>().ok())
-            .unwrap_or_else(|| laravel::now().timestamp()),
-    })
-    .await?;
+    closing: &[String],
+    resolver: Option<&User>,
+) -> laravel::Result<Option<(usize, Vec<i32>)>> {
+    let Some(issues) = repository
+        .keep(project, Some(branch), pushed.incoming(), closing)
+        .await?
+    else {
+        return Ok(None);
+    };
 
     let linked = issues.len();
     let mut resolved = Vec::new();
     for (mut issue, closes) in issues {
-        create!(IssueCommit {
-            issue_id: issue.id,
-            commit_id: commit.id,
-            closes,
-        })
-        .await?;
-
         // Only a pusher who could resolve the issue by hand resolves it from a commit.
-        if let Some(pusher) = pusher
+        if let Some(resolver) = resolver
             && closes
             && issue.status.next().contains(&Status::Resolved)
-            && issue.can_move_to(pusher, Status::Resolved).await?
+            && issue.can_move_to(resolver, Status::Resolved).await?
         {
-            record_move(project, &mut issue, pusher, Status::Resolved, None).await?;
+            record_move(project, &mut issue, resolver, Status::Resolved, None).await?;
             resolved.push(issue.number);
         }
     }
 
-    Ok((linked, resolved))
+    Ok(Some((linked, resolved)))
 }
 
 /// The project member who signs their commits with `email`, if any.

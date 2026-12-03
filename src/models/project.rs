@@ -1,11 +1,10 @@
 use laravel::auth::{Access, policy};
-use laravel::crypt::Encrypted;
 use laravel::model::{Faker, HasMany, IntoCreate, create, factory, model};
 use laravel::prelude::*;
 use laravel::time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use crate::models::{Issue, ProjectMember, Role, User, WikiPage};
+use crate::models::{Issue, ProjectMember, Repository, Role, User, WikiPage};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Enum)]
 #[serde(rename_all = "snake_case")]
@@ -26,11 +25,6 @@ pub struct Project {
     pub description: Option<String>,
     /// Where the project's code lives, such as a GitHub or GitLab repository.
     pub repository_url: Option<String>,
-    /// Signs the push webhooks from the repository, so nobody else can post commits to the project.
-    #[serde(skip)]
-    pub webhook_secret: Option<Encrypted<String>>,
-    /// When the repository last sent a push webhook.
-    pub last_push_at: Option<Timestamp>,
     #[default]
     pub visibility: Visibility,
     #[default]
@@ -43,6 +37,8 @@ pub struct Project {
     pub issues: HasMany<Issue>,
     #[has_many]
     pub wiki_pages: HasMany<WikiPage>,
+    #[has_many]
+    pub repositories: HasMany<Repository>,
 }
 
 impl Project {

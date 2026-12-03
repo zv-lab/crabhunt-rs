@@ -43,7 +43,7 @@ The setup wizard can add two demo projects built from public issues on [laravel/
 
 Administrators manage plugins in **Manage → Plugins**, powered by PluginKit. There are two kinds:
 
-- **Built in**: Rust code in [`src/plugins`](src/plugins), such as [Announcements](src/plugins/announcements.rs): scheduled banners for the whole site or one project, shown to the roles they are meant for.
+- **Built in**: Rust code in [`src/plugins`](src/plugins), such as [Announcements](src/plugins/announcements.rs), scheduled banners for the whole site or one project, and [Source Control](src/plugins/source_control.rs), which keeps each project's repository commits and links them to the issues they mention.
 - **Uploaded**: sandboxed WebAssembly components, added without a deploy. They receive the `issue.created`, `issue.moved` and `issue.commented` events through the queue, and may call `issues.comment` ([`src/plugins/wasm.rs`](src/plugins/wasm.rs)).
 
 [`plugins/welcome`](plugins/welcome) is an example uploaded plugin that thanks people for reporting an issue and again when it's resolved.

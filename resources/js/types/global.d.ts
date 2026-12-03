@@ -21,6 +21,8 @@ declare module '@inertiajs/core' {
             plugins: Record<string, unknown>;
             /** The Announcements plugin's banners and writers, while it is on. */
             announcements: SharedAnnouncements | null;
+            /** Whether the Source Control plugin is on. */
+            source_control: boolean;
         };
     }
 }

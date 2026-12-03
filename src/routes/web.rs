@@ -2,11 +2,12 @@ use laravel::auth::{Authenticate, RedirectIfAuthenticated};
 use laravel::prelude::*;
 
 use crate::http::handlers::{
-    announcement_dismissals, announcements, attachments, boards, comments, dashboard, issue_assignees, issues, locale,
-    manage_overview, manage_plugins, manage_users, notification_reads, notification_settings, notifications, passwords,
-    plugin_activations, plugin_installations, plugin_settings, plugin_uploads, profile, project_announcements,
-    project_members, projects, registrations, sessions, setup_sign_ins, sso, status_changes, webhook_secrets,
-    wiki_files, wiki_moves, wiki_pages, wiki_restorations, wiki_revisions, wiki_searches,
+    announcement_dismissals, announcements, attachments, boards, comments, commits, dashboard, issue_assignees,
+    issue_links, issues, locale, manage_overview, manage_plugins, manage_users, notification_reads,
+    notification_settings, notifications, passwords, plugin_activations, plugin_installations, plugin_settings,
+    plugin_uploads, profile, project_announcements, project_members, projects, registrations, repositories,
+    repository_imports, sessions, setup_sign_ins, sso, status_changes, webhook_secrets, wiki_files, wiki_moves,
+    wiki_pages, wiki_restorations, wiki_revisions, wiki_searches,
 };
 use crate::http::middleware::ensure_account_is_active;
 
@@ -73,8 +74,6 @@ pub fn routes(route: &mut Router) {
             route.get("/projects/{project}/edit", projects::edit);
             route.put("/projects/{project}", projects::update);
             route.delete("/projects/{project}", projects::destroy);
-            route.post("/projects/{project}/webhook-secret", webhook_secrets::store);
-            route.delete("/projects/{project}/webhook-secret", webhook_secrets::destroy);
 
             route.get("/projects/{project}/members", project_members::index);
             route.post("/projects/{project}/members", project_members::store);
@@ -82,6 +81,36 @@ pub fn routes(route: &mut Router) {
             route.delete("/projects/{project}/members/{member}", project_members::destroy);
 
             route.get("/projects/{project}/announcements", project_announcements::index);
+
+            route.get("/projects/{project}/repositories", repositories::index);
+            route.get("/projects/{project}/repositories/create", repositories::create);
+            route.post("/projects/{project}/repositories", repositories::store);
+            route.scope_bindings().group(|route| {
+                route.get("/projects/{project}/repositories/{repository}", repositories::show);
+                route.get("/projects/{project}/repositories/{repository}/edit", repositories::edit);
+                route.put("/projects/{project}/repositories/{repository}", repositories::update);
+                route.delete("/projects/{project}/repositories/{repository}", repositories::destroy);
+                route.post(
+                    "/projects/{project}/repositories/{repository}/webhook-secret",
+                    webhook_secrets::store,
+                );
+                route.post(
+                    "/projects/{project}/repositories/{repository}/imports",
+                    repository_imports::store,
+                );
+                route.get(
+                    "/projects/{project}/repositories/{repository}/commits/{commit:sha}",
+                    commits::show,
+                );
+                route.post(
+                    "/projects/{project}/repositories/{repository}/commits/{commit:sha}/issue-links",
+                    issue_links::store,
+                );
+                route.delete(
+                    "/projects/{project}/repositories/{repository}/commits/{commit:sha}/issue-links/{issue_commit}",
+                    issue_links::destroy,
+                );
+            });
             route.get("/projects/{project}/board", boards::index);
             route.get("/projects/{project}/issues/create", issues::create);
             route.post("/projects/{project}/issues", issues::store);
