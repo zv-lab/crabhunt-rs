@@ -10,10 +10,10 @@ publish = false
 name = "app"
 
 [dependencies]
-laravel-rust = { version = "0.1", features = ["database-postgres", "redis", "sqs"] }
-lavacrab-setupkit = { version = "0.1", features = ["postgres"] }
-lavacrab-pluginkit = { version = "0.1", features = ["postgres"] }
-lavacrab-pluginkit-wasm = { version = "0.1", features = ["postgres"] }
+laravel-rust = { version = "0.2", features = ["database-postgres", "redis", "sqs"] }
+lavacrab-setupkit = { version = "0.2", features = ["postgres"] }
+lavacrab-pluginkit = { version = "0.2", features = ["postgres"] }
+lavacrab-pluginkit-wasm = { version = "0.2", features = ["postgres"] }
 # Checks the signatures source hosts put on push webhooks.
 hex = "0.4"
 hmac = "0.13"
